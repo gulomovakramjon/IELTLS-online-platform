@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabaseClient.js';
-import { esc } from '../lib/ui.js';
+import { esc, toast } from '../lib/ui.js';
+import { logActivity } from '../lib/presence.js';
 import { markInProgress } from './common.js';
 import { runReading, reviewReading } from './reading.js';
 import { runListening, reviewListening } from './listening.js';
@@ -8,7 +9,7 @@ import { runSpeaking } from './speaking.js';
 
 const RUN = { reading: runReading, listening: runListening, writing: runWriting, speaking: runSpeaking };
 
-function runEmbedded(root, { test, profile }) {
+function runEmbedded(root, { test, profile, assignmentId }) {
   const url = test.content_json.embed_url;
   const back = profile?.role === 'teacher' ? '#/t/tests' : '#/s/plan';
   root.innerHTML = `
@@ -20,7 +21,27 @@ function runEmbedded(root, { test, profile }) {
       </header>
       <iframe src="${esc(url)}" title="${esc(test.title)}" class="min-h-0 w-full flex-1 border-0 bg-white" allow="autoplay; clipboard-write; microphone"></iframe>
     </div>`;
-  return () => {};
+
+  let saved = false;
+  const onMsg = async (e) => {
+    if (e.data?.type !== 'ielts-embedded-result' || saved) return;
+    saved = true;
+    const { data, error } = await supabase.rpc('submit_embedded_attempt', {
+      p_test_id: test.id,
+      p_assignment_id: assignmentId || null,
+      p_correct: Number(e.data.correct) || 0,
+      p_total: Number(e.data.total) || 10,
+      p_answers: e.data.answers || {},
+    });
+    if (error) {
+      saved = false;
+      toast('Could not sync score: ' + error.message, 'error');
+    } else {
+      toast(`Score saved to your progress (Band ${Number(data.band_score).toFixed(1)})`);
+    }
+  };
+  window.addEventListener('message', onMsg);
+  return () => window.removeEventListener('message', onMsg);
 }
 
 /** /s/exam/:assignmentId  or  /s/test/:testId (free practice). */
@@ -41,6 +62,7 @@ export async function examView(root, { profile, params, byTest }) {
     assignmentId = a.id;
     await markInProgress(a.id);
   }
+  logActivity('test_started', { test_id: test.id, title: test.title, skill: test.skill });
   if (test.content_json?.embed_url) {
     return runEmbedded(root, { test, profile, assignmentId });
   }
