@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Akramjon's Blog – Daily IELTS Study Tracker</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #2563eb;
+    --done-bg: #dcfce7;
+    --done-bd: #16a34a;
+    --done-tx: #166534;
+    --prog-bg: #fef9c3;
+    --prog-bd: #ca8a04;
+    --prog-tx: #854d0e;
+    --miss-bg: #fee2e2;
+    --miss-bd: #dc2626;
+    --miss-tx: #991b1b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 60px;
+  }
+  body::after {
+    content: "AKRAMJON'S BLOG";
+    position: fixed;
+    left: 50%; top: 50%;
+    transform: translate(-50%, -50%) rotate(-20deg);
+    font-size: 64px;
+    font-weight: 800;
+    color: #000;
+    opacity: 0.025;
+    pointer-events: none;
+    z-index: 0;
+    white-space: nowrap;
+  }
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .brand {
+    color: #1f2937;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border: 2px solid #374151;
+    border-radius: 999px;
+  }
+  .date-badge {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    background: #f3f4f6;
+    padding: 6px 12px;
+    border-radius: 8px;
+  }
+  .container {
+    max-width: 780px;
+    margin: 24px auto;
+    padding: 0 16px;
+    position: relative;
+    z-index: 1;
+  }
+  .meta-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .meta-card label {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  .meta-card input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    font-size: 15px;
+    font-family: inherit;
+  }
+  .progress-bar-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .stat-pills { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; font-weight: 700; }
+  .pill { padding: 4px 10px; border-radius: 999px; }
+  .pill.done { background: var(--done-bg); color: var(--done-tx); }
+  .pill.prog { background: var(--prog-bg); color: var(--prog-tx); }
+  .pill.miss { background: var(--miss-bg); color: var(--miss-tx); }
+
+  .section-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+  .section-title {
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #f3f4f6;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .task-item {
+    border: 1px solid var(--border);
+    border-left: 5px solid #d1d5db;
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+    background: #ffffff;
+    transition: background 0.2s, border-color 0.2s;
+  }
+  .task-item.sub-task {
+    margin-left: 24px;
+    background: #fafafa;
+  }
+  .task-item[data-status="completed"] {
+    background: #f0fdf4;
+    border-left-color: var(--done-bd);
+  }
+  .task-item[data-status="in_progress"] {
+    background: #fefce8;
+    border-left-color: var(--prog-bd);
+  }
+  .task-item[data-status="not_completed"] {
+    background: #fef2f2;
+    border-left-color: var(--miss-bd);
+  }
+  .task-text {
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+  .task-sub {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 400;
+    display: block;
+    margin-top: 2px;
+  }
+  .status-group {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .status-btn {
+    border: 1px solid #d1d5db;
+    background: #fff;
+    color: #374151;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .status-btn:hover { background: #f3f4f6; }
+  .status-btn.active-done {
+    background: var(--done-bd);
+    border-color: var(--done-bd);
+    color: #fff;
+  }
+  .status-btn.active-prog {
+    background: var(--prog-bd);
+    border-color: var(--prog-bd);
+    color: #fff;
+  }
+  .status-btn.active-miss {
+    background: var(--miss-bd);
+    border-color: var(--miss-bd);
+    color: #fff;
+  }
+  .task-note {
+    width: 100%;
+    border: 1px solid #e5e7eb;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-family: inherit;
+    background: rgba(255,255,255,0.85);
+  }
+  .task-note:focus { outline: none; border-color: var(--accent); }
+
+  .actions-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+  }
+  .btn-primary {
+    background: #111827;
+    color: #fff;
+    border: none;
+    padding: 13px 26px;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    width: 100%;
+    max-width: 420px;
+  }
+  .btn-primary:hover { background: #1f2937; }
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .btn-tg {
+    background: #229ED9;
+    color: #fff;
+    border: none;
+    padding: 11px 20px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .btn-tg:hover { background: #1b88bc; }
+  .btn-sec {
+    background: #f3f4f6;
+    color: #111827;
+    border: 1px solid #d1d5db;
+    padding: 11px 18px;
+    border-radius: 9px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-sec:hover { background: #e5e7eb; }
+
+  #submit-result {
+    display: none;
+    margin-top: 20px;
+    text-align: left;
+    border-top: 1px solid var(--border);
+    padding-top: 18px;
+  }
+  .preview-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    background: #fafafa;
+    margin: 14px 0;
+  }
+  .preview-box table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .preview-box th, .preview-box td {
+    border: 1px solid #d1d5db;
+    padding: 8px 10px;
+    text-align: left;
+  }
+  .preview-box th { background: #f3f4f6; }
+  .tg-hint {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 10px;
+    text-align: center;
+  }
+  @media (max-width: 600px) {
+    .meta-card { grid-template-columns: 1fr; }
+    .task-item.sub-task { margin-left: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <a href="https://t.me/gulomjonov_akramjon" target="_blank" class="brand">AKRAMJON'S BLOG · Daily Tracker</a>
+  <span class="date-badge" id="today-label"></span>
+</header>
+
+<div class="container">
+  <div class="meta-card">
+    <div>
+      <label for="student-name">Student Name</label>
+      <input type="text" id="student-name" placeholder="Enter your name">
+    </div>
+    <div>
+      <label for="report-date">Date</label>
+      <input type="date" id="report-date">
+    </div>
+  </div>
+
+  <div class="progress-bar-wrap">
+    <strong style="font-size:14px;">Today's Status Summary:</strong>
+    <div class="stat-pills">
+      <span class="pill done" id="cnt-done">✓ Completed: 0</span>
+      <span class="pill prog" id="cnt-prog">⏳ In Process: 0</span>
+      <span class="pill miss" id="cnt-miss">✗ Not Completed: 8</span>
+    </div>
+  </div>
+
+  <!-- 1. LISTENING -->
+  <div class="section-card">
+    <div class="section-title">🎧 1. Listening</div>
+    <div id="listening-list"></div>
+  </div>
+
+  <!-- 2. READING -->
+  <div class="section-card">
+    <div class="section-title">📖 2. Reading</div>
+    <div id="reading-list"></div>
+  </div>
+
+  <!-- SUBMISSION & TELEGRAM -->
+  <div class="actions-card">
+    <button type="button" class="btn-primary" id="submit-btn">Generate Report Document &amp; Prepare for Telegram</button>
+
+    <div id="submit-result">
+      <p style="font-weight:700;color:#166534;margin-bottom:8px;">✓ Your highlighted Word document (.doc) has been downloaded!</p>
+      <div class="preview-box" id="report-preview"></div>
+      <div class="btn-row">
+        <a id="tg-open-btn" href="https://t.me/gulomjonov_akramjon" target="_blank" class="btn-tg">✈️ Open Telegram (@gulomjonov_akramjon)</a>
+        <button type="button" class="btn-sec" id="redownload-btn">⬇ Download Document Again (.doc)</button>
+        <button type="button" class="btn-sec" id="copy-summary-btn">📋 Copy Text Summary</button>
+      </div>
+      <p class="tg-hint">Tap <strong>Open Telegram (@gulomjonov_akramjon)</strong> and attach the downloaded <code>.doc</code> report file (the text summary is also copied to your clipboard).</p>
+    </div>
+  </div>
+</div>
+
+<script>
+const TASKS = [
+  {
+    id: 'l1', section: 'Listening',
+    title: 'Listen to one podcast (TED-Ed, Big Think, BBC 6 Minute English)',
+    sub: 'Note which podcast & topic you listened to today',
+    isSub: false
+  },
+  {
+    id: 'l2', section: 'Listening',
+    title: 'Complete 1 Listening section per day and do the analyses',
+    sub: 'This might change over time as we explore other sections — practice sections will add up',
+    isSub: false
+  },
+  {
+    id: 'l3', section: 'Listening',
+    title: 'Listen to native speakers conversations daily',
+    sub: 'When cleaning or going home / university',
+    isSub: false
+  },
+  {
+    id: 'r1', section: 'Reading',
+    title: 'Do 1 reading passage a day (in order)',
+    sub: 'Write passage number & score in the note',
+    isSub: false
+  },
+  {
+    id: 'r2', section: 'Reading',
+    title: 'Read at least one article that I will send',
+    sub: 'Confirm the article title you read',
+    isSub: false
+  },
+  {
+    id: 'r3', section: 'Reading',
+    title: 'Learn new words from the article and find definitions',
+    sub: 'Sub-task of the article reading',
+    isSub: true
+  },
+  {
+    id: 'r4', section: 'Reading',
+    title: 'Learn grammar and structures from articles',
+    sub: 'Note 1–2 structures you noticed',
+    isSub: false
+  },
+  {
+    id: 'r5', section: 'Reading',
+    title: 'Apply all the new content above to writing and speaking',
+    sub: 'Use the new vocabulary & structures in your practice',
+    isSub: false
+  }
+];
+
+const STATUS_META = {
+  completed:     { label: 'Completed', bg: '#dcfce7', color: '#166534', icon: '✓' },
+  in_progress:   { label: 'In Process (Will send later)', bg: '#fef9c3', color: '#854d0e', icon: '⏳' },
+  not_completed: { label: 'Not Completed', bg: '#fee2e2', color: '#991b1b', icon: '✗' }
+};
+
+const state = {};
+TASKS.forEach(t => state[t.id] = { status: 'not_completed', note: '' });
+
+const todayISO = new Date().toISOString().slice(0, 10);
+document.getElementById('report-date').value = todayISO;
+document.getElementById('today-label').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+
+// Restore saved draft for today if exists
+const STORAGE_KEY = 'akramjon-daily-tracker-' + todayISO;
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  if (saved) {
+    if (saved.name) document.getElementById('student-name').value = saved.name;
+    if (saved.tasks) Object.assign(state, saved.tasks);
+  }
+} catch(e) {}
+
+function saveDraft() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      name: document.getElementById('student-name').value,
+      tasks: state
+    }));
+  } catch(e) {}
+}
+
+function renderTasks() {
+  const lBox = document.getElementById('listening-list');
+  const rBox = document.getElementById('reading-list');
+  lBox.innerHTML = '';
+  rBox.innerHTML = '';
+
+  TASKS.forEach(t => {
+    const st = state[t.id].status;
+    const div = document.createElement('div');
+    div.className = 'task-item' + (t.isSub ? ' sub-task' : '');
+    div.dataset.status = st;
+    div.innerHTML = `
+      <div class="task-text">${t.title}<span class="task-sub">${t.sub}</span></div>
+      <div class="status-group">
+        <button type="button" class="status-btn ${st === 'completed' ? 'active-done' : ''}" onclick="setStatus('${t.id}','completed')">✓ Completed</button>
+        <button type="button" class="status-btn ${st === 'in_progress' ? 'active-prog' : ''}" onclick="setStatus('${t.id}','in_progress')">⏳ In Process / Will send later</button>
+        <button type="button" class="status-btn ${st === 'not_completed' ? 'active-miss' : ''}" onclick="setStatus('${t.id}','not_completed')">✗ Not Completed</button>
+      </div>
+      <input type="text" class="task-note" placeholder="Optional note (e.g., podcast name, score, or when you'll send it)..." value="${(state[t.id].note || '').replace(/"/g, '&quot;')}" oninput="setNote('${t.id}', this.value)">
+    `;
+    (t.section === 'Listening' ? lBox : rBox).appendChild(div);
+  });
+  updateCounts();
+}
+
+window.setStatus = function(id, status) {
+  state[id].status = status;
+  saveDraft();
+  renderTasks();
+};
+
+window.setNote = function(id, val) {
+  state[id].note = val;
+  saveDraft();
+};
+
+document.getElementById('student-name').addEventListener('input', saveDraft);
+
+function updateCounts() {
+  let d = 0, p = 0, m = 0;
+  TASKS.forEach(t => {
+    const s = state[t.id].status;
+    if (s === 'completed') d++;
+    else if (s === 'in_progress') p++;
+    else m++;
+  });
+  document.getElementById('cnt-done').textContent = '✓ Completed: ' + d;
+  document.getElementById('cnt-prog').textContent = '⏳ In Process: ' + p;
+  document.getElementById('cnt-miss').textContent = '✗ Not Completed: ' + m;
+}
+
+function escHtml(s) {
+  return String(s || '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+function buildReportHTML() {
+  const name = document.getElementById('student-name').value.trim() || 'Student';
+  const date = document.getElementById('report-date').value || todayISO;
+  let d = 0, p = 0, m = 0;
+  TASKS.forEach(t => {
+    if (state[t.id].status === 'completed') d++;
+    else if (state[t.id].status === 'in_progress') p++;
+    else m++;
+  });
+
+  const rows = TASKS.map(t => {
+    const meta = STATUS_META[state[t.id].status];
+    const note = state[t.id].note.trim();
+    return `
+      <tr style="background-color:${meta.bg};">
+        <td style="border:1px solid #bbb;padding:8px;font-weight:bold;">${t.section}</td>
+        <td style="border:1px solid #bbb;padding:8px;">${t.isSub ? '&nbsp;&nbsp;↳ ' : ''}${escHtml(t.title)}${note ? '<br><em style="color:#444;font-size:12px;">Note: ' + escHtml(note) + '</em>' : ''}</td>
+        <td style="border:1px solid #bbb;padding:8px;font-weight:bold;color:${meta.color};white-space:nowrap;">${meta.icon} ${meta.label}</td>
+      </tr>
+    `;
+  }).join('');
+
+  return `
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+    <head><meta charset='utf-8'><title>Daily IELTS Report - ${escHtml(date)}</title></head>
+    <body style="font-family:Arial,sans-serif;color:#111;padding:20px;">
+      <h2 style="margin-bottom:4px;color:#111827;">Daily IELTS Study Report — Akramjon's Blog</h2>
+      <p style="margin-top:0;color:#555;font-size:14px;"><strong>Student:</strong> ${escHtml(name)} &nbsp;|&nbsp; <strong>Date:</strong> ${escHtml(date)} &nbsp;|&nbsp; <strong>Teacher:</strong> @gulomjonov_akramjon</p>
+      <p style="font-size:14px;margin:12px 0;">
+        <span style="background:#dcfce7;color:#166534;padding:4px 10px;font-weight:bold;">✓ Completed: ${d}</span> &nbsp;
+        <span style="background:#fef9c3;color:#854d0e;padding:4px 10px;font-weight:bold;">⏳ In Process: ${p}</span> &nbsp;
+        <span style="background:#fee2e2;color:#991b1b;padding:4px 10px;font-weight:bold;">✗ Not Completed: ${m}</span>
+      </p>
+      <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:10px;">
+        <thead>
+          <tr style="background:#f3f4f6;">
+            <th style="border:1px solid #bbb;padding:8px;text-align:left;">Section</th>
+            <th style="border:1px solid #bbb;padding:8px;text-align:left;">Daily Task &amp; Notes</th>
+            <th style="border:1px solid #bbb;padding:8px;text-align:left;">Status</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </body></html>
+  `;
+}
+
+function buildPlainSummary() {
+  const name = document.getElementById('student-name').value.trim() || 'Student';
+  const date = document.getElementById('report-date').value || todayISO;
+  let lines = [`📋 Daily IELTS Study Report (${date})`, `👤 Student: ${name}`, ''];
+  ['Listening', 'Reading'].forEach(sec => {
+    lines.push(`*${sec}*`);
+    TASKS.filter(t => t.section === sec).forEach(t => {
+      const meta = STATUS_META[state[t.id].status];
+      const note = state[t.id].note.trim();
+      lines.push(`${meta.icon} ${t.title} — [${meta.label}]${note ? ' (' + note + ')' : ''}`);
+    });
+    lines.push('');
+  });
+  return lines.join('\n');
+}
+
+function downloadDoc() {
+  const name = (document.getElementById('student-name').value.trim() || 'Student').replace(/[^a-z0-9]/gi, '_');
+  const date = document.getElementById('report-date').value || todayISO;
+  const blob = new Blob(['\ufeff', buildReportHTML()], { type: 'application/msword' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `IELTS_Daily_Report_${name}_${date}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('submit-btn').addEventListener('click', () => {
+  downloadDoc();
+  const preview = document.getElementById('report-preview');
+  const html = buildReportHTML();
+  const bodyMatch = html.match(/<body[^>]*>([\s\S]*)<\/body>/i);
+  preview.innerHTML = bodyMatch ? bodyMatch[1] : html;
+
+  const summary = buildPlainSummary();
+  if (navigator.clipboard) navigator.clipboard.writeText(summary).catch(() => {});
+
+  // Telegram direct link with pre-filled summary text
+  const tgUrl = 'https://t.me/gulomjonov_akramjon?text=' + encodeURIComponent(summary);
+  document.getElementById('tg-open-btn').href = tgUrl;
+  document.getElementById('submit-result').style.display = 'block';
+  document.getElementById('submit-result').scrollIntoView({ behavior: 'smooth' });
+});
+
+document.getElementById('redownload-btn').addEventListener('click', downloadDoc);
+document.getElementById('copy-summary-btn').addEventListener('click', () => {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(buildPlainSummary()).then(() => alert('Summary copied! Paste it in Telegram.'));
+  }
+});
+
+renderTasks();
+</script>
+</body>
+</html>
