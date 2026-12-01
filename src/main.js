@@ -14,25 +14,41 @@ let profile = null;
 let cleanup = null;
 let token = 0;
 
+const trackerView = (root) => {
+  root.innerHTML = `
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 class="font-display text-3xl">Daily IELTS Study Tracker</h1>
+        <p class="mt-1 text-muted">Track your daily Listening & Reading tasks, export your highlighted .doc report, and send it on Telegram.</p>
+      </div>
+      <a class="btn btn-secondary" href="./apps/daily-tracker.html" target="_blank" rel="noopener">Open full screen ↗</a>
+    </div>
+    <div class="card overflow-hidden">
+      <iframe src="./apps/daily-tracker.html" title="Daily IELTS Study Tracker" class="h-[82vh] w-full border-0 bg-white" allow="clipboard-write"></iframe>
+    </div>`;
+};
+
 const routes = [
   { re: /^\/login$/, view: loginView, role: null, shell: false },
   { re: /^\/s\/plan$/, view: planView, role: 'student', shell: true },
+  { re: /^\/s\/tracker$/, view: trackerView, role: 'student', shell: true },
   { re: /^\/s\/progress$/, view: progressView, role: 'student', shell: true },
   { re: /^\/s\/feedback$/, view: feedbackView, role: 'student', shell: true },
   { re: /^\/s\/mistakes$/, view: mistakesView, role: 'student', shell: true },
   { re: /^\/s\/exam\/([\w-]+)$/, view: (r, c) => examView(r, { ...c, byTest: false }), role: 'student', shell: false },
-  { re: /^\/s\/test\/([\w-]+)$/, view: (r, c) => examView(r, { ...c, byTest: true }), role: 'student', shell: false },
+  { re: /^\/s\/test\/([\w-]+)$/, view: (r, c) => examView(r, { ...c, byTest: true }), role: null, shell: false },
   { re: /^\/s\/review\/([\w-]+)$/, view: reviewView, role: 'student', shell: false },
   { re: /^\/t\/students$/, view: studentsView, role: 'teacher', shell: true },
   { re: /^\/t\/grading$/, view: gradingListView, role: 'teacher', shell: true },
   { re: /^\/t\/grading\/([\w-]+)$/, view: graderView, role: 'teacher', shell: true },
   { re: /^\/t\/tests$/, view: testsView, role: 'teacher', shell: true },
   { re: /^\/t\/planner$/, view: plannerView, role: 'teacher', shell: true },
+  { re: /^\/t\/tracker$/, view: trackerView, role: 'teacher', shell: true },
 ];
 
 const NAV = {
-  student: [['/s/plan', 'My plan'], ['/s/progress', 'My progress'], ['/s/feedback', 'Feedback & graded work'], ['/s/mistakes', 'Mistake vault']],
-  teacher: [['/t/students', 'Student progress'], ['/t/grading', 'Grading inbox'], ['/t/tests', 'Test library'], ['/t/planner', 'Weekly planner']],
+  student: [['/s/plan', 'My plan'], ['/s/tracker', 'Daily tracker'], ['/s/progress', 'My progress'], ['/s/feedback', 'Feedback & graded work'], ['/s/mistakes', 'Mistake vault']],
+  teacher: [['/t/students', 'Student progress'], ['/t/grading', 'Grading inbox'], ['/t/tests', 'Test library'], ['/t/planner', 'Weekly planner'], ['/t/tracker', 'Daily tracker']],
 };
 const home = (role) => (role === 'teacher' ? '/t/students' : '/s/plan');
 
