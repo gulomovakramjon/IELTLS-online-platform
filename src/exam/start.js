@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabaseClient.js';
+import { esc } from '../lib/ui.js';
 import { markInProgress } from './common.js';
 import { runReading, reviewReading } from './reading.js';
 import { runListening, reviewListening } from './listening.js';
@@ -6,6 +7,21 @@ import { runWriting } from './writing.js';
 import { runSpeaking } from './speaking.js';
 
 const RUN = { reading: runReading, listening: runListening, writing: runWriting, speaking: runSpeaking };
+
+function runEmbedded(root, { test, profile }) {
+  const url = test.content_json.embed_url;
+  const back = profile?.role === 'teacher' ? '#/t/tests' : '#/s/plan';
+  root.innerHTML = `
+    <div class="flex h-screen flex-col bg-bg">
+      <header class="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2">
+        <a class="btn btn-secondary px-3 py-1.5" href="${back}">← Back to platform</a>
+        <h1 class="min-w-0 flex-1 truncate text-center font-display text-base">${esc(test.title)}</h1>
+        <a class="btn btn-quiet px-3 py-1.5" href="${esc(url)}" target="_blank" rel="noopener">Open full tab ↗</a>
+      </header>
+      <iframe src="${esc(url)}" title="${esc(test.title)}" class="min-h-0 w-full flex-1 border-0 bg-white" allow="autoplay; clipboard-write; microphone"></iframe>
+    </div>`;
+  return () => {};
+}
 
 /** /s/exam/:assignmentId  or  /s/test/:testId (free practice). */
 export async function examView(root, { profile, params, byTest }) {
@@ -24,6 +40,9 @@ export async function examView(root, { profile, params, byTest }) {
     test = data;
     assignmentId = a.id;
     await markInProgress(a.id);
+  }
+  if (test.content_json?.embed_url) {
+    return runEmbedded(root, { test, profile, assignmentId });
   }
   const run = RUN[test.skill];
   if (!run) throw new Error('Unknown test type: ' + test.skill);
