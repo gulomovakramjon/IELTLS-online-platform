@@ -1,9 +1,17 @@
 import { supabase } from '../lib/supabaseClient.js';
 import { esc, qs, nav } from '../lib/ui.js';
+import { logActivity } from '../lib/presence.js';
 
 export async function loginView(root) {
   let mode = 'in';
+  let allowSignup = true;
+  try {
+    const { data } = await supabase.from('platform_settings').select('allow_public_signup').eq('id', 1).maybeSingle();
+    if (data && data.allow_public_signup === false) allowSignup = false;
+  } catch { /* fallback to default */ }
+
   const draw = (msg = '', kind = 'error') => {
+    if (!allowSignup) mode = 'in';
     root.innerHTML = `
     <div class="mx-auto grid min-h-screen max-w-5xl items-center gap-10 px-6 py-10 md:grid-cols-2">
       <div>
@@ -18,10 +26,12 @@ export async function loginView(root) {
         <div class="mt-4"><label class="label" for="pw">Password</label><input id="pw" type="password" class="input" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" minlength="6" required></div>
         <p id="msg" class="mt-4 min-h-[1.25rem] text-sm ${kind === 'error' ? 'text-danger' : 'text-success'}" role="alert">${esc(msg)}</p>
         <button class="btn btn-primary mt-2 w-full" type="submit">${mode === 'in' ? 'Sign in' : 'Create account'}</button>
-        <button class="btn btn-quiet mt-3 w-full" type="button" id="toggle">${mode === 'in' ? 'New student? Create an account' : 'Have an account? Sign in'}</button>
+        ${allowSignup ? `<button class="btn btn-quiet mt-3 w-full" type="button" id="toggle">${mode === 'in' ? 'New student? Create an account' : 'Have an account? Sign in'}</button>`
+          : `<p class="mt-3 text-center text-xs text-muted">Public registration is closed. Ask your teacher for an account.</p>`}
       </form>
     </div>`;
-    qs('#toggle', root).onclick = () => { mode = mode === 'in' ? 'up' : 'in'; draw(); };
+    const tog = qs('#toggle', root);
+    if (tog) tog.onclick = () => { mode = mode === 'in' ? 'up' : 'in'; draw(); };
     qs('#f', root).onsubmit = async (e) => {
       e.preventDefault();
       const email = qs('#email', root).value.trim();
@@ -33,11 +43,12 @@ export async function loginView(root) {
       if (mode === 'in') {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) { btn.disabled = false; return draw(error.message); }
+        await logActivity('login', { email });
         nav('/');
       } else {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name } } });
         if (error) { btn.disabled = false; return draw(error.message); }
-        if (data.session) nav('/');
+        if (data.session) { await logActivity('login', { email, signup: true }); nav('/'); }
         else { mode = 'in'; draw('Account created. Check your email to confirm it, then sign in.', 'ok'); }
       }
     };
