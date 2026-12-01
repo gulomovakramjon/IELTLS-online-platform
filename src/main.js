@@ -1,8 +1,10 @@
 import './style.css';
 import { supabase, getSession, getMyProfile } from './lib/supabaseClient.js';
-import { qs, qsa, esc, nav, errorCard } from './lib/ui.js';
+import { qs, qsa, esc, nav, errorCard, toast } from './lib/ui.js';
+import { initPresence, trackPath, stopPresence, logActivity } from './lib/presence.js';
 import { loginView } from './views/login.js';
 import { planView, progressView, feedbackView, mistakesView } from './views/student.js';
+import { adminPanelView } from './views/admin-panel.js';
 import { studentsView } from './views/teacher-students.js';
 import { gradingListView, graderView } from './views/teacher-grading.js';
 import { testsView } from './views/teacher-tests.js';
@@ -14,18 +16,43 @@ let profile = null;
 let cleanup = null;
 let token = 0;
 
-const trackerView = (root) => {
+const trackerView = (root, { profile: p }) => {
   root.innerHTML = `
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div>
         <h1 class="font-display text-3xl">Daily IELTS Study Tracker</h1>
-        <p class="mt-1 text-muted">Track your daily Listening & Reading tasks, export your highlighted .doc report, and send it on Telegram.</p>
+        <p class="mt-1 text-muted">Track your daily Listening & Reading tasks, export your highlighted .doc report, and send it on Telegram. Progress syncs automatically to your teacher.</p>
       </div>
       <a class="btn btn-secondary" href="./apps/daily-tracker.html" target="_blank" rel="noopener">Open full screen ↗</a>
     </div>
     <div class="card overflow-hidden">
       <iframe src="./apps/daily-tracker.html" title="Daily IELTS Study Tracker" class="h-[82vh] w-full border-0 bg-white" allow="clipboard-write"></iframe>
     </div>`;
+
+  const onMsg = async (e) => {
+    if (e.data?.type !== 'ielts-daily-tracker-sync' || !p?.id) return;
+    const d = e.data;
+    const { error } = await supabase.from('daily_tracker_logs').upsert({
+      user_id: p.id,
+      report_date: d.report_date,
+      completed_count: Number(d.completed) || 0,
+      in_progress_count: Number(d.in_progress) || 0,
+      not_completed_count: Number(d.not_completed) || 0,
+      tasks_json: d.tasks || {},
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'user_id,report_date' });
+    if (!error && d.submitted) {
+      logActivity('tracker_submitted', {
+        report_date: d.report_date,
+        completed: d.completed,
+        in_progress: d.in_progress,
+        not_completed: d.not_completed,
+      });
+      toast('Daily Tracker synced to your teacher');
+    }
+  };
+  window.addEventListener('message', onMsg);
+  return () => window.removeEventListener('message', onMsg);
 };
 
 const routes = [
@@ -38,6 +65,7 @@ const routes = [
   { re: /^\/s\/exam\/([\w-]+)$/, view: (r, c) => examView(r, { ...c, byTest: false }), role: 'student', shell: false },
   { re: /^\/s\/test\/([\w-]+)$/, view: (r, c) => examView(r, { ...c, byTest: true }), role: null, shell: false },
   { re: /^\/s\/review\/([\w-]+)$/, view: reviewView, role: 'student', shell: false },
+  { re: /^\/t\/admin$/, view: adminPanelView, role: 'teacher', shell: true },
   { re: /^\/t\/students$/, view: studentsView, role: 'teacher', shell: true },
   { re: /^\/t\/grading$/, view: gradingListView, role: 'teacher', shell: true },
   { re: /^\/t\/grading\/([\w-]+)$/, view: graderView, role: 'teacher', shell: true },
@@ -48,9 +76,9 @@ const routes = [
 
 const NAV = {
   student: [['/s/plan', 'My plan'], ['/s/tracker', 'Daily tracker'], ['/s/progress', 'My progress'], ['/s/feedback', 'Feedback & graded work'], ['/s/mistakes', 'Mistake vault']],
-  teacher: [['/t/students', 'Student progress'], ['/t/grading', 'Grading inbox'], ['/t/tests', 'Test library'], ['/t/planner', 'Weekly planner'], ['/t/tracker', 'Daily tracker']],
+  teacher: [['/t/admin', 'Admin Center'], ['/t/students', 'Student progress'], ['/t/grading', 'Grading inbox'], ['/t/tests', 'Test library'], ['/t/planner', 'Weekly planner'], ['/t/tracker', 'Daily tracker']],
 };
-const home = (role) => (role === 'teacher' ? '/t/students' : '/s/plan');
+const home = (role) => (role === 'teacher' ? '/t/admin' : '/s/plan');
 
 function ensureShell(role) {
   if (app.dataset.shell !== role) {
@@ -90,12 +118,21 @@ async function route() {
 
   if (!session) {
     profile = null;
+    stopPresence();
     if (path !== '/login') return nav('/login');
   } else {
     if (!profile || profile.id !== session.user.id) {
       try { profile = await getMyProfile(); } catch (e) { app.innerHTML = `<div class="p-8">${errorCard(e)}</div>`; return; }
       if (my !== token) return;
+      initPresence(profile);
     }
+    if (profile.is_suspended && profile.role !== 'teacher') {
+      app.dataset.shell = '';
+      app.innerHTML = `<div class="mx-auto max-w-md p-8"><div class="card p-6"><h1 class="font-display text-2xl text-danger">Account suspended</h1><p class="mt-2 text-sm text-muted">Your account has been paused by your teacher. Please contact your instructor for access.</p><button class="btn btn-secondary mt-4" id="susp-out">Sign out</button></div></div>`;
+      qs('#susp-out').onclick = () => supabase.auth.signOut();
+      return;
+    }
+    trackPath(path);
     if (path === '/' || path === '/login') return nav(home(profile.role));
   }
 
@@ -118,7 +155,7 @@ async function route() {
 }
 
 supabase.auth.onAuthStateChange((event) => {
-  if (event === 'SIGNED_OUT') { profile = null; app.dataset.shell = ''; setTimeout(() => nav('/login'), 0); }
+  if (event === 'SIGNED_OUT') { profile = null; stopPresence(); app.dataset.shell = ''; setTimeout(() => nav('/login'), 0); }
 });
 window.addEventListener('hashchange', route);
 route();
