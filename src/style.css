@@ -1,0 +1,73 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Design tokens: see DESIGN.md. Channels are space-separated so Tailwind can add opacity. */
+:root {
+  --bg: 247 245 240;
+  --surface: 255 255 255;
+  --ink: 28 33 38;
+  --muted: 98 107 115;
+  --line: 226 222 213;
+  --primary: 15 94 89;
+  --primary-hover: 11 74 70;
+  --primary-soft: 224 240 238;
+  --on-primary: 255 255 255;
+  --accent: 196 125 14;
+  --accent-ink: 133 77 6;
+  --success: 21 128 61;
+  --danger: 185 28 28;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: 18 22 25;
+    --surface: 26 31 35;
+    --ink: 235 237 238;
+    --muted: 154 163 170;
+    --line: 44 51 56;
+    --primary: 78 196 186;
+    --primary-hover: 110 214 205;
+    --primary-soft: 22 48 47;
+    --on-primary: 10 28 27;
+    --accent: 232 170 66;
+    --accent-ink: 232 170 66;
+    --success: 74 222 128;
+    --danger: 248 113 113;
+  }
+}
+
+@layer base {
+  body { @apply bg-bg font-body text-base text-ink antialiased; }
+  :focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }
+  textarea, input, select, button { font: inherit; }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors
+      disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary { @apply bg-primary text-on-primary hover:bg-primary-hover; }
+  .btn-secondary { @apply border border-line bg-surface text-ink hover:bg-primary-soft; }
+  .btn-quiet { @apply text-muted hover:bg-primary-soft hover:text-ink; }
+  .btn-danger { @apply border border-danger/40 text-danger hover:bg-danger/10; }
+  .card { @apply rounded-lg border border-line bg-surface; }
+  .input {
+    @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted
+      focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30;
+  }
+  .label { @apply mb-1 block text-sm font-medium; }
+  .chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
+  .nav-link { @apply rounded-md px-3 py-2 text-sm font-medium text-muted hover:bg-primary-soft hover:text-ink; }
+  .nav-link[aria-current='page'] { @apply bg-primary-soft text-primary; }
+  .stat { @apply card p-4; }
+}
+
+/* Reading passage */
+.passage p { margin-bottom: 1em; line-height: 1.75; max-width: 68ch; }
+mark.hl { background: rgb(var(--accent) / 0.4); color: inherit; border-radius: 2px; cursor: pointer; }
+mark.hl-note { border-bottom: 2px dotted rgb(var(--accent-ink)); }
+mark.evidence { background: rgb(var(--success) / 0.3); color: inherit; border-radius: 2px; }
+.line-hl { background: rgb(var(--accent) / 0.25); }

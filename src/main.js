@@ -1,0 +1,108 @@
+import './style.css';
+import { supabase, getSession, getMyProfile } from './lib/supabaseClient.js';
+import { qs, qsa, esc, nav, errorCard } from './lib/ui.js';
+import { loginView } from './views/login.js';
+import { planView, progressView, feedbackView, mistakesView } from './views/student.js';
+import { studentsView } from './views/teacher-students.js';
+import { gradingListView, graderView } from './views/teacher-grading.js';
+import { testsView } from './views/teacher-tests.js';
+import { plannerView } from './views/teacher-planner.js';
+import { examView, reviewView } from './exam/start.js';
+
+const app = qs('#app');
+let profile = null;
+let cleanup = null;
+let token = 0;
+
+const routes = [
+  { re: /^\/login$/, view: loginView, role: null, shell: false },
+  { re: /^\/s\/plan$/, view: planView, role: 'student', shell: true },
+  { re: /^\/s\/progress$/, view: progressView, role: 'student', shell: true },
+  { re: /^\/s\/feedback$/, view: feedbackView, role: 'student', shell: true },
+  { re: /^\/s\/mistakes$/, view: mistakesView, role: 'student', shell: true },
+  { re: /^\/s\/exam\/([\w-]+)$/, view: (r, c) => examView(r, { ...c, byTest: false }), role: 'student', shell: false },
+  { re: /^\/s\/test\/([\w-]+)$/, view: (r, c) => examView(r, { ...c, byTest: true }), role: 'student', shell: false },
+  { re: /^\/s\/review\/([\w-]+)$/, view: reviewView, role: 'student', shell: false },
+  { re: /^\/t\/students$/, view: studentsView, role: 'teacher', shell: true },
+  { re: /^\/t\/grading$/, view: gradingListView, role: 'teacher', shell: true },
+  { re: /^\/t\/grading\/([\w-]+)$/, view: graderView, role: 'teacher', shell: true },
+  { re: /^\/t\/tests$/, view: testsView, role: 'teacher', shell: true },
+  { re: /^\/t\/planner$/, view: plannerView, role: 'teacher', shell: true },
+];
+
+const NAV = {
+  student: [['/s/plan', 'My plan'], ['/s/progress', 'My progress'], ['/s/feedback', 'Feedback & graded work'], ['/s/mistakes', 'Mistake vault']],
+  teacher: [['/t/students', 'Student progress'], ['/t/grading', 'Grading inbox'], ['/t/tests', 'Test library'], ['/t/planner', 'Weekly planner']],
+};
+const home = (role) => (role === 'teacher' ? '/t/students' : '/s/plan');
+
+function ensureShell(role) {
+  if (app.dataset.shell !== role) {
+    app.dataset.shell = role;
+    app.innerHTML = `
+    <div class="min-h-screen md:flex">
+      <aside class="border-b border-line bg-surface p-3 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:flex-col md:border-b-0 md:border-r md:p-5">
+        <p class="px-3 py-2 font-display text-lg">IELTS Practice Hub</p>
+        <nav class="flex gap-1 overflow-x-auto md:mt-4 md:flex-col" aria-label="Main">
+          ${NAV[role].map(([p, l]) => `<a class="nav-link whitespace-nowrap" href="#${p}" data-nav="${p}">${l}</a>`).join('')}
+        </nav>
+        <div class="mt-3 flex items-center gap-2 border-t border-line pt-3 md:mt-auto">
+          <div class="min-w-0 flex-1 px-3 text-sm"><p class="truncate font-medium">${esc(profile.full_name || 'Account')}</p><p class="text-muted">${role === 'teacher' ? 'Teacher' : 'Student'}</p></div>
+          <button class="btn btn-secondary" id="signout">Sign out</button>
+        </div>
+      </aside>
+      <main id="view" class="min-w-0 flex-1 p-5 md:p-10"><div class="mx-auto max-w-6xl" id="view-inner"></div></main>
+    </div>`;
+    qs('#signout').onclick = () => supabase.auth.signOut();
+  }
+  return qs('#view-inner');
+}
+
+function setActive(path) {
+  qsa('[data-nav]').forEach((a) => {
+    if (path.startsWith(a.dataset.nav)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+async function route() {
+  const my = ++token;
+  if (cleanup) { try { await cleanup(); } catch { /* ignore */ } cleanup = null; }
+  const path = location.hash.replace(/^#/, '') || '/';
+  let session = null;
+  try { session = await getSession(); } catch (e) { app.innerHTML = `<div class="p-8">${errorCard(e)}</div>`; return; }
+  if (my !== token) return;
+
+  if (!session) {
+    profile = null;
+    if (path !== '/login') return nav('/login');
+  } else {
+    if (!profile || profile.id !== session.user.id) {
+      try { profile = await getMyProfile(); } catch (e) { app.innerHTML = `<div class="p-8">${errorCard(e)}</div>`; return; }
+      if (my !== token) return;
+    }
+    if (path === '/' || path === '/login') return nav(home(profile.role));
+  }
+
+  let params = [];
+  const r = routes.find((x) => { const m = x.re.exec(path); if (m) params = m.slice(1); return !!m; });
+  if (!r) return nav(session ? home(profile.role) : '/login');
+  if (r.role && profile?.role !== r.role) return nav(home(profile.role));
+
+  let target;
+  if (r.shell) { target = ensureShell(profile.role); setActive(path); }
+  else { app.dataset.shell = ''; app.innerHTML = ''; target = app; }
+
+  try {
+    const c = await r.view(target, { profile, params });
+    if (my !== token) { if (typeof c === 'function') c(); } else cleanup = typeof c === 'function' ? c : null;
+  } catch (e) {
+    console.error(e);
+    target.innerHTML = `<div class="mx-auto max-w-xl p-8">${errorCard(e)}<a class="btn btn-secondary mt-4" href="#${home(profile?.role)}">Back</a></div>`;
+  }
+}
+
+supabase.auth.onAuthStateChange((event) => {
+  if (event === 'SIGNED_OUT') { profile = null; app.dataset.shell = ''; setTimeout(() => nav('/login'), 0); }
+});
+window.addEventListener('hashchange', route);
+route();
