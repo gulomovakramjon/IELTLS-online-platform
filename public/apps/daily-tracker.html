@@ -446,6 +446,25 @@ try {
   }
 } catch(e) {}
 
+function emitParentSync(submitted) {
+  if (window.parent === window) return;
+  let d = 0, p = 0, m = 0;
+  TASKS.forEach(t => {
+    if (state[t.id].status === 'completed') d++;
+    else if (state[t.id].status === 'in_progress') p++;
+    else m++;
+  });
+  window.parent.postMessage({
+    type: 'ielts-daily-tracker-sync',
+    submitted: Boolean(submitted),
+    report_date: document.getElementById('report-date').value || todayISO,
+    completed: d,
+    in_progress: p,
+    not_completed: m,
+    tasks: state
+  }, '*');
+}
+
 function saveDraft() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -453,6 +472,7 @@ function saveDraft() {
       tasks: state
     }));
   } catch(e) {}
+  emitParentSync(false);
 }
 
 function renderTasks() {
@@ -588,6 +608,7 @@ function downloadDoc() {
 }
 
 document.getElementById('submit-btn').addEventListener('click', () => {
+  emitParentSync(true);
   downloadDoc();
   const preview = document.getElementById('report-preview');
   const html = buildReportHTML();
