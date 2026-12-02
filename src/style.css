@@ -94,7 +94,8 @@
     @apply neu-raised rounded-[24px] p-5;
   }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition-all select-none cursor-pointer
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition-all duration-150 select-none cursor-pointer
+      active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none
       disabled:cursor-not-allowed disabled:opacity-50;
   }
   .btn-primary {
@@ -120,10 +121,13 @@
     @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold;
   }
   .nav-link {
-    @apply flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-[var(--bp-ink-secondary)] transition-all hover:text-[var(--bp-ink-primary)];
+    @apply flex h-11 items-center gap-3 rounded-2xl px-3.5 text-sm font-semibold text-[var(--bp-ink-secondary)] transition-all duration-150 hover:text-[var(--bp-ink-primary)] active:scale-[0.98] motion-reduce:transition-none motion-reduce:transform-none;
   }
   .nav-link[aria-current='page'] {
     @apply neu-pressed text-[var(--bp-ink-primary)];
+  }
+  .nav-section-label {
+    @apply px-3.5 pt-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--bp-ink-muted)] first:pt-1;
   }
 }
 
@@ -149,24 +153,65 @@ html, body, .neu-raised, .neu-raised-sm, .neu-pressed, .neu-inset, .neu-inset-sm
     opacity 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Welcoming staggered entrance animations */
+/* Staggered content-reveal entrance animations (subtle 220ms fade-up) */
 @keyframes bp-enter {
-  0% { opacity: 0; transform: translateY(14px) scale(0.985); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes bp-float-ring {
   0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.45; }
   50% { transform: translate(-50%, -50%) scale(1.03); opacity: 0.75; }
 }
 .bp-enter {
-  animation: bp-enter 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: bp-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-.bp-delay-1 { animation-delay: 70ms; }
-.bp-delay-2 { animation-delay: 140ms; }
-.bp-delay-3 { animation-delay: 210ms; }
-.bp-delay-4 { animation-delay: 280ms; }
+.bp-delay-1 { animation-delay: 40ms; }
+.bp-delay-2 { animation-delay: 80ms; }
+.bp-delay-3 { animation-delay: 120ms; }
+.bp-delay-4 { animation-delay: 160ms; }
+.bp-delay-5 { animation-delay: 200ms; }
+.bp-delay-6 { animation-delay: 240ms; }
 .bp-ring-pulse {
   animation: bp-float-ring 7s ease-in-out infinite;
+}
+
+/* Smooth Accordion & Drawer Transitions (220ms ease-out) */
+.bp-accordion-panel {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 220ms ease-out, opacity 220ms ease-out;
+  opacity: 1;
+}
+.bp-accordion-panel[data-collapsed="true"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.bp-accordion-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+.bp-chevron {
+  transition: transform 220ms ease-out;
+}
+[data-collapsed="true"] .bp-chevron,
+[aria-expanded="false"] .bp-chevron {
+  transform: rotate(-90deg);
+}
+
+.bp-drawer-backdrop {
+  transition: opacity 220ms ease-out;
+}
+.bp-drawer-panel {
+  transition: transform 220ms ease-out, opacity 220ms ease-out;
+}
+.pb-safe {
+  padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+}
+
+/* Disable entrance animations inside active CDI Exam shell to preserve exam focus */
+#x-root .bp-enter,
+#x-root * {
+  animation: none !important;
 }
 
 /* Neumorphic Shimmer Loading Skeletons */
@@ -188,13 +233,49 @@ html, body, .neu-raised, .neu-raised-sm, .neu-pressed, .neu-inset, .neu-inset-sm
 
 @media (prefers-reduced-motion: reduce) {
   .bp-enter, .bp-ring-pulse, .neu-skeleton { animation: none !important; }
-  * { transition-duration: 0.01ms !important; }
+  .bp-accordion-panel, .bp-chevron, .bp-drawer-backdrop, .bp-drawer-panel, * {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Reading passage & review highlights (18px scalable default) */
+.reading-scale { font-size: var(--bp-reading-size); line-height: 1.65; }
 .passage { font-size: var(--bp-reading-size); line-height: 1.7; }
 .passage p { margin-bottom: 1em; max-width: 70ch; }
 mark.hl { background: rgba(132, 204, 22, 0.35); color: inherit; border-radius: 4px; cursor: pointer; padding: 0 3px; }
+[data-theme="contrast"] mark.hl { background: #ffff00; color: #000000; }
 mark.hl-note { border-bottom: 2px dotted var(--bp-amber); }
 mark.evidence { background: rgba(34, 197, 94, 0.28); color: inherit; border-radius: 4px; padding: 0 3px; }
 .line-hl { background: rgba(132, 204, 22, 0.22); }
+
+/* Daily Drills Studio: Floating Mini-Player Dock & Active Recall Blur */
+.bp-video-docked {
+  position: fixed !important;
+  bottom: 1.25rem;
+  right: 1.25rem;
+  width: 360px;
+  max-width: calc(100vw - 2rem);
+  z-index: 60;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 2px solid var(--bp-lime-start);
+  animation: bp-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (max-width: 767px) {
+  .bp-video-docked {
+    bottom: 5.5rem;
+    right: 0.75rem;
+    width: calc(100vw - 1.5rem);
+  }
+}
+.bp-recall-active .bp-vocab-card:not(:hover):not(.is-revealed) .bp-vocab-body {
+  filter: blur(6px);
+  opacity: 0.45;
+  user-select: none;
+}
+.bp-dialogue-alex {
+  border-left: 3.5px solid var(--bp-lime-start) !important;
+}
+.bp-dialogue-anna {
+  border-left: 3.5px solid var(--bp-teacher) !important;
+}
