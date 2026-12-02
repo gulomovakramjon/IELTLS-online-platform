@@ -1,9 +1,16 @@
 import { esc } from './ui.js';
 import { icon } from './icons.js';
 
+export function brandLogoImg(sizeCls = 'h-10 w-10') {
+  return `<span class="neu-raised-sm inline-flex ${sizeCls} shrink-0 overflow-hidden rounded-full">
+    <img src="./brand/logo-light.jpg" alt="BandPilot IELTS CDI" class="bp-logo-light h-full w-full scale-110 object-cover">
+    <img src="./brand/logo-dark.jpg" alt="BandPilot IELTS CDI" class="bp-logo-dark h-full w-full scale-110 object-cover">
+  </span>`;
+}
+
 export function brandWordmark(sizeCls = 'text-xl') {
   return `<span class="inline-flex items-center gap-2.5 select-none">
-    <span class="neu-lime-pill grid h-9 w-9 shrink-0 place-items-center rounded-2xl">${icon('brand', 'h-5 w-5')}</span>
+    ${brandLogoImg('h-10 w-10')}
     <span class="font-display ${sizeCls} font-bold uppercase tracking-wide leading-none">
       <span class="text-[var(--bp-ink-primary)]">Band</span><span class="bp-lime-text">Pilot</span>
       <span class="ml-1.5 align-middle font-mono text-[10px] font-bold tracking-widest text-[var(--bp-ink-muted)]">CDI</span>
