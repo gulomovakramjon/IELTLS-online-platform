@@ -1,33 +1,34 @@
 import { esc, qs, fmtClock, nav } from '../lib/ui.js';
+import { icon } from '../lib/icons.js';
 
-const FONT_SIZES = [15, 17, 19, 22];
+const FONT_SIZES = [16, 18, 20, 22, 24];
 
 /**
- * Fixed top bar (timer, text size, volume, submit) + fixed bottom navigator.
- * Returns an API; `main` is the area exam content is rendered into.
+ * Clinical CDI Exam Shell: fixed top bar (timer, A-/A+, volume, submit) + recessed bottom question palette.
+ * Automatically strips shadows in [data-theme="contrast"] via neumorphism.css.
  */
-export function createShell(root, { title, audio = false, submit = true, exitTo = '/s/plan' }) {
+export function createShell(root, { title, audio = false, submit = true, exitTo = '/student' }) {
   root.dataset.shell = '';
   root.innerHTML = `
-  <div class="flex h-screen flex-col" id="x-root">
-    <header class="flex flex-wrap items-center gap-3 border-b border-line bg-surface px-4 py-2">
-      <button class="btn btn-quiet" data-x="exit">Exit</button>
-      <h1 class="min-w-0 flex-1 truncate font-display text-lg">${esc(title)}</h1>
-      <div id="x-timer" class="min-w-[6rem] text-right text-lg font-semibold tabular-nums" aria-label="Time">--:--</div>
-      <div class="flex items-center gap-1" role="group" aria-label="Text size">
-        <button class="btn btn-secondary px-2.5" data-x="fs-" aria-label="Smaller text">A−</button>
-        <button class="btn btn-secondary px-2.5" data-x="fs+" aria-label="Larger text">A+</button>
+  <div class="flex h-screen flex-col bg-[var(--bp-canvas)] text-[var(--bp-ink-primary)]" id="x-root">
+    <header class="neu-raised z-10 flex flex-wrap items-center gap-3 px-4 py-2.5">
+      <button class="btn btn-secondary px-3 py-1.5 text-xs" data-x="exit">${icon('arrowLeft', 'h-3.5 w-3.5')}<span>Exit</span></button>
+      <h1 class="min-w-0 flex-1 truncate font-display text-lg font-bold uppercase tracking-wide">${esc(title)}</h1>
+      <div id="x-timer" class="neu-inset min-w-[6.5rem] rounded-xl px-3 py-1 text-center font-mono text-base font-bold tabular-nums" aria-label="Time">--:--</div>
+      <div class="neu-inset flex items-center gap-0.5 rounded-xl p-1" role="group" aria-label="Text size">
+        <button class="rounded-lg px-2 py-0.5 font-mono text-xs font-bold cursor-pointer" data-x="fs-" aria-label="Smaller text">A-</button>
+        <button class="rounded-lg px-2 py-0.5 font-mono text-xs font-bold cursor-pointer" data-x="fs+" aria-label="Larger text">A+</button>
       </div>
-      ${audio ? `<label class="flex items-center gap-2 text-sm text-muted">Volume <input id="x-vol" type="range" min="0" max="1" step="0.05" value="0.8" class="w-24 accent-primary"></label>` : ''}
-      ${submit ? `<button class="btn btn-primary" id="x-submit" data-x="submit">Submit</button>` : ''}
+      ${audio ? `<label class="flex items-center gap-2 text-xs font-semibold text-[var(--bp-ink-secondary)]">${icon('volume', 'h-4 w-4')} <input id="x-vol" type="range" min="0" max="1" step="0.05" value="0.8" class="neu-range w-24"></label>` : ''}
+      ${submit ? `<button class="btn btn-primary px-4 py-1.5 text-xs" id="x-submit" data-x="submit">Submit Exam</button>` : ''}
     </header>
-    <main id="x-main" class="min-h-0 flex-1 overflow-hidden" style="font-size:${FONT_SIZES[1]}px"></main>
-    <footer class="border-t border-line bg-surface px-4 py-2">
-      <nav id="x-nav" class="flex flex-wrap items-center gap-1.5" aria-label="Question navigator"></nav>
-      <p class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-        <span><b class="inline-block h-2.5 w-2.5 rounded-sm bg-primary align-middle"></b> Answered</span>
-        <span><b class="inline-block h-2.5 w-2.5 rounded-sm border border-line align-middle"></b> Unanswered</span>
-        <span><b class="inline-block h-2.5 w-2.5 rounded-sm border border-accent bg-accent/30 align-middle"></b> Flagged</span>
+    <main id="x-main" class="reading-scale min-h-0 flex-1 overflow-hidden" style="font-size:var(--bp-reading-size)"></main>
+    <footer class="neu-raised z-10 px-4 py-2.5">
+      <nav id="x-nav" class="neu-inset flex flex-wrap items-center gap-1.5 rounded-2xl p-2" aria-label="Question navigator"></nav>
+      <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-semibold text-[var(--bp-ink-muted)]">
+        <span><b class="inline-block h-2.5 w-2.5 rounded-full bg-[var(--bp-lime-start)] align-middle"></b> Answered</span>
+        <span><b class="inline-block h-2.5 w-2.5 rounded-full border border-[var(--bp-ink-muted)] align-middle"></b> Unanswered</span>
+        <span><b class="inline-block h-2.5 w-2.5 rounded-full bg-[var(--bp-amber)] align-middle"></b> Flagged</span>
       </p>
     </footer>
   </div>`;
@@ -60,7 +61,7 @@ export function createShell(root, { title, audio = false, submit = true, exitTo 
     setTimer(text, urgent = false) {
       const t = qs('#x-timer', el);
       t.textContent = text;
-      t.classList.toggle('text-danger', urgent);
+      t.classList.toggle('text-[var(--bp-danger)]', urgent);
     },
     setSubmit({ label, disabled } = {}) {
       const b = qs('#x-submit', el);
@@ -68,17 +69,16 @@ export function createShell(root, { title, audio = false, submit = true, exitTo 
       if (label != null) b.textContent = label;
       if (disabled != null) b.disabled = disabled;
     },
-    /** items: [{id, label, state: 'answered'|'flagged'|'correct'|'wrong'|'none', current?}] */
     setNav(items) {
       const cls = {
-        answered: 'border-primary bg-primary text-on-primary',
-        flagged: 'border-accent bg-accent/30 text-ink',
-        correct: 'border-success text-success',
-        wrong: 'border-danger text-danger',
-        none: 'border-line bg-surface text-ink',
+        answered: 'neu-lime-pill',
+        flagged: 'neu-pressed text-[var(--bp-amber)]',
+        correct: 'neu-lime-pill',
+        wrong: 'neu-pressed text-[var(--bp-danger)]',
+        none: 'neu-raised-sm text-[var(--bp-ink-primary)]',
       };
       qs('#x-nav', el).innerHTML = items.map((i) => `
-        <button data-x="nav" data-id="${esc(i.id)}" class="h-9 min-w-[2.25rem] rounded-md border px-2 text-sm font-medium tabular-nums hover:opacity-80 ${cls[i.state || 'none']} ${i.current ? 'ring-2 ring-primary ring-offset-1 ring-offset-surface' : ''}"
+        <button data-x="nav" data-id="${esc(i.id)}" class="h-9 min-w-[2.25rem] rounded-xl px-2 font-mono text-xs font-bold tabular-nums cursor-pointer ${cls[i.state || 'none']} ${i.current ? 'ring-2 ring-[var(--bp-lime-start)]' : ''}"
           aria-label="${esc(i.label)}, ${esc(i.state || 'unanswered')}">${esc(i.label)}</button>`).join('');
     },
   };
