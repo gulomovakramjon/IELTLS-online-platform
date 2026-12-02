@@ -2,9 +2,8 @@ import { esc } from './ui.js';
 import { icon } from './icons.js';
 
 export function brandLogoImg(sizeCls = 'h-10 w-10') {
-  return `<span class="neu-raised-sm inline-flex ${sizeCls} shrink-0 overflow-hidden rounded-full">
-    <img src="./brand/logo-light.jpg" alt="BandPilot IELTS CDI" class="bp-logo-light h-full w-full scale-110 object-cover">
-    <img src="./brand/logo-dark.jpg" alt="BandPilot IELTS CDI" class="bp-logo-dark h-full w-full scale-110 object-cover">
+  return `<span class="neu-raised-sm inline-flex ${sizeCls} shrink-0 overflow-hidden rounded-full transition-transform duration-300 hover:scale-105">
+    <img src="./brand/logo-dark.jpg" alt="BandPilot IELTS CDI" class="h-full w-full scale-110 object-cover">
   </span>`;
 }
 
