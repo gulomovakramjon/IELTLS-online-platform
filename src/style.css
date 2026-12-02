@@ -2,72 +2,92 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens: see DESIGN.md. Channels are space-separated so Tailwind can add opacity. */
+/* Design tokens: Electric Violet (#7445FF) + Deep Violet (#4C34A4) + Action Yellow (#FDDD35) + Montserrat */
 :root {
-  --bg: 247 245 240;
-  --surface: 255 255 255;
-  --ink: 28 33 38;
-  --muted: 98 107 115;
-  --line: 226 222 213;
-  --primary: 15 94 89;
-  --primary-hover: 11 74 70;
-  --primary-soft: 224 240 238;
-  --on-primary: 255 255 255;
-  --accent: 196 125 14;
-  --accent-ink: 133 77 6;
-  --success: 21 128 61;
-  --danger: 185 28 28;
-  color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: 18 22 25;
-    --surface: 26 31 35;
-    --ink: 235 237 238;
-    --muted: 154 163 170;
-    --line: 44 51 56;
-    --primary: 78 196 186;
-    --primary-hover: 110 214 205;
-    --primary-soft: 22 48 47;
-    --on-primary: 10 28 27;
-    --accent: 232 170 66;
-    --accent-ink: 232 170 66;
-    --success: 74 222 128;
-    --danger: 248 113 113;
-  }
+  --bg: 116 69 255;            /* #7445FF main brand canvas */
+  --surface: 96 57 218;        /* #6039DA translucent card surface on violet */
+  --surface-deep: 76 52 164;   /* #4C34A4 sidebar, footer, modal surface */
+  --ink: 255 255 255;          /* #FFFFFF crisp primary text */
+  --muted: 226 218 255;        /* #E2DAFF secondary text (WCAG AA on #7445FF & #6039DA) */
+  --line: 180 160 255;         /* subtle lavender-white hairline border */
+  --primary: 253 221 53;       /* #FDDD35 high-contrast yellow CTA */
+  --primary-hover: 245 206 27; /* #F5CE1B hover yellow */
+  --primary-soft: 76 52 164;   /* #4C34A4 active nav / subtle tint */
+  --on-primary: 3 3 3;         /* #030303 ink on yellow CTA */
+  --accent: 253 221 53;        /* #FDDD35 highlights & flagged state */
+  --accent-ink: 253 221 53;    /* #FDDD35 accent text */
+  --success: 74 222 128;       /* #4ADE80 bright emerald on violet */
+  --danger: 254 165 165;       /* #FEA5A5 crisp coral-red on violet */
+  color-scheme: dark;
 }
 
 @layer base {
-  body { @apply bg-bg font-body text-base text-ink antialiased; }
+  body {
+    @apply bg-bg font-body text-base text-ink antialiased selection:bg-primary selection:text-on-primary;
+    background-image:
+      radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.09) 0%, transparent 40%),
+      radial-gradient(circle at 88% 82%, rgba(76, 52, 164, 0.55) 0%, transparent 48%);
+    background-attachment: fixed;
+  }
   :focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }
   textarea, input, select, button { font: inherit; }
+  option { background-color: #4C34A4; color: #FFFFFF; }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition-colors
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition-all
       disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .btn-primary { @apply bg-primary text-on-primary hover:bg-primary-hover; }
-  .btn-secondary { @apply border border-line bg-surface text-ink hover:bg-primary-soft; }
-  .btn-quiet { @apply text-muted hover:bg-primary-soft hover:text-ink; }
-  .btn-danger { @apply border border-danger/40 text-danger hover:bg-danger/10; }
-  .card { @apply rounded-lg border border-line bg-surface; }
-  .input {
-    @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-base text-ink placeholder:text-muted
-      focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30;
+  .btn-primary {
+    @apply bg-primary text-on-primary shadow-card hover:bg-primary-hover active:translate-y-px;
   }
-  .label { @apply mb-1 block text-sm font-medium; }
-  .chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }
-  .nav-link { @apply rounded-md px-3 py-2 text-sm font-medium text-muted hover:bg-primary-soft hover:text-ink; }
-  .nav-link[aria-current='page'] { @apply bg-primary-soft text-primary; }
-  .stat { @apply card p-4; }
+  .btn-secondary {
+    @apply border border-white/35 bg-black/15 text-ink backdrop-blur-sm hover:border-white/60 hover:bg-white/15;
+  }
+  .btn-quiet {
+    @apply text-muted hover:bg-white/10 hover:text-ink;
+  }
+  .btn-danger {
+    @apply border border-danger/60 bg-danger/10 text-danger hover:bg-danger/20;
+  }
+  .card {
+    @apply rounded-lg border border-white/30 bg-black/15 backdrop-blur-md shadow-card;
+  }
+  .input {
+    @apply w-full rounded-md border border-white/35 bg-white/10 px-3.5 py-2 text-sm text-ink placeholder:text-white/60
+      focus:border-primary focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-primary/40;
+  }
+  .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted; }
+  .chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .nav-link {
+    @apply rounded-md px-3 py-2 text-sm font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white;
+  }
+  .nav-link[aria-current='page'] {
+    @apply bg-primary font-semibold text-on-primary shadow-sm;
+  }
+  .stat { @apply card p-5; }
 }
 
-/* Reading passage */
+/* Figma-style oversized background watermark text & orbital accents */
+.watermark-heading {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: rgba(255, 255, 255, 0.11);
+  user-select: none;
+  pointer-events: none;
+}
+
+.orbit-ring {
+  border: 1.5px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+/* Reading passage & review highlights */
 .passage p { margin-bottom: 1em; line-height: 1.75; max-width: 68ch; }
-mark.hl { background: rgb(var(--accent) / 0.4); color: inherit; border-radius: 2px; cursor: pointer; }
-mark.hl-note { border-bottom: 2px dotted rgb(var(--accent-ink)); }
-mark.evidence { background: rgb(var(--success) / 0.3); color: inherit; border-radius: 2px; }
-.line-hl { background: rgb(var(--accent) / 0.25); }
+mark.hl { background: rgb(var(--accent) / 0.35); color: #ffffff; border-radius: 3px; cursor: pointer; padding: 0 2px; }
+mark.hl-note { border-bottom: 2px dotted rgb(var(--accent)); }
+mark.evidence { background: rgb(var(--success) / 0.3); color: #ffffff; border-radius: 3px; padding: 0 2px; }
+.line-hl { background: rgb(var(--accent) / 0.22); }

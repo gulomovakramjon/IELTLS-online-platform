@@ -85,14 +85,17 @@ function ensureShell(role) {
     app.dataset.shell = role;
     app.innerHTML = `
     <div class="min-h-screen md:flex">
-      <aside class="border-b border-line bg-surface p-3 md:sticky md:top-0 md:flex md:h-screen md:w-64 md:flex-col md:border-b-0 md:border-r md:p-5">
-        <p class="px-3 py-2 font-display text-lg">IELTS Practice Hub</p>
-        <nav class="flex gap-1 overflow-x-auto md:mt-4 md:flex-col" aria-label="Main">
+      <aside class="border-b border-white/20 bg-surface-deep/95 p-3 backdrop-blur-md md:sticky md:top-0 md:flex md:h-screen md:w-64 md:flex-col md:border-b-0 md:border-r md:p-5">
+        <p class="flex items-center gap-2.5 px-2 py-2 font-display text-base font-extrabold tracking-tight text-white">
+          <span class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary text-xs font-extrabold text-on-primary">◆</span>
+          <span class="truncate">IELTS Practice Hub</span>
+        </p>
+        <nav class="flex gap-1 overflow-x-auto md:mt-5 md:flex-col" aria-label="Main">
           ${NAV[role].map(([p, l]) => `<a class="nav-link whitespace-nowrap" href="#${p}" data-nav="${p}">${l}</a>`).join('')}
         </nav>
-        <div class="mt-3 flex items-center gap-2 border-t border-line pt-3 md:mt-auto">
-          <div class="min-w-0 flex-1 px-3 text-sm"><p class="truncate font-medium">${esc(profile.full_name || 'Account')}</p><p class="text-muted">${role === 'teacher' ? 'Teacher' : 'Student'}</p></div>
-          <button class="btn btn-secondary" id="signout">Sign out</button>
+        <div class="mt-3 flex items-center gap-2 border-t border-white/20 pt-3 md:mt-auto">
+          <div class="min-w-0 flex-1 px-2 text-sm"><p class="truncate font-semibold text-white">${esc(profile.full_name || 'Account')}</p><p class="text-xs text-muted">${role === 'teacher' ? 'Teacher · Admin' : 'Student'}</p></div>
+          <button class="btn btn-secondary px-3 py-1.5 text-xs" id="signout">Sign out</button>
         </div>
       </aside>
       <main id="view" class="min-w-0 flex-1 p-5 md:p-10"><div class="mx-auto max-w-6xl" id="view-inner"></div></main>
