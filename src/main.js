@@ -1,9 +1,11 @@
 import './style.css';
 import { supabase, getSession, getMyProfile } from './lib/supabaseClient.js';
-import { qs, qsa, esc, nav, errorCard, toast } from './lib/ui.js';
-import { initPresence, trackPath, stopPresence, logActivity } from './lib/presence.js';
+import { qs, qsa, esc, nav, errorCard } from './lib/ui.js';
+import { icon } from './lib/icons.js';
+import { initPresence, trackPath, stopPresence } from './lib/presence.js';
 import { loginView } from './views/login.js';
 import { planView, progressView, feedbackView, mistakesView } from './views/student.js';
+import { dailyTrackerView } from './views/daily-tracker.js';
 import { adminPanelView } from './views/admin-panel.js';
 import { studentsView } from './views/teacher-students.js';
 import { gradingListView, graderView } from './views/teacher-grading.js';
@@ -16,105 +18,152 @@ let profile = null;
 let cleanup = null;
 let token = 0;
 
-const trackerView = (root, { profile: p }) => {
-  root.innerHTML = `
-    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h1 class="font-display text-3xl">Daily IELTS Study Tracker</h1>
-        <p class="mt-1 text-muted">Track your daily Listening & Reading tasks, export your highlighted .doc report, and send it on Telegram. Progress syncs automatically to your teacher.</p>
-      </div>
-      <a class="btn btn-secondary" href="./apps/daily-tracker.html" target="_blank" rel="noopener">Open full screen ↗</a>
-    </div>
-    <div class="card overflow-hidden">
-      <iframe src="./apps/daily-tracker.html" title="Daily IELTS Study Tracker" class="h-[82vh] w-full border-0 bg-white" allow="clipboard-write"></iframe>
-    </div>`;
+/* ---------- Theme Engine (Light / Dark / High-Contrast) ---------- */
+const THEMES = [
+  ['light', 'Light', 'sun'],
+  ['dark', 'Dark', 'moon'],
+  ['contrast', 'Contrast', 'contrast'],
+];
+function getTheme() {
+  return localStorage.getItem('ielts-theme') || 'light';
+}
+function applyTheme(t) {
+  const safe = ['light', 'dark', 'contrast'].includes(t) ? t : 'light';
+  localStorage.setItem('ielts-theme', safe);
+  if (safe === 'light') delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = safe;
+  qsa('[data-set-theme]').forEach((b) => {
+    const active = b.dataset.setTheme === safe;
+    b.classList.toggle('bg-primary', active);
+    b.classList.toggle('text-on-primary', active);
+    b.classList.toggle('text-white/70', !active);
+  });
+}
+applyTheme(getTheme());
 
-  const onMsg = async (e) => {
-    if (e.data?.type !== 'ielts-daily-tracker-sync' || !p?.id) return;
-    const d = e.data;
-    const { error } = await supabase.from('daily_tracker_logs').upsert({
-      user_id: p.id,
-      report_date: d.report_date,
-      completed_count: Number(d.completed) || 0,
-      in_progress_count: Number(d.in_progress) || 0,
-      not_completed_count: Number(d.not_completed) || 0,
-      tasks_json: d.tasks || {},
-      updated_at: new Date().toISOString(),
-    }, { onConflict: 'user_id,report_date' });
-    if (!error && d.submitted) {
-      logActivity('tracker_submitted', {
-        report_date: d.report_date,
-        completed: d.completed,
-        in_progress: d.in_progress,
-        not_completed: d.not_completed,
-      });
-      toast('Daily Tracker synced to your teacher');
-    }
-  };
-  window.addEventListener('message', onMsg);
-  return () => window.removeEventListener('message', onMsg);
-};
-
+/* ---------- 3-Portal Routing ---------- */
 const routes = [
-  { re: /^\/login$/, view: loginView, role: null, shell: false },
-  { re: /^\/s\/plan$/, view: planView, role: 'student', shell: true },
-  { re: /^\/s\/tracker$/, view: trackerView, role: 'student', shell: true },
-  { re: /^\/s\/progress$/, view: progressView, role: 'student', shell: true },
-  { re: /^\/s\/feedback$/, view: feedbackView, role: 'student', shell: true },
-  { re: /^\/s\/mistakes$/, view: mistakesView, role: 'student', shell: true },
-  { re: /^\/s\/exam\/([\w-]+)$/, view: (r, c) => examView(r, { ...c, byTest: false }), role: 'student', shell: false },
-  { re: /^\/s\/test\/([\w-]+)$/, view: (r, c) => examView(r, { ...c, byTest: true }), role: null, shell: false },
-  { re: /^\/s\/review\/([\w-]+)$/, view: reviewView, role: 'student', shell: false },
-  { re: /^\/t\/admin$/, view: adminPanelView, role: 'teacher', shell: true },
-  { re: /^\/t\/students$/, view: studentsView, role: 'teacher', shell: true },
-  { re: /^\/t\/grading$/, view: gradingListView, role: 'teacher', shell: true },
-  { re: /^\/t\/grading\/([\w-]+)$/, view: graderView, role: 'teacher', shell: true },
-  { re: /^\/t\/tests$/, view: testsView, role: 'teacher', shell: true },
-  { re: /^\/t\/planner$/, view: plannerView, role: 'teacher', shell: true },
-  { re: /^\/t\/tracker$/, view: trackerView, role: 'teacher', shell: true },
+  { re: /^\/login$/, view: loginView, roles: null, portal: 'student', shell: false },
+
+  // Platform Admin Portal (Indigo #4F46E5)
+  { re: /^\/admin$/, view: adminPanelView, roles: ['admin', 'teacher'], portal: 'admin', shell: true },
+
+  // Teacher Studio Portal (Teal #0D9488)
+  { re: /^\/teacher\/students$/, view: studentsView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
+  { re: /^\/teacher\/grading$/, view: gradingListView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
+  { re: /^\/teacher\/grading\/([\w-]+)$/, view: graderView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
+  { re: /^\/teacher\/tests$/, view: testsView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
+  { re: /^\/teacher\/planner$/, view: plannerView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
+  { re: /^\/teacher\/daily-tracker$/, view: dailyTrackerView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
+
+  // Student Portal (Blue #2563EB + Amber #D97706)
+  { re: /^\/student\/plan$/, view: planView, roles: ['student'], portal: 'student', shell: true },
+  { re: /^\/student\/daily-tracker$/, view: dailyTrackerView, roles: ['student'], portal: 'student', shell: true },
+  { re: /^\/student\/progress$/, view: progressView, roles: ['student'], portal: 'student', shell: true },
+  { re: /^\/student\/feedback$/, view: feedbackView, roles: ['student'], portal: 'student', shell: true },
+  { re: /^\/student\/mistakes$/, view: mistakesView, roles: ['student'], portal: 'student', shell: true },
+  { re: /^\/student\/exam\/([\w-]+)$/, view: (r, c) => examView(r, { ...c, byTest: false }), roles: ['student'], portal: 'student', shell: false },
+  { re: /^\/student\/test\/([\w-]+)$/, view: (r, c) => examView(r, { ...c, byTest: true }), roles: null, portal: 'student', shell: false },
+  { re: /^\/student\/review\/([\w-]+)$/, view: reviewView, roles: ['student'], portal: 'student', shell: false },
 ];
 
 const NAV = {
-  student: [['/s/plan', 'My plan'], ['/s/tracker', 'Daily tracker'], ['/s/progress', 'My progress'], ['/s/feedback', 'Feedback & graded work'], ['/s/mistakes', 'Mistake vault']],
-  teacher: [['/t/admin', 'Admin Center'], ['/t/students', 'Student progress'], ['/t/grading', 'Grading inbox'], ['/t/tests', 'Test library'], ['/t/planner', 'Weekly planner'], ['/t/tracker', 'Daily tracker']],
+  admin: [
+    ['/admin', 'Admin Control Center', 'admin'],
+  ],
+  teacher: [
+    ['/teacher/students', 'Student progress', 'students'],
+    ['/teacher/grading', 'Grading inbox', 'grading'],
+    ['/teacher/tests', 'Test library', 'tests'],
+    ['/teacher/planner', 'Weekly planner', 'planner'],
+    ['/teacher/daily-tracker', 'Daily tracker', 'tracker'],
+  ],
+  student: [
+    ['/student/plan', 'My plan', 'planner'],
+    ['/student/daily-tracker', 'Daily tracker', 'tracker'],
+    ['/student/progress', 'My progress', 'progress'],
+    ['/student/feedback', 'Feedback & graded', 'feedback'],
+    ['/student/mistakes', 'Mistake vault', 'mistakes'],
+  ],
 };
-const home = (role) => (role === 'teacher' ? '/t/admin' : '/s/plan');
 
-function ensureShell(role) {
-  if (app.dataset.shell !== role) {
-    app.dataset.shell = role;
+const isStaff = (role) => role === 'admin' || role === 'teacher';
+const home = (role) => (isStaff(role) ? '/admin' : '/student/plan');
+
+function normalizeLegacyPath(path) {
+  if (path === '/t/admin') return '/admin';
+  if (path === '/t/tracker') return '/teacher/daily-tracker';
+  if (path.startsWith('/t/')) return '/teacher/' + path.slice(3);
+  if (path === '/s/tracker') return '/student/daily-tracker';
+  if (path === '/s/dashboard') return '/student/plan';
+  if (path.startsWith('/s/')) return '/student/' + path.slice(3);
+  if (path === '/student/dashboard') return '/student/plan';
+  if (path === '/teacher') return '/teacher/students';
+  if (path === '/student') return '/student/plan';
+  return path;
+}
+
+function ensureShell(portal) {
+  const key = `${portal}:${profile.role}`;
+  if (app.dataset.shell !== key) {
+    app.dataset.shell = key;
+    const portalLabel = portal === 'admin' ? 'Platform Admin' : portal === 'teacher' ? 'Teacher Studio' : 'Student Portal';
+    const switcher = isStaff(profile.role) ? `
+      <div class="mt-3 grid grid-cols-2 gap-1 rounded-lg border border-white/10 bg-white/5 p-1">
+        <a href="#/admin" class="flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${portal === 'admin' ? 'bg-[#4F46E5] text-white shadow-sm' : 'text-white/70 hover:text-white'}">${icon('admin', 'h-3.5 w-3.5')}<span>Admin</span></a>
+        <a href="#/teacher/students" class="flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors ${portal === 'teacher' ? 'bg-[#0D9488] text-white shadow-sm' : 'text-white/70 hover:text-white'}">${icon('tests', 'h-3.5 w-3.5')}<span>Teacher</span></a>
+      </div>` : '';
+
     app.innerHTML = `
     <div class="min-h-screen md:flex">
-      <aside class="border-b border-white/20 bg-surface-deep/95 p-3 backdrop-blur-md md:sticky md:top-0 md:flex md:h-screen md:w-64 md:flex-col md:border-b-0 md:border-r md:p-5">
-        <p class="flex items-center gap-2.5 px-2 py-2 font-display text-base font-extrabold tracking-tight text-white">
-          <span class="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary text-xs font-extrabold text-on-primary">◆</span>
-          <span class="truncate">IELTS Practice Hub</span>
-        </p>
-        <nav class="flex gap-1 overflow-x-auto md:mt-5 md:flex-col" aria-label="Main">
-          ${NAV[role].map(([p, l]) => `<a class="nav-link whitespace-nowrap" href="#${p}" data-nav="${p}">${l}</a>`).join('')}
+      <aside class="border-b border-white/10 bg-surface-deep p-3 text-white md:sticky md:top-0 md:flex md:h-screen md:w-64 md:flex-col md:border-b-0 md:border-r md:p-5">
+        <div class="flex items-center justify-between gap-2 px-1 py-1">
+          <div class="flex min-w-0 items-center gap-2.5">
+            <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary text-on-primary shadow-sm">${icon('brand', 'h-4 w-4')}</span>
+            <div class="min-w-0">
+              <p class="truncate font-display text-sm font-extrabold tracking-tight text-white">IELTS Practice Hub</p>
+              <p class="text-[11px] font-medium text-white/60">${portalLabel}</p>
+            </div>
+          </div>
+        </div>
+        ${switcher}
+        <nav class="mt-3 flex gap-1 overflow-x-auto md:mt-5 md:flex-col" aria-label="Main">
+          ${NAV[portal].map(([p, l, ic]) => `<a class="nav-link whitespace-nowrap" href="#${p}" data-nav="${p}">${icon(ic, 'h-4 w-4 shrink-0')}<span>${l}</span></a>`).join('')}
         </nav>
-        <div class="mt-3 flex items-center gap-2 border-t border-white/20 pt-3 md:mt-auto">
-          <div class="min-w-0 flex-1 px-2 text-sm"><p class="truncate font-semibold text-white">${esc(profile.full_name || 'Account')}</p><p class="text-xs text-muted">${role === 'teacher' ? 'Teacher · Admin' : 'Student'}</p></div>
-          <button class="btn btn-secondary px-3 py-1.5 text-xs" id="signout">Sign out</button>
+        <div class="mt-4 space-y-3 border-t border-white/10 pt-3 md:mt-auto">
+          <div class="grid grid-cols-3 gap-1 rounded-lg border border-white/10 bg-white/5 p-1" role="group" aria-label="Theme mode">
+            ${THEMES.map(([id, lbl, ic]) => `<button type="button" data-set-theme="${id}" title="${lbl} mode" class="flex items-center justify-center gap-1 rounded-md py-1 text-[11px] font-semibold transition-colors">${icon(ic, 'h-3.5 w-3.5')}<span>${lbl}</span></button>`).join('')}
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="min-w-0 flex-1 px-1 text-sm"><p class="truncate font-semibold text-white">${esc(profile.full_name || 'Account')}</p><p class="text-xs text-white/60">${isStaff(profile.role) ? 'Admin &amp; Teacher' : 'Student'}</p></div>
+            <button class="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20" id="signout">${icon('logout', 'h-3.5 w-3.5')}<span>Exit</span></button>
+          </div>
         </div>
       </aside>
-      <main id="view" class="min-w-0 flex-1 p-5 md:p-10"><div class="mx-auto max-w-6xl" id="view-inner"></div></main>
+      <main id="view" class="min-w-0 flex-1 p-5 md:p-8 lg:p-10"><div class="mx-auto max-w-6xl" id="view-inner"></div></main>
     </div>`;
+
     qs('#signout').onclick = () => supabase.auth.signOut();
+    qsa('[data-set-theme]').forEach((b) => { b.onclick = () => applyTheme(b.dataset.setTheme); });
+    applyTheme(getTheme());
   }
   return qs('#view-inner');
 }
 
 function setActive(path) {
   qsa('[data-nav]').forEach((a) => {
-    if (path.startsWith(a.dataset.nav)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    if (path === a.dataset.nav || path.startsWith(a.dataset.nav + '/')) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
   });
 }
 
 async function route() {
   const my = ++token;
   if (cleanup) { try { await cleanup(); } catch { /* ignore */ } cleanup = null; }
-  const path = location.hash.replace(/^#/, '') || '/';
+  const rawPath = location.hash.replace(/^#/, '') || '/';
+  const path = normalizeLegacyPath(rawPath);
+  if (path !== rawPath) return nav(path);
+
   let session = null;
   try { session = await getSession(); } catch (e) { app.innerHTML = `<div class="p-8">${errorCard(e)}</div>`; return; }
   if (my !== token) return;
@@ -129,9 +178,9 @@ async function route() {
       if (my !== token) return;
       initPresence(profile);
     }
-    if (profile.is_suspended && profile.role !== 'teacher') {
+    if (profile.is_suspended && !isStaff(profile.role)) {
       app.dataset.shell = '';
-      app.innerHTML = `<div class="mx-auto max-w-md p-8"><div class="card p-6"><h1 class="font-display text-2xl text-danger">Account suspended</h1><p class="mt-2 text-sm text-muted">Your account has been paused by your teacher. Please contact your instructor for access.</p><button class="btn btn-secondary mt-4" id="susp-out">Sign out</button></div></div>`;
+      app.innerHTML = `<div class="mx-auto max-w-md p-8"><div class="card p-6"><h1 class="font-display text-2xl font-bold text-danger">Account suspended</h1><p class="mt-2 text-sm text-muted">Your account has been paused by your teacher. Please contact your instructor for access.</p><button class="btn btn-secondary mt-4" id="susp-out">Sign out</button></div></div>`;
       qs('#susp-out').onclick = () => supabase.auth.signOut();
       return;
     }
@@ -142,10 +191,12 @@ async function route() {
   let params = [];
   const r = routes.find((x) => { const m = x.re.exec(path); if (m) params = m.slice(1); return !!m; });
   if (!r) return nav(session ? home(profile.role) : '/login');
-  if (r.role && profile?.role !== r.role) return nav(home(profile.role));
+  if (r.roles && !r.roles.includes(profile?.role)) return nav(home(profile.role));
+
+  document.documentElement.dataset.portal = r.portal || 'student';
 
   let target;
-  if (r.shell) { target = ensureShell(profile.role); setActive(path); }
+  if (r.shell) { target = ensureShell(r.portal); setActive(path); }
   else { app.dataset.shell = ''; app.innerHTML = ''; target = app; }
 
   try {

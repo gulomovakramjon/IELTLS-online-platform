@@ -2,66 +2,122 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Design tokens: Electric Violet (#7445FF) + Deep Violet (#4C34A4) + Action Yellow (#FDDD35) + Montserrat */
+/* ============================================================================
+   UNIFIED 3-PORTAL DESIGN TOKENS
+   Light (default) | Dark ([data-theme="dark"]) | High-Contrast ([data-theme="contrast"])
+   Portal Accents: Admin Indigo (#4F46E5) | Teacher Teal (#0D9488) | Student Blue (#2563EB)
+   ============================================================================ */
 :root {
-  --bg: 116 69 255;            /* #7445FF main brand canvas */
-  --surface: 96 57 218;        /* #6039DA translucent card surface on violet */
-  --surface-deep: 76 52 164;   /* #4C34A4 sidebar, footer, modal surface */
-  --ink: 255 255 255;          /* #FFFFFF crisp primary text */
-  --muted: 226 218 255;        /* #E2DAFF secondary text (WCAG AA on #7445FF & #6039DA) */
-  --line: 180 160 255;         /* subtle lavender-white hairline border */
-  --primary: 253 221 53;       /* #FDDD35 high-contrast yellow CTA */
-  --primary-hover: 245 206 27; /* #F5CE1B hover yellow */
-  --primary-soft: 76 52 164;   /* #4C34A4 active nav / subtle tint */
-  --on-primary: 3 3 3;         /* #030303 ink on yellow CTA */
-  --accent: 253 221 53;        /* #FDDD35 highlights & flagged state */
-  --accent-ink: 253 221 53;    /* #FDDD35 accent text */
-  --success: 74 222 128;       /* #4ADE80 bright emerald on violet */
-  --danger: 254 165 165;       /* #FEA5A5 crisp coral-red on violet */
+  --bg: 248 250 252;           /* #F8FAFC crisp calm slate-white */
+  --surface: 255 255 255;      /* #FFFFFF pure card surface */
+  --surface-deep: 15 23 42;    /* #0F172A sleek slate-900 sidebar */
+  --ink: 15 23 42;             /* #0F172A primary text (17:1 contrast) */
+  --muted: 100 116 139;        /* #64748B secondary text (4.7:1 contrast) */
+  --line: 226 232 240;         /* #E2E8F0 clean hairline border */
+
+  /* Default portal accent (Student Blue #2563EB) */
+  --primary: 37 99 235;
+  --primary-hover: 29 78 216;
+  --primary-soft: 239 246 255;
+  --on-primary: 255 255 255;
+
+  --accent: 217 119 6;         /* #D97706 amber highlights & flags */
+  --accent-ink: 146 64 14;
+  --success: 21 128 61;        /* #15803D accessible green */
+  --danger: 185 28 28;         /* #B91C1C accessible red */
+  color-scheme: light;
+}
+
+/* Portal-specific accents (Light mode) */
+:root[data-portal="admin"] {
+  --primary: 79 70 229;        /* #4F46E5 Indigo */
+  --primary-hover: 67 56 202;
+  --primary-soft: 238 242 255;
+}
+:root[data-portal="teacher"] {
+  --primary: 13 148 136;       /* #0D9488 Teal */
+  --primary-hover: 15 118 110;
+  --primary-soft: 240 253 250;
+}
+:root[data-portal="student"] {
+  --primary: 37 99 235;        /* #2563EB Blue */
+  --primary-hover: 29 78 216;
+  --primary-soft: 239 246 255;
+}
+
+/* Dark Mode */
+:root[data-theme="dark"] {
+  --bg: 15 23 42;              /* #0F172A */
+  --surface: 30 41 59;         /* #1E293B */
+  --surface-deep: 10 15 29;    /* #0A0F1D */
+  --ink: 248 250 252;          /* #F8FAFC */
+  --muted: 148 163 184;        /* #94A3B8 */
+  --line: 51 65 85;            /* #334155 */
+  --primary: 96 165 250;       /* #60A5FA */
+  --primary-hover: 147 197 253;
+  --primary-soft: 30 58 138;
+  --on-primary: 15 23 42;
+  --accent: 251 191 36;
+  --accent-ink: 251 191 36;
+  --success: 74 222 128;
+  --danger: 248 113 113;
+  color-scheme: dark;
+}
+:root[data-theme="dark"][data-portal="admin"] {
+  --primary: 129 140 248;      /* #818CF8 Indigo-400 */
+  --primary-hover: 165 180 252;
+  --primary-soft: 49 46 129;
+}
+:root[data-theme="dark"][data-portal="teacher"] {
+  --primary: 45 212 191;       /* #2DD4BF Teal-400 */
+  --primary-hover: 94 234 212;
+  --primary-soft: 19 78 74;
+}
+
+/* High-Contrast Mode (WCAG AAA accessibility) */
+:root[data-theme="contrast"] {
+  --bg: 0 0 0;
+  --surface: 14 14 14;
+  --surface-deep: 0 0 0;
+  --ink: 255 255 255;
+  --muted: 229 229 229;
+  --line: 255 255 255;
+  --primary: 255 229 0;        /* #FFE500 */
+  --primary-hover: 255 240 77;
+  --primary-soft: 38 34 0;
+  --on-primary: 0 0 0;
+  --accent: 255 229 0;
+  --accent-ink: 255 229 0;
+  --success: 74 255 128;
+  --danger: 255 107 107;
   color-scheme: dark;
 }
 
 @layer base {
-  body {
-    @apply bg-bg font-body text-base text-ink antialiased selection:bg-primary selection:text-on-primary;
-    background-image:
-      radial-gradient(circle at 12% 10%, rgba(255, 255, 255, 0.09) 0%, transparent 40%),
-      radial-gradient(circle at 88% 82%, rgba(76, 52, 164, 0.55) 0%, transparent 48%);
-    background-attachment: fixed;
-  }
+  body { @apply bg-bg font-body text-base text-ink antialiased; }
   :focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }
   textarea, input, select, button { font: inherit; }
-  option { background-color: #4C34A4; color: #FFFFFF; }
+  option { background-color: rgb(var(--surface)); color: rgb(var(--ink)); }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-semibold transition-all
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-semibold transition-colors
       disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .btn-primary {
-    @apply bg-primary text-on-primary shadow-card hover:bg-primary-hover active:translate-y-px;
-  }
-  .btn-secondary {
-    @apply border border-white/35 bg-black/15 text-ink backdrop-blur-sm hover:border-white/60 hover:bg-white/15;
-  }
-  .btn-quiet {
-    @apply text-muted hover:bg-white/10 hover:text-ink;
-  }
-  .btn-danger {
-    @apply border border-danger/60 bg-danger/10 text-danger hover:bg-danger/20;
-  }
-  .card {
-    @apply rounded-lg border border-white/30 bg-black/15 backdrop-blur-md shadow-card;
-  }
+  .btn-primary { @apply bg-primary text-on-primary shadow-sm hover:bg-primary-hover; }
+  .btn-secondary { @apply border border-line bg-surface text-ink hover:border-primary/40 hover:bg-primary-soft/60; }
+  .btn-quiet { @apply text-muted hover:bg-primary-soft/70 hover:text-ink; }
+  .btn-danger { @apply border border-danger/40 bg-surface text-danger hover:bg-danger/10; }
+  .card { @apply rounded-lg border border-line bg-surface shadow-card; }
   .input {
-    @apply w-full rounded-md border border-white/35 bg-white/10 px-3.5 py-2 text-sm text-ink placeholder:text-white/60
-      focus:border-primary focus:bg-white/15 focus:outline-none focus:ring-2 focus:ring-primary/40;
+    @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70
+      focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25;
   }
   .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted; }
-  .chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
   .nav-link {
-    @apply rounded-md px-3 py-2 text-sm font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white;
+    @apply flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white;
   }
   .nav-link[aria-current='page'] {
     @apply bg-primary font-semibold text-on-primary shadow-sm;
@@ -69,25 +125,9 @@
   .stat { @apply card p-5; }
 }
 
-/* Figma-style oversized background watermark text & orbital accents */
-.watermark-heading {
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1.05;
-  color: rgba(255, 255, 255, 0.11);
-  user-select: none;
-  pointer-events: none;
-}
-
-.orbit-ring {
-  border: 1.5px dashed rgba(255, 255, 255, 0.22);
-  border-radius: 9999px;
-  pointer-events: none;
-}
-
 /* Reading passage & review highlights */
 .passage p { margin-bottom: 1em; line-height: 1.75; max-width: 68ch; }
-mark.hl { background: rgb(var(--accent) / 0.35); color: #ffffff; border-radius: 3px; cursor: pointer; padding: 0 2px; }
-mark.hl-note { border-bottom: 2px dotted rgb(var(--accent)); }
-mark.evidence { background: rgb(var(--success) / 0.3); color: #ffffff; border-radius: 3px; padding: 0 2px; }
+mark.hl { background: rgb(var(--accent) / 0.35); color: inherit; border-radius: 3px; cursor: pointer; padding: 0 2px; }
+mark.hl-note { border-bottom: 2px dotted rgb(var(--accent-ink)); }
+mark.evidence { background: rgb(var(--success) / 0.25); color: inherit; border-radius: 3px; padding: 0 2px; }
 .line-hl { background: rgb(var(--accent) / 0.22); }
