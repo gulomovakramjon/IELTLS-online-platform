@@ -1,8 +1,10 @@
+import neumorphismPreset from './tailwind.neumorphism.preset.js';
+
 const c = (v) => `rgb(var(--${v}) / <alpha-value>)`;
 
-/** Unified 3-portal design tokens: Plus Jakarta Sans + Inter + JetBrains Mono, Light/Dark/High-Contrast modes, Portal accents (Admin Indigo, Teacher Teal, Student Blue/Amber). */
 export default {
-  content: ['./index.html', './src/**/*.js'],
+  presets: [neumorphismPreset],
+  content: ['./index.html', './src/**/*.{js,ts,tsx}'],
   theme: {
     extend: {
       colors: {
@@ -20,15 +22,6 @@ export default {
         'accent-ink': c('accent-ink'),
         success: c('success'),
         danger: c('danger'),
-      },
-      fontFamily: {
-        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
-        body: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
-      },
-      borderRadius: { md: '8px', lg: '12px' },
-      boxShadow: {
-        card: '0 1px 2px rgb(15 23 42 / .05), 0 4px 16px rgb(15 23 42 / .04)',
       },
     },
   },
