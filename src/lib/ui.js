@@ -17,8 +17,8 @@ export const fmtClock = (s) => {
 export function toast(message, kind = 'ok') {
   const el = document.createElement('div');
   el.setAttribute('role', 'status');
-  el.className = `fixed bottom-5 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-md px-4 py-2 text-sm shadow-card ${
-    kind === 'error' ? 'bg-danger text-white' : 'bg-ink text-bg'
+  el.className = `fixed bottom-5 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-md border px-4 py-2.5 text-sm font-medium shadow-card ${
+    kind === 'error' ? 'border-danger/60 bg-surface-deep text-danger' : 'border-primary/60 bg-surface-deep text-white'
   }`;
   el.textContent = message;
   document.body.appendChild(el);
