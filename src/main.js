@@ -150,7 +150,7 @@ function ensureShell(portal) {
     app.innerHTML = `
     <div class="min-h-screen w-full overflow-x-hidden">
       <!-- Sticky Top Utility Bar -->
-      <header class="sticky top-0 z-30 border-b border-[var(--bp-border)] bg-[var(--bp-canvas)]/90 px-4 py-3 backdrop-blur-md lg:px-8">
+      <header class="sticky top-0 z-30 border-b border-[var(--bp-border)] bg-bg/90 px-4 py-3 backdrop-blur-md lg:px-8">
         <div class="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-4">
             <a href="#${home(profile.role)}" class="focus:outline-none">${brandWordmark('text-xl')}</a>

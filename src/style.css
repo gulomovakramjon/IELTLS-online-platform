@@ -111,7 +111,7 @@
   }
   .input {
     @apply neu-inset w-full rounded-2xl px-4 py-2.5 text-sm text-[var(--bp-ink-primary)] placeholder:text-[var(--bp-ink-muted)]
-      focus:outline-none focus:ring-2 focus:ring-[var(--bp-lime-start)]/40;
+      focus:outline-none focus:ring-2 focus:ring-primary/40;
   }
   .label {
     @apply mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)];
