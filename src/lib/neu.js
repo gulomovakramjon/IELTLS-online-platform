@@ -29,7 +29,7 @@ export function neuBandDialHtml(band, id = 'bp-band-dial') {
   const safe = Math.min(9.0, Math.max(5.0, Number(band || 7.0)));
   const angle = ((safe - 5.0) / 4.0) * 270 - 135;
   return `<div class="flex flex-col items-center">
-    <div class="relative flex h-44 w-44 items-center justify-center rounded-full border border-dashed border-[var(--bp-ink-muted)]/45">
+    <div class="relative flex h-44 w-44 items-center justify-center rounded-full border border-dashed border-muted/45">
       <span class="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[var(--bp-lime-start)]"></span>
       <button type="button" id="${esc(id)}" title="Click to adjust target band (5.0 – 9.0)"
         class="neu-dial-ring relative flex h-36 w-36 cursor-pointer items-center justify-center rounded-full">
