@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabaseClient.js';
-import { esc, qs, qsa, loading, pageHeader, errorCard, toast } from '../lib/ui.js';
+import { esc, qs, qsa, loading, errorCard, toast } from '../lib/ui.js';
 import { icon } from '../lib/icons.js';
 import { neuProgressHtml } from '../lib/neu.js';
 import { logActivity } from '../lib/presence.js';
@@ -10,40 +10,45 @@ const ROUTINE_TASKS = [
     noteKey: 'listening_podcast_source',
     section: 'Listening',
     title: 'Curated podcast / video listening',
-    sub: 'TED-Ed, Big Think, or BBC 6 Minute English — note which episode & topic you listened to',
-    presets: ['TED-Ed', 'Big Think', 'BBC 6 Minute English'],
-    placeholder: 'e.g., BBC 6 Minute English — Urban Farming',
+    tag: 'Big Think · TED-Ed · BBC',
+    presets: ['Big Think — Daniel Shapiro: How to Argue Effectively', 'TED-Ed', 'BBC 6 Minute English'],
+    drillLink: '#/student/daily-drills/conflict-resolution',
+    drillLabel: 'Open Handout',
+    placeholder: 'e.g., Big Think — Daniel Shapiro: Escaping the Tribal Trap',
   },
   {
     key: 'listening_section_analysis_status',
     noteKey: 'l_analysis_note',
     section: 'Listening',
-    title: 'Complete 1 Listening section & deep analysis',
-    sub: 'Transcript breakdown, collocations, distractor check, and shadowing',
-    placeholder: 'e.g., Cambridge 19 Test 1 Part 3 — 8/10, shadowed distractors',
+    title: '1 Listening section & deep analysis',
+    tag: 'Transcript & shadowing',
+    placeholder: 'e.g., Cambridge 19 Test 1 Part 3 — 8/10',
   },
   {
     key: 'listening_native_immersion_status',
     noteKey: 'l_immersion_note',
     section: 'Listening',
-    title: 'Passive / commute immersion',
-    sub: 'Listen to native speaker conversations during daily routines or commute',
-    placeholder: 'e.g., 25 min commute interview podcast',
+    title: 'Passive / commute native immersion',
+    tag: 'Alex & Anna Roleplay',
+    presets: ['Roleplay — Alex & Anna: Natural Small Talk'],
+    drillLink: '#/student/daily-drills/natural-small-talk',
+    drillLabel: 'Open Roleplay',
+    placeholder: 'e.g., Shadowed Rounds 1–3 during commute',
   },
   {
     key: 'reading_sequential_passage_status',
     noteKey: 'reading_passage_ref',
     section: 'Reading',
-    title: 'Sequential CDI Reading passage (1 per day in order)',
-    sub: 'Record the passage reference and your score',
+    title: 'Sequential CDI Reading passage (1/day)',
+    tag: 'In order',
     placeholder: 'e.g., Cambridge 19 Test 2 Passage 1 — 11/13',
   },
   {
     key: 'reading_assigned_article_status',
     noteKey: 'r_article_note',
     section: 'Reading',
-    title: 'Teacher-assigned / curated article analysis',
-    sub: 'Read at least one article sent by your teacher and note the title',
+    title: 'Curated / teacher-assigned article',
+    tag: 'Article analysis',
     placeholder: 'e.g., The Economist — Future of Remote Work',
   },
 ];
@@ -67,9 +72,27 @@ function calcStreak(dates) {
   return streak;
 }
 
+function getLast7Days() {
+  const days = [];
+  const names = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  for (let i = 6; i >= 0; i -= 1) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    days.push({
+      iso: d.toISOString().slice(0, 10),
+      dow: names[d.getDay()],
+      num: d.getDate(),
+      isToday: i === 0,
+    });
+  }
+  return days;
+}
+
 export async function dailyTrackerView(root, { profile }) {
   let reportDate = new Date().toISOString().slice(0, 10);
   let streak = 0;
+  let activeTab = 'routine'; // 'routine' | 'log'
+  let openNoteKey = null;
   let saveTimer = null;
   let state = defaultState();
 
@@ -131,7 +154,7 @@ export async function dailyTrackerView(root, { profile }) {
       toast(error.message, 'error');
       return false;
     }
-    if (badge) badge.textContent = submitted ? 'Submitted to teacher' : 'Synced to cloud';
+    if (badge) badge.textContent = submitted ? 'Submitted' : 'Saved';
     if (submitted) {
       await logActivity('tracker_submitted', {
         report_date: reportDate, completed: c.completed, in_progress: c.inProcess, not_completed: c.notCompleted,
@@ -238,133 +261,191 @@ export async function dailyTrackerView(root, { profile }) {
 
   function draw() {
     const c = counts();
-    const renderSection = (sec, ic) => `
-      <section class="mb-6">
-        <h2 class="mb-4 flex items-center gap-2.5 font-display text-2xl font-bold uppercase tracking-wide text-[var(--bp-ink-primary)]">
-          <span class="neu-raised-sm grid h-9 w-9 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon(ic, 'h-4 w-4')}</span>
-          <span>${sec} Routine</span>
-        </h2>
-        <div class="space-y-4">
-          ${ROUTINE_TASKS.filter((t) => t.section === sec).map((t) => {
+    const week = getLast7Days();
+    const logCount = state.mined_vocabulary.length + state.mined_grammar.length;
+
+    const renderSection = (sec, ic) => {
+      const secTasks = ROUTINE_TASKS.filter((t) => t.section === sec);
+      const secDone = secTasks.filter((t) => normStatus(state[t.key]) === 'completed').length;
+      return `
+      <section class="neu-raised rounded-[24px] p-5 sm:p-6">
+        <div class="mb-4 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span class="neu-raised-sm grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon(ic, 'h-4 w-4')}</span>
+            <h2 class="font-display text-xl font-bold uppercase tracking-wide text-[var(--bp-ink-primary)]">${sec} Routine</h2>
+          </div>
+          <span class="font-mono text-xs font-bold text-[var(--bp-ink-muted)]">${secDone}/${secTasks.length}</span>
+        </div>
+
+        <div class="space-y-3">
+          ${secTasks.map((t) => {
             const st = normStatus(state[t.key]);
-            return `<div class="neu-raised rounded-[24px] p-5">
-              <div class="flex flex-wrap items-start justify-between gap-3">
+            const note = getNote(t);
+            const showNote = openNoteKey === t.key || Boolean(note.trim());
+            return `
+            <div class="neu-inset-sm rounded-2xl p-4">
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div class="min-w-0 flex-1">
                   <p class="font-semibold text-[var(--bp-ink-primary)]">${esc(t.title)}</p>
-                  <p class="mt-0.5 text-xs text-[var(--bp-ink-secondary)]">${esc(t.sub)}</p>
+                  <div class="mt-1 flex flex-wrap items-center gap-2">
+                    <span class="text-xs text-[var(--bp-ink-muted)]">${esc(t.tag)}</span>
+                    ${t.drillLink ? `<a href="${t.drillLink}" class="text-xs font-semibold text-[var(--bp-lime-start)] hover:underline">${esc(t.drillLabel)} →</a>` : ''}
+                    <button type="button" data-note-toggle="${t.key}" class="text-xs font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer">
+                      ${showNote ? 'Hide note' : '+ Note'}
+                    </button>
+                  </div>
                 </div>
-                <div class="flex flex-wrap gap-2" role="group" aria-label="${esc(t.title)} status">
+
+                <!-- Tactile 3-State Status Pill -->
+                <div class="flex shrink-0 flex-wrap gap-1.5" role="group" aria-label="${esc(t.title)} status">
                   ${[
-                    ['not_completed', 'Not Completed', 'x', st === 'not_completed' ? 'neu-pressed text-[var(--bp-danger)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
+                    ['not_completed', 'Not Done', 'x', st === 'not_completed' ? 'neu-pressed text-[var(--bp-danger)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
                     ['in_process', 'In Process', 'clock', st === 'in_process' ? 'neu-pressed text-[var(--bp-amber)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
                     ['completed', 'Completed', 'check', st === 'completed' ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
-                  ].map(([val, lbl, bIc, cls]) => `<button type="button" data-st-key="${t.key}" data-st-val="${val}" class="${cls} inline-flex items-center gap-1.5 rounded-2xl px-3 py-1.5 text-xs font-semibold cursor-pointer transition-all">${icon(bIc, 'h-3.5 w-3.5')}<span>${lbl}</span></button>`).join('')}
+                  ].map(([val, lbl, bIc, cls]) => `<button type="button" data-st-key="${t.key}" data-st-val="${val}" class="${cls} inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition-all duration-150 active:scale-[0.98]">${icon(bIc, 'h-3.5 w-3.5')}<span>${lbl}</span></button>`).join('')}
                 </div>
               </div>
-              ${t.presets ? `<div class="mt-3 flex flex-wrap gap-2">${t.presets.map((p) => `<button type="button" data-preset="${esc(p)}" data-target-key="${t.key}" class="neu-raised-sm rounded-full px-3 py-1 text-xs font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer">${esc(p)}</button>`).join('')}</div>` : ''}
-              <input type="text" data-note-key="${t.key}" class="input mt-3 text-sm" placeholder="${esc(t.placeholder)}" value="${esc(getNote(t))}">
+
+              ${showNote ? `
+                <div class="mt-3 space-y-2 border-t border-[var(--bp-border)] pt-3">
+                  ${t.presets ? `<div class="flex flex-wrap gap-1.5">${t.presets.map((p) => `<button type="button" data-preset="${esc(p)}" data-target-key="${t.key}" class="neu-raised-sm rounded-full px-2.5 py-1 text-[11px] font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer">${esc(p)}</button>`).join('')}</div>` : ''}
+                  <input type="text" data-note-key="${t.key}" class="input text-xs" placeholder="${esc(t.placeholder)}" value="${esc(note)}">
+                </div>` : ''}
             </div>`;
           }).join('')}
         </div>
       </section>`;
+    };
 
-    root.innerHTML = pageHeader('Daily Study Tracker', 'Tactile 3-state routine tracker synced directly to Supabase PostgreSQL.') + `
-      <section class="neu-raised mb-6 rounded-[24px] p-5">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div class="flex flex-wrap items-center gap-4">
-            <div>
-              <label class="label" for="dt-date">Study Date</label>
-              <input id="dt-date" type="date" class="input w-auto font-mono text-sm" value="${reportDate}">
+    root.innerHTML = `
+      <div class="mx-auto max-w-5xl space-y-5">
+        <!-- Pinned Weekly Date Strip & Daily Completion Bar -->
+        <section class="bp-enter neu-raised sticky top-[4.5rem] z-20 space-y-4 rounded-[24px] p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+              ${week.map((d) => {
+                const active = d.iso === reportDate;
+                return `<button type="button" data-pick-date="${d.iso}" class="${active ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} flex shrink-0 flex-col items-center rounded-2xl px-3 py-1.5 text-xs font-semibold transition-transform duration-150 active:scale-[0.98] cursor-pointer">
+                  <span class="text-[10px] uppercase opacity-80">${d.dow}</span>
+                  <span class="font-mono text-sm font-bold">${d.num}</span>
+                </button>`;
+              }).join('')}
+              <input id="dt-date" type="date" aria-label="Pick custom date" class="neu-inset ml-1 rounded-2xl px-2.5 py-2 font-mono text-xs text-[var(--bp-ink-secondary)] focus:outline-none" value="${reportDate}">
             </div>
-            <div class="neu-inset flex items-center gap-2.5 rounded-2xl px-4 py-2.5">
-              ${icon('flame', 'h-5 w-5 text-[var(--bp-amber)]')}
-              <div>
-                <p class="font-display text-xl font-bold leading-none">${streak} DAY${streak === 1 ? '' : 'S'}</p>
-                <p class="text-[11px] text-[var(--bp-ink-muted)]">Active streak</p>
-              </div>
-            </div>
-          </div>
 
-          <div class="min-w-[240px] flex-1 max-w-md">
-            <div class="mb-1.5 flex items-center justify-between text-xs font-bold">
-              <span class="uppercase tracking-wider text-[var(--bp-ink-muted)]">Daily Completion</span>
-              <span class="font-mono text-[var(--bp-ink-primary)]">${c.pct}% (${c.completed}/${ROUTINE_TASKS.length})</span>
-            </div>
-            ${neuProgressHtml(c.pct, 100)}
-            <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div class="flex flex-wrap gap-1.5">
-                <span class="chip neu-lime-pill">Done: ${c.completed}</span>
-                <span class="chip neu-pressed text-[var(--bp-amber)]">In Process: ${c.inProcess}</span>
-                <span class="chip neu-raised-sm text-[var(--bp-ink-secondary)]">Pending: ${c.notCompleted}</span>
-              </div>
-              <span id="dt-save-state" class="font-mono text-[11px] text-[var(--bp-ink-muted)]">${state.submitted_to_teacher ? 'Submitted' : 'Cloud synced'}</span>
+            <div class="flex items-center gap-3">
+              <span class="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[var(--bp-amber)]">${icon('flame', 'h-4 w-4')}${streak}d</span>
+              <span class="font-mono text-xs font-bold text-[var(--bp-ink-primary)]">${c.completed}/${ROUTINE_TASKS.length} (${c.pct}%)</span>
             </div>
           </div>
-        </div>
-      </section>
 
-      ${renderSection('Listening', 'listening')}
-      ${renderSection('Reading', 'reading')}
+          ${neuProgressHtml(c.pct, 100)}
+        </section>
 
-      <section class="neu-raised mb-6 rounded-[24px] p-6">
-        <h2 class="mb-4 flex items-center gap-2.5 font-display text-2xl font-bold uppercase tracking-wide">
-          <span class="neu-raised-sm grid h-9 w-9 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon('sparkles', 'h-4 w-4')}</span>
-          <span>Active Output &amp; Lexical Mining</span>
-        </h2>
-
-        <div class="mb-6">
-          <p class="label">Mined Vocabulary (${state.mined_vocabulary.length})</p>
-          <div class="grid gap-2.5 sm:grid-cols-4">
-            <input id="mv-word" class="input" placeholder="Word / collocation *">
-            <input id="mv-def" class="input" placeholder="Definition *">
-            <input id="mv-ex" class="input" placeholder="Example sentence">
-            <button type="button" id="mv-add" class="btn btn-secondary">${icon('plus', 'h-4 w-4')}<span>Add word</span></button>
-          </div>
-          ${state.mined_vocabulary.length ? `<ul class="mt-3 space-y-2">${state.mined_vocabulary.map((v, i) => `
-            <li class="neu-inset-sm flex flex-wrap items-center gap-3 rounded-2xl px-4 py-2.5 text-sm">
-              <strong class="font-mono text-[var(--bp-lime-start)]">${esc(v.word)}</strong>
-              <span class="min-w-0 flex-1 text-[var(--bp-ink-secondary)]">${esc(v.definition)}${v.example ? ` — <em>"${esc(v.example)}"</em>` : ''}</span>
-              <button type="button" data-del-v="${i}" class="btn btn-quiet p-1 text-[var(--bp-danger)]">${icon('trash', 'h-4 w-4')}</button>
-            </li>`).join('')}</ul>` : ''}
-        </div>
-
-        <div class="mb-6">
-          <p class="label">Mined Grammar &amp; Band 7+ Structures (${state.mined_grammar.length})</p>
-          <div class="grid gap-2.5 sm:grid-cols-3">
-            <input id="mg-str" class="input" placeholder="Structure (e.g. Not only did...) *">
-            <input id="mg-ex" class="input" placeholder="Example sentence">
-            <button type="button" id="mg-add" class="btn btn-secondary">${icon('plus', 'h-4 w-4')}<span>Add structure</span></button>
-          </div>
-          ${state.mined_grammar.length ? `<ul class="mt-3 space-y-2">${state.mined_grammar.map((g, i) => `
-            <li class="neu-inset-sm flex flex-wrap items-center gap-3 rounded-2xl px-4 py-2.5 text-sm">
-              <strong class="text-[var(--bp-ink-primary)]">${esc(g.structure)}</strong>
-              <span class="min-w-0 flex-1 text-[var(--bp-ink-secondary)]">${esc(g.example || '')}</span>
-              <button type="button" data-del-g="${i}" class="btn btn-quiet p-1 text-[var(--bp-danger)]">${icon('trash', 'h-4 w-4')}</button>
-            </li>`).join('')}</ul>` : ''}
-        </div>
-
-        <div>
-          <label class="label" for="dt-apply">Active Application in Writing &amp; Speaking</label>
-          <textarea id="dt-apply" class="input" rows="3" placeholder="How did you apply today's vocabulary &amp; grammar in Writing or Speaking?">${esc(state.writing_speaking_application)}</textarea>
-        </div>
-      </section>
-
-      <section class="neu-raised rounded-[24px] p-5">
-        <div class="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h3 class="font-display text-lg font-bold uppercase">Submit &amp; Export Report</h3>
-            <p class="text-xs text-[var(--bp-ink-secondary)]">Saves straight to your Tutor Studio &amp; copies formatted summary for Telegram @gulomjonov_akramjon.</p>
-          </div>
-          <div class="flex flex-wrap gap-2.5">
-            <button type="button" id="dt-submit" class="btn btn-primary">${icon('check', 'h-4 w-4')}<span>Submit Daily Report / Copy for Telegram</span></button>
-            <button type="button" id="dt-doc" class="btn btn-secondary">${icon('download', 'h-4 w-4')}<span>Word (.doc)</span></button>
-            <a id="dt-tg" href="https://t.me/gulomjonov_akramjon" target="_blank" rel="noopener" class="btn btn-secondary">${icon('send', 'h-4 w-4')}<span>Telegram</span></a>
+        <!-- Progressive Disclosure Tabs: Routine Tasks | Vocab & Grammar Log -->
+        <div class="bp-enter bp-delay-1 flex flex-wrap items-center justify-between gap-3">
+          <div class="neu-inset inline-flex gap-1 rounded-2xl p-1" role="tablist">
+            <button type="button" data-dt-tab="routine" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === 'routine' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
+              Routine Tasks (${c.completed}/5)
+            </button>
+            <button type="button" data-dt-tab="log" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === 'log' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
+              Vocab &amp; Grammar Log${logCount ? ` (${logCount} added)` : ''}
+            </button>
           </div>
         </div>
-      </section>`;
 
-    qs('#dt-date', root).onchange = (e) => { reportDate = e.target.value; loadDate(); };
-    qsa('[data-st-key]', root).forEach((b) => { b.onclick = () => { state[b.dataset.stKey] = b.dataset.stVal; draw(); scheduleSave(); }; });
+        ${activeTab === 'routine' ? `
+          <div class="bp-enter bp-delay-2 space-y-5">
+            ${renderSection('Listening', 'listening')}
+            ${renderSection('Reading', 'reading')}
+          </div>
+        ` : `
+          <div class="bp-enter bp-delay-2 space-y-5">
+            <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <!-- Mined Vocabulary -->
+              <section class="neu-raised flex flex-col rounded-[24px] p-5 sm:p-6">
+                <h2 class="mb-4 flex items-center gap-2.5 font-display text-lg font-bold uppercase tracking-wide">
+                  <span class="neu-raised-sm grid h-8 w-8 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon('sparkles', 'h-4 w-4')}</span>
+                  <span>Mined Vocabulary (${state.mined_vocabulary.length})</span>
+                </h2>
+                <div class="grid gap-2.5 sm:grid-cols-2">
+                  <input id="mv-word" class="input text-xs" placeholder="Word / collocation *">
+                  <input id="mv-def" class="input text-xs" placeholder="Definition *">
+                  <input id="mv-ex" class="input text-xs sm:col-span-2" placeholder="Example sentence (optional)">
+                  <button type="button" id="mv-add" class="btn btn-secondary text-xs sm:col-span-2">${icon('plus', 'h-4 w-4')}<span>Add Vocabulary</span></button>
+                </div>
+                ${state.mined_vocabulary.length ? `<ul class="mt-4 space-y-2">${state.mined_vocabulary.map((v, i) => `
+                  <li class="neu-inset-sm flex flex-wrap items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-xs">
+                    <strong class="font-mono text-[var(--bp-lime-start)]">${esc(v.word)}</strong>
+                    <span class="min-w-0 flex-1 text-[var(--bp-ink-secondary)]">${esc(v.definition)}${v.example ? ` — <em>"${esc(v.example)}"</em>` : ''}</span>
+                    <button type="button" data-del-v="${i}" class="btn btn-quiet p-1 text-[var(--bp-danger)]">${icon('trash', 'h-3.5 w-3.5')}</button>
+                  </li>`).join('')}</ul>` : ''}
+              </section>
+
+              <!-- Mined Grammar -->
+              <section class="neu-raised flex flex-col rounded-[24px] p-5 sm:p-6">
+                <h2 class="mb-4 flex items-center gap-2.5 font-display text-lg font-bold uppercase tracking-wide">
+                  <span class="neu-raised-sm grid h-8 w-8 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon('writing', 'h-4 w-4')}</span>
+                  <span>Mined Grammar (${state.mined_grammar.length})</span>
+                </h2>
+                <div class="grid gap-2.5">
+                  <input id="mg-str" class="input text-xs" placeholder="Structure (e.g. Not only did...) *">
+                  <input id="mg-ex" class="input text-xs" placeholder="Example sentence (optional)">
+                  <button type="button" id="mg-add" class="btn btn-secondary text-xs">${icon('plus', 'h-4 w-4')}<span>Add Grammar Structure</span></button>
+                </div>
+                ${state.mined_grammar.length ? `<ul class="mt-4 space-y-2">${state.mined_grammar.map((g, i) => `
+                  <li class="neu-inset-sm flex flex-wrap items-center gap-2.5 rounded-2xl px-3.5 py-2.5 text-xs">
+                    <strong class="text-[var(--bp-ink-primary)]">${esc(g.structure)}</strong>
+                    <span class="min-w-0 flex-1 text-[var(--bp-ink-secondary)]">${esc(g.example || '')}</span>
+                    <button type="button" data-del-g="${i}" class="btn btn-quiet p-1 text-[var(--bp-danger)]">${icon('trash', 'h-3.5 w-3.5')}</button>
+                  </li>`).join('')}</ul>` : ''}
+              </section>
+            </div>
+
+            <section class="neu-raised rounded-[24px] p-5 sm:p-6">
+              <label class="label" for="dt-apply">Writing &amp; Speaking Application</label>
+              <textarea id="dt-apply" class="input text-sm" rows="3" placeholder="How did you use today's vocabulary or grammar in Writing or Speaking?">${esc(state.writing_speaking_application)}</textarea>
+            </section>
+          </div>
+        `}
+
+        <!-- Pinned Minimal Bottom Bar -->
+        <section class="bp-enter bp-delay-3 neu-raised sticky bottom-20 z-20 flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-4 py-3 md:bottom-4">
+          <span id="dt-save-state" class="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--bp-ink-muted)]">
+            ${icon('check', 'h-3.5 w-3.5 text-[var(--bp-lime-start)]')}
+            <span>${state.submitted_to_teacher ? 'Submitted' : 'Saved'}</span>
+          </span>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="dt-doc" class="btn btn-secondary px-3 py-2 text-xs" title="Download Word report">
+              ${icon('download', 'h-3.5 w-3.5')}<span class="hidden sm:inline">.doc</span>
+            </button>
+            <a id="dt-tg" href="https://t.me/gulomjonov_akramjon" target="_blank" rel="noopener" class="btn btn-secondary px-3 py-2 text-xs">
+              ${icon('send', 'h-3.5 w-3.5')}<span>Telegram</span>
+            </a>
+            <button type="button" id="dt-submit" class="btn btn-primary px-4 py-2 text-xs">
+              ${icon('check', 'h-4 w-4')}<span>Submit Daily Report</span>
+            </button>
+          </div>
+        </section>
+      </div>`;
+
+    qsa('[data-pick-date]', root).forEach((b) => {
+      b.onclick = () => { if (b.dataset.pickDate !== reportDate) { reportDate = b.dataset.pickDate; loadDate(); } };
+    });
+    qs('#dt-date', root).onchange = (e) => { if (e.target.value) { reportDate = e.target.value; loadDate(); } };
+    qsa('[data-dt-tab]', root).forEach((b) => {
+      b.onclick = () => { activeTab = b.dataset.dtTab; draw(); };
+    });
+    qsa('[data-note-toggle]', root).forEach((b) => {
+      b.onclick = () => {
+        openNoteKey = openNoteKey === b.dataset.noteToggle ? null : b.dataset.noteToggle;
+        draw();
+      };
+    });
+    qsa('[data-st-key]', root).forEach((b) => {
+      b.onclick = () => { state[b.dataset.stKey] = b.dataset.stVal; draw(); scheduleSave(); };
+    });
     qsa('[data-preset]', root).forEach((b) => {
       b.onclick = () => {
         const t = ROUTINE_TASKS.find((x) => x.key === b.dataset.targetKey);
@@ -376,31 +457,33 @@ export async function dailyTrackerView(root, { profile }) {
     qsa('[data-note-key]', root).forEach((inp) => {
       inp.oninput = () => { const t = ROUTINE_TASKS.find((x) => x.key === inp.dataset.noteKey); if (t) { setNote(t, inp.value); scheduleSave(); } };
     });
-    qs('#mv-add', root).onclick = () => {
+
+    qs('#mv-add', root)?.addEventListener('click', () => {
       const word = qs('#mv-word', root).value.trim(), definition = qs('#mv-def', root).value.trim(), example = qs('#mv-ex', root).value.trim();
       if (!word || !definition) return toast('Enter word and definition.', 'error');
       state.mined_vocabulary.push({ word, definition, example }); draw(); scheduleSave();
-    };
+    });
     qsa('[data-del-v]', root).forEach((b) => { b.onclick = () => { state.mined_vocabulary.splice(Number(b.dataset.delV), 1); draw(); scheduleSave(); }; });
-    qs('#mg-add', root).onclick = () => {
+    qs('#mg-add', root)?.addEventListener('click', () => {
       const structure = qs('#mg-str', root).value.trim(), example = qs('#mg-ex', root).value.trim();
       if (!structure) return toast('Enter a grammar structure.', 'error');
       state.mined_grammar.push({ structure, example }); draw(); scheduleSave();
-    };
+    });
     qsa('[data-del-g]', root).forEach((b) => { b.onclick = () => { state.mined_grammar.splice(Number(b.dataset.delG), 1); draw(); scheduleSave(); }; });
-    qs('#dt-apply', root).oninput = (e) => { state.writing_speaking_application = e.target.value; scheduleSave(); };
+    qs('#dt-apply', root)?.addEventListener('input', (e) => { state.writing_speaking_application = e.target.value; scheduleSave(); });
 
     const updateTg = () => { const tg = qs('#dt-tg', root); if (tg) tg.href = 'https://t.me/gulomjonov_akramjon?text=' + encodeURIComponent(buildPlainSummary()); };
     updateTg();
 
     qs('#dt-submit', root).onclick = async (e) => {
-      e.target.disabled = true;
+      const btn = e.currentTarget;
+      btn.disabled = true;
       const ok = await persist(true);
-      e.target.disabled = false;
+      btn.disabled = false;
       if (ok) {
         updateTg();
         try { await navigator.clipboard?.writeText(buildPlainSummary()); } catch { /* ignore */ }
-        toast('Submitted to teacher & summary copied for Telegram!');
+        toast('Report submitted & copied for Telegram!');
         draw();
       }
     };
