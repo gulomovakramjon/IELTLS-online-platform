@@ -139,12 +139,12 @@
 }
 
 /* Reactive BandPilot Logo (automatically swaps between Light & Dark/Contrast themes) */
-.bp-logo-dark { display: none; }
-.bp-logo-light { display: block; }
-[data-theme="dark"] .bp-logo-light,
-[data-theme="contrast"] .bp-logo-light { display: none; }
+.bp-logo-dark { display: block; }
+.bp-logo-light { display: none; }
 [data-theme="dark"] .bp-logo-dark,
-[data-theme="contrast"] .bp-logo-dark { display: block; }
+[data-theme="contrast"] .bp-logo-dark { display: none; }
+[data-theme="dark"] .bp-logo-light,
+[data-theme="contrast"] .bp-logo-light { display: block; }
 
 /* Reading passage & review highlights (18px scalable default) */
 .passage { font-size: var(--bp-reading-size); line-height: 1.7; }
