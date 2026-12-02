@@ -1,6 +1,6 @@
 const c = (v) => `rgb(var(--${v}) / <alpha-value>)`;
 
-/** Design tokens synced to the Computer Science Learning Platform Figma palette (#7445FF / #4C34A4 / #FDDD35). */
+/** Unified 3-portal design tokens: Plus Jakarta Sans + Inter + JetBrains Mono, Light/Dark/High-Contrast modes, Portal accents (Admin Indigo, Teacher Teal, Student Blue/Amber). */
 export default {
   content: ['./index.html', './src/**/*.js'],
   theme: {
@@ -22,13 +22,13 @@ export default {
         danger: c('danger'),
       },
       fontFamily: {
-        display: ['Montserrat', 'system-ui', 'sans-serif'],
-        body: ['Montserrat', 'system-ui', 'sans-serif'],
+        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        body: ['Inter', 'system-ui', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
       },
-      borderRadius: { md: '6px', lg: '12px' },
+      borderRadius: { md: '8px', lg: '12px' },
       boxShadow: {
-        card: '0 8px 28px rgb(0 0 0 / .22)',
-        glow: '0 10px 30px rgb(76 52 164 / .45)',
+        card: '0 1px 2px rgb(15 23 42 / .05), 0 4px 16px rgb(15 23 42 / .04)',
       },
     },
   },
