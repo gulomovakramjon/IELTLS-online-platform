@@ -1,133 +1,147 @@
+@import './styles/neumorphism.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ============================================================================
-   UNIFIED 3-PORTAL DESIGN TOKENS
-   Light (default) | Dark ([data-theme="dark"]) | High-Contrast ([data-theme="contrast"])
-   Portal Accents: Admin Indigo (#4F46E5) | Teacher Teal (#0D9488) | Student Blue (#2563EB)
-   ============================================================================ */
-:root {
-  --bg: 248 250 252;           /* #F8FAFC crisp calm slate-white */
-  --surface: 255 255 255;      /* #FFFFFF pure card surface */
-  --surface-deep: 15 23 42;    /* #0F172A sleek slate-900 sidebar */
-  --ink: 15 23 42;             /* #0F172A primary text (17:1 contrast) */
-  --muted: 100 116 139;        /* #64748B secondary text (4.7:1 contrast) */
-  --line: 226 232 240;         /* #E2E8F0 clean hairline border */
-
-  /* Default portal accent (Student Blue #2563EB) */
-  --primary: 37 99 235;
-  --primary-hover: 29 78 216;
-  --primary-soft: 239 246 255;
-  --on-primary: 255 255 255;
-
-  --accent: 217 119 6;         /* #D97706 amber highlights & flags */
-  --accent-ink: 146 64 14;
-  --success: 21 128 61;        /* #15803D accessible green */
-  --danger: 185 28 28;         /* #B91C1C accessible red */
-  color-scheme: light;
-}
-
-/* Portal-specific accents (Light mode) */
-:root[data-portal="admin"] {
-  --primary: 79 70 229;        /* #4F46E5 Indigo */
-  --primary-hover: 67 56 202;
-  --primary-soft: 238 242 255;
-}
-:root[data-portal="teacher"] {
-  --primary: 13 148 136;       /* #0D9488 Teal */
-  --primary-hover: 15 118 110;
-  --primary-soft: 240 253 250;
-}
-:root[data-portal="student"] {
-  --primary: 37 99 235;        /* #2563EB Blue */
-  --primary-hover: 29 78 216;
-  --primary-soft: 239 246 255;
-}
-
-/* Dark Mode */
-:root[data-theme="dark"] {
-  --bg: 15 23 42;              /* #0F172A */
-  --surface: 30 41 59;         /* #1E293B */
-  --surface-deep: 10 15 29;    /* #0A0F1D */
-  --ink: 248 250 252;          /* #F8FAFC */
-  --muted: 148 163 184;        /* #94A3B8 */
-  --line: 51 65 85;            /* #334155 */
-  --primary: 96 165 250;       /* #60A5FA */
-  --primary-hover: 147 197 253;
-  --primary-soft: 30 58 138;
+/* Bridge semantic RGB tokens onto Neumorphism Day 08 design system */
+:root,
+[data-theme="light"] {
+  --bg: 230 235 240;             /* #e6ebf0 */
+  --surface: 232 237 242;        /* #e8edf2 */
+  --surface-deep: 225 231 237;   /* #e1e7ed */
+  --ink: 30 41 59;               /* #1e293b */
+  --muted: 82 98 112;            /* #526270 */
+  --line: 196 204 212;           /* #c4ccd4 */
+  --primary: 132 204 22;         /* #84cc16 lime */
+  --primary-hover: 101 163 13;
+  --primary-soft: 220 238 195;
   --on-primary: 15 23 42;
-  --accent: 251 191 36;
+  --accent: 217 119 6;           /* #d97706 */
+  --accent-ink: 180 83 9;
+  --success: 34 197 94;          /* #22c55e */
+  --danger: 220 38 38;           /* #dc2626 */
+}
+
+:root[data-portal="teacher"] {
+  --primary: 13 148 136;         /* #0d9488 */
+  --primary-hover: 15 118 110;
+  --primary-soft: 204 251 241;
+  --on-primary: 255 255 255;
+}
+:root[data-portal="admin"] {
+  --primary: 79 70 229;          /* #4f46e5 */
+  --primary-hover: 67 56 202;
+  --primary-soft: 224 231 255;
+  --on-primary: 255 255 255;
+}
+
+[data-theme="dark"] {
+  --bg: 21 27 35;                /* #151b23 */
+  --surface: 24 32 42;           /* #18202a */
+  --surface-deep: 19 25 34;      /* #131922 */
+  --ink: 241 245 249;            /* #f1f5f9 */
+  --muted: 148 163 184;          /* #94a3b8 */
+  --line: 45 58 75;
+  --primary: 163 230 53;         /* #a3e635 */
+  --primary-hover: 190 242 100;
+  --primary-soft: 34 52 24;
+  --on-primary: 9 13 18;
+  --accent: 245 158 11;
   --accent-ink: 251 191 36;
   --success: 74 222 128;
   --danger: 248 113 113;
-  color-scheme: dark;
 }
-:root[data-theme="dark"][data-portal="admin"] {
-  --primary: 129 140 248;      /* #818CF8 Indigo-400 */
-  --primary-hover: 165 180 252;
-  --primary-soft: 49 46 129;
+[data-theme="dark"][data-portal="teacher"] {
+  --primary: 45 212 191;
+  --primary-soft: 19 62 58;
+  --on-primary: 9 13 18;
 }
-:root[data-theme="dark"][data-portal="teacher"] {
-  --primary: 45 212 191;       /* #2DD4BF Teal-400 */
-  --primary-hover: 94 234 212;
-  --primary-soft: 19 78 74;
+[data-theme="dark"][data-portal="admin"] {
+  --primary: 129 140 248;
+  --primary-soft: 38 36 94;
+  --on-primary: 9 13 18;
 }
 
-/* High-Contrast Mode (WCAG AAA accessibility) */
-:root[data-theme="contrast"] {
+[data-theme="contrast"] {
   --bg: 0 0 0;
-  --surface: 14 14 14;
-  --surface-deep: 0 0 0;
-  --ink: 255 255 255;
-  --muted: 229 229 229;
-  --line: 255 255 255;
-  --primary: 255 229 0;        /* #FFE500 */
-  --primary-hover: 255 240 77;
-  --primary-soft: 38 34 0;
+  --surface: 0 0 0;
+  --surface-deep: 17 17 17;
+  --ink: 255 255 0;
+  --muted: 255 255 255;
+  --line: 255 255 0;
+  --primary: 255 255 0;
+  --primary-hover: 255 255 120;
+  --primary-soft: 34 34 0;
   --on-primary: 0 0 0;
-  --accent: 255 229 0;
-  --accent-ink: 255 229 0;
+  --accent: 255 255 0;
+  --accent-ink: 255 255 0;
   --success: 74 255 128;
   --danger: 255 107 107;
-  color-scheme: dark;
 }
 
 @layer base {
-  body { @apply bg-bg font-body text-base text-ink antialiased; }
-  :focus-visible { outline: 2px solid rgb(var(--primary)); outline-offset: 2px; }
+  :focus-visible { outline: 2px solid var(--bp-lime-start); outline-offset: 2px; }
   textarea, input, select, button { font: inherit; }
-  option { background-color: rgb(var(--surface)); color: rgb(var(--ink)); }
+  option { background-color: var(--bp-surface); color: var(--bp-ink-primary); }
 }
 
 @layer components {
+  .card {
+    @apply neu-raised rounded-[24px];
+  }
+  .stat {
+    @apply neu-raised rounded-[24px] p-5;
+  }
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-semibold transition-colors
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition-all select-none cursor-pointer
       disabled:cursor-not-allowed disabled:opacity-50;
   }
-  .btn-primary { @apply bg-primary text-on-primary shadow-sm hover:bg-primary-hover; }
-  .btn-secondary { @apply border border-line bg-surface text-ink hover:border-primary/40 hover:bg-primary-soft/60; }
-  .btn-quiet { @apply text-muted hover:bg-primary-soft/70 hover:text-ink; }
-  .btn-danger { @apply border border-danger/40 bg-surface text-danger hover:bg-danger/10; }
-  .card { @apply rounded-lg border border-line bg-surface shadow-card; }
-  .input {
-    @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted/70
-      focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25;
+  .btn-primary {
+    @apply neu-lime-pill;
   }
-  .label { @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted; }
-  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
+  .btn-secondary {
+    @apply neu-raised-sm text-[var(--bp-ink-primary)];
+  }
+  .btn-quiet {
+    @apply text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)];
+  }
+  .btn-danger {
+    @apply neu-raised-sm text-[var(--bp-danger)];
+  }
+  .input {
+    @apply neu-inset w-full rounded-2xl px-4 py-2.5 text-sm text-[var(--bp-ink-primary)] placeholder:text-[var(--bp-ink-muted)]
+      focus:outline-none focus:ring-2 focus:ring-[var(--bp-lime-start)]/40;
+  }
+  .label {
+    @apply mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)];
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold;
+  }
   .nav-link {
-    @apply flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white;
+    @apply flex items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-semibold text-[var(--bp-ink-secondary)] transition-all hover:text-[var(--bp-ink-primary)];
   }
   .nav-link[aria-current='page'] {
-    @apply bg-primary font-semibold text-on-primary shadow-sm;
+    @apply neu-pressed text-[var(--bp-ink-primary)];
   }
-  .stat { @apply card p-5; }
 }
 
-/* Reading passage & review highlights */
-.passage p { margin-bottom: 1em; line-height: 1.75; max-width: 68ch; }
-mark.hl { background: rgb(var(--accent) / 0.35); color: inherit; border-radius: 3px; cursor: pointer; padding: 0 2px; }
-mark.hl-note { border-bottom: 2px dotted rgb(var(--accent-ink)); }
-mark.evidence { background: rgb(var(--success) / 0.25); color: inherit; border-radius: 3px; padding: 0 2px; }
-.line-hl { background: rgb(var(--accent) / 0.22); }
+.bp-lime-text {
+  background: linear-gradient(135deg, var(--bp-lime-start), var(--bp-lime-end));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+[data-theme="contrast"] .bp-lime-text {
+  background: none;
+  color: #ffff00;
+}
+
+/* Reading passage & review highlights (18px scalable default) */
+.passage { font-size: var(--bp-reading-size); line-height: 1.7; }
+.passage p { margin-bottom: 1em; max-width: 70ch; }
+mark.hl { background: rgba(132, 204, 22, 0.35); color: inherit; border-radius: 4px; cursor: pointer; padding: 0 3px; }
+mark.hl-note { border-bottom: 2px dotted var(--bp-amber); }
+mark.evidence { background: rgba(34, 197, 94, 0.28); color: inherit; border-radius: 4px; padding: 0 3px; }
+.line-hl { background: rgba(132, 204, 22, 0.22); }
