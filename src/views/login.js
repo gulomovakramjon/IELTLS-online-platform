@@ -38,11 +38,11 @@ export async function loginView(root) {
     root.innerHTML = `
     <div class="relative flex min-h-screen flex-col overflow-x-hidden px-4 py-5 lg:px-8">
       <!-- Subtle concentric rings behind centered Sign-In card -->
-      <div class="pointer-events-none fixed left-1/2 top-1/2 -z-0 h-[540px] w-[540px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-muted/20"></div>
-      <div class="pointer-events-none fixed left-1/2 top-1/2 -z-0 h-[760px] w-[760px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-muted/10"></div>
+      <div class="bp-ring-pulse pointer-events-none fixed left-1/2 top-1/2 -z-0 h-[540px] w-[540px] rounded-full border border-dashed border-muted/20"></div>
+      <div class="bp-ring-pulse pointer-events-none fixed left-1/2 top-1/2 -z-0 h-[760px] w-[760px] rounded-full border border-muted/10" style="animation-delay:1.5s"></div>
 
-      <!-- Minimal Top Bar: Brand Logo (Left) + Reactive Theme Switcher (Right) -->
-      <header class="relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
+      <!-- Minimal Top Bar: Brand Logo (Left) + Theme Switcher (Right) -->
+      <header class="bp-enter relative z-10 mx-auto flex w-full max-w-6xl items-center justify-between gap-3">
         <a href="#/login">${brandWordmark('text-lg sm:text-xl')}</a>
         <div class="neu-inset flex items-center gap-0.5 rounded-2xl p-1" role="group" aria-label="Theme mode">
           ${THEMES.map(([id, lbl, ic]) => `<button type="button" data-login-theme="${id}" class="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition-all ${activeTheme === id ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]'}">${icon(ic, 'h-3.5 w-3.5')}<span class="hidden sm:inline">${lbl}</span></button>`).join('')}
@@ -51,7 +51,7 @@ export async function loginView(root) {
 
       <!-- Centered Front-and-Center Sign-In / Registration Panel (Desktop + Mobile) -->
       <main class="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center py-8 sm:py-10">
-        <form id="f" class="neu-raised w-full rounded-[28px] p-6 sm:p-8" novalidate>
+        <form id="f" class="bp-enter bp-delay-1 neu-raised w-full rounded-[28px] p-6 sm:p-8" novalidate>
           <div class="flex flex-col items-center text-center">
             ${brandLogoImg('h-20 w-20')}
             <h1 class="mt-4 font-display text-3xl font-bold uppercase tracking-wide text-[var(--bp-ink-primary)]">
@@ -104,7 +104,7 @@ export async function loginView(root) {
         </form>
 
         <!-- Compact 4-Skill Strip Directly Below Card -->
-        <div class="mt-6 grid w-full grid-cols-4 gap-2.5">
+        <div class="bp-enter bp-delay-2 mt-6 grid w-full grid-cols-4 gap-2.5">
           ${[
             ['Listening', 'listening'],
             ['Reading', 'reading'],

@@ -66,7 +66,7 @@ export async function planView(root, { profile }) {
       <!-- 3-Column Neumorphism Day 08 Bento Grid -->
       <section class="mb-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <!-- LEFT COLUMN (3 cols): Manifesto + Streak/Band + Quote -->
-        <div class="flex flex-col gap-6 lg:col-span-3">
+        <div class="bp-enter flex flex-col gap-6 lg:col-span-3">
           <div class="neu-raised rounded-[24px] p-5">
             <span class="chip neu-pressed font-mono text-[10px] uppercase tracking-widest text-[var(--bp-lime-start)]">CANDIDATE HUB</span>
             <h1 class="mt-3 font-display text-3xl font-bold uppercase leading-tight text-[var(--bp-ink-primary)]">
@@ -98,7 +98,7 @@ export async function planView(root, { profile }) {
         </div>
 
         <!-- CENTER COLUMN (6 cols): Rotary Target Dial + 3 Quick Tiles + Focus Space + Daily Tracker -->
-        <div class="flex flex-col gap-6 lg:col-span-6">
+        <div class="bp-enter bp-delay-1 flex flex-col gap-6 lg:col-span-6">
           <div class="neu-raised grid grid-cols-1 items-center gap-6 rounded-[28px] p-6 sm:grid-cols-2">
             <div class="flex flex-col items-center">
               ${neuBandDialHtml(targetBand, 'bp-target-dial')}
@@ -155,7 +155,7 @@ export async function planView(root, { profile }) {
         </div>
 
         <!-- RIGHT COLUMN (3 cols): 4 Numbered Skill Status Tiles -->
-        <div class="grid grid-cols-2 gap-4 lg:col-span-3 lg:grid-cols-1">
+        <div class="bp-enter bp-delay-2 grid grid-cols-2 gap-4 lg:col-span-3 lg:grid-cols-1">
           ${skillMeta.map(([num, key, lbl, ic]) => {
             const latest = bySkill[key].length ? bySkill[key][bySkill[key].length - 1] : null;
             return `<div class="neu-raised flex items-center justify-between gap-3 rounded-[22px] p-4">
