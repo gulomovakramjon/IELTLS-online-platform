@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabaseClient.js';
 import { esc, qs, qsa, loading, pageHeader, errorCard, emptyCard, fmtDate, toast, statusChip, skillChip } from '../lib/ui.js';
+import { icon } from '../lib/icons.js';
 import { getOnlineMap, onPresenceChange } from '../lib/presence.js';
 
 let activeTab = 'overview';
@@ -62,16 +63,16 @@ export async function adminPanelView(root, { profile }) {
   let ghCache = null;
 
   const tabs = [
-    ['overview', 'Overview & Live Activity'],
-    ['users', 'Users & Access'],
-    ['tasks', 'Tasks & Daily Tracker'],
-    ['github', 'GitHub & Publishing'],
+    ['overview', 'Overview & Live Activity', 'activity'],
+    ['users', 'Users & Access', 'students'],
+    ['tasks', 'Tasks & Daily Tracker', 'tracker'],
+    ['github', 'GitHub & Publishing', 'github'],
   ];
 
   root.innerHTML = pageHeader('Admin Control Center', 'Full control over students, live presence, activity logs, tasks, and GitHub deployments.') + `
     <div class="mb-6 flex flex-wrap gap-2 border-b border-line pb-3" role="tablist" id="adm-tabs">
-      ${tabs.map(([id, label]) => `<button role="tab" data-tab="${id}" class="btn ${id === activeTab ? 'btn-primary' : 'btn-secondary'} px-3 py-1.5">${label}</button>`).join('')}
-      <button id="adm-refresh" class="btn btn-quiet ml-auto px-3 py-1.5">↻ Refresh</button>
+      ${tabs.map(([id, label, ic]) => `<button role="tab" data-tab="${id}" class="btn ${id === activeTab ? 'btn-primary' : 'btn-secondary'} px-3 py-1.5">${icon(ic, 'h-4 w-4')}<span>${label}</span></button>`).join('')}
+      <button id="adm-refresh" class="btn btn-quiet ml-auto px-3 py-1.5">${icon('refresh', 'h-4 w-4')}<span>Refresh</span></button>
     </div>
     <div id="adm-body"></div>`;
 

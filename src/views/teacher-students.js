@@ -28,10 +28,11 @@ export async function studentsView(root) {
   async function detail(s) {
     const box = qs('#detail', root);
     loading(box);
-    const [att, asg, mis] = await Promise.all([
+    const [att, asg, mis, trk] = await Promise.all([
       supabase.from('attempts').select('id,band_score,status,completed_at,answers_json,tests(skill,title)').eq('user_id', s.id).order('completed_at'),
       supabase.from('assignments').select('id,status').eq('student_id', s.id),
       supabase.from('mistake_logs').select('error_category').eq('user_id', s.id),
+      supabase.from('daily_tracker_logs').select('*').eq('user_id', s.id).order('report_date', { ascending: false }).limit(7),
     ]);
     const err = att.error || asg.error || mis.error;
     if (err) { box.innerHTML = errorCard(err); return; }
@@ -73,7 +74,22 @@ export async function studentsView(root) {
         <div class="card p-5"><h3 class="mb-3 font-display text-xl">Top error categories</h3>
           ${Object.keys(cats).length ? `<ul class="space-y-2">${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, n]) =>
             `<li class="flex justify-between border-t border-line pt-2 text-sm first:border-0 first:pt-0"><span>${esc(c.replace('_', ' '))}</span><span class="tabular-nums text-muted">${n}</span></li>`).join('')}</ul>`
-            : '<p class="text-muted">No mistakes logged yet.</p>'}</div></section>`;
+            : '<p class="text-muted">No mistakes logged yet.</p>'}</div></section>
+      <section class="card mt-6 p-5"><h3 class="mb-3 font-display text-xl">Recent Daily Study Tracker logs</h3>
+        ${(trk.data || []).length ? `<div class="space-y-3">${(trk.data || []).map((d) => `
+          <div class="rounded-lg border border-line bg-bg/50 p-3.5 text-sm">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="font-mono font-semibold">${esc(d.report_date)}</span>
+              <div class="flex flex-wrap gap-1.5">
+                <span class="chip bg-success/15 text-success">Completed: ${d.completed_count}</span>
+                <span class="chip bg-accent/15 text-accent-ink">In Process: ${d.in_progress_count}</span>
+                <span class="chip bg-danger/15 text-danger">Not Done: ${d.not_completed_count}</span>
+                ${d.submitted_to_teacher ? '<span class="chip bg-primary-soft text-primary">Submitted ✓</span>' : ''}
+              </div>
+            </div>
+            ${(d.mined_vocabulary || []).length || (d.mined_grammar || []).length ? `<p class="mt-2 text-xs text-muted">Mined: <strong>${(d.mined_vocabulary || []).length}</strong> vocab · <strong>${(d.mined_grammar || []).length}</strong> grammar</p>` : ''}
+            ${d.writing_speaking_application ? `<p class="mt-1.5 text-xs text-ink"><strong>Application:</strong> ${esc(d.writing_speaking_application)}</p>` : ''}
+          </div>`).join('')}</div>` : '<p class="text-sm text-muted">No Daily Tracker entries submitted yet.</p>'}</section>`;
 
     qs('#save', box).onclick = async () => {
       const tb = qs('#tb', box).value;

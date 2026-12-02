@@ -1,5 +1,6 @@
 import { supabase, getSignedUrl } from '../lib/supabaseClient.js';
 import { esc, qs, qsa, loading, pageHeader, errorCard, emptyCard, fmtDate, statusChip, skillChip, toast } from '../lib/ui.js';
+import { icon } from '../lib/icons.js';
 import { SKILLS, SKILL_LABEL, average, overallBand, fmtBand, WRITING_CRITERIA, SPEAKING_CRITERIA } from '../lib/bands.js';
 import { lineChart } from '../lib/chart.js';
 
@@ -7,13 +8,27 @@ import { lineChart } from '../lib/chart.js';
 export async function planView(root, { profile }) {
   loading(root);
   async function draw() {
-    const [a, t] = await Promise.all([
+    const today = new Date().toISOString().slice(0, 10);
+    const [a, t, trk] = await Promise.all([
       supabase.from('assignments').select('id,title,instructions,due_date,status,test_id,tests(title,skill,duration_minutes)')
         .eq('student_id', profile.id).order('due_date', { ascending: true, nullsFirst: false }),
       supabase.from('tests').select('id,title,skill,duration_minutes').order('created_at', { ascending: false }),
+      supabase.from('daily_tracker_logs').select('completed_count,in_progress_count,not_completed_count,submitted_to_teacher,mined_vocabulary,mined_grammar').eq('user_id', profile.id).eq('report_date', today).maybeSingle(),
     ]);
     if (a.error || t.error) { root.innerHTML = errorCard(a.error || t.error); return; }
-    const today = new Date().toISOString().slice(0, 10);
+    const td = trk.data;
+    const doneTasks = td?.completed_count ?? 0;
+    const pct = Math.min(100, Math.round((doneTasks / 5) * 100));
+    const trackerWidget = `
+      <section class="card mb-8 flex flex-wrap items-center justify-between gap-4 border-l-4 border-l-primary p-5">
+        <div class="min-w-0 flex-1">
+          <p class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">${icon('tracker', 'h-4 w-4')}<span>Today's Daily Study Tracker (${today})</span></p>
+          <p class="mt-1 font-display text-lg font-bold">${doneTasks} / 5 routine tasks completed (${pct}%)${td?.submitted_to_teacher ? ' · <span class="text-success">Submitted ✓</span>' : ''}</p>
+          <div class="mt-2 h-2 max-w-md overflow-hidden rounded-full bg-line"><div class="h-full rounded-full bg-primary" style="width:${pct}%"></div></div>
+          <p class="mt-1.5 text-xs text-muted">Mined today: ${(td?.mined_vocabulary || []).length} vocabulary · ${(td?.mined_grammar || []).length} grammar structures</p>
+        </div>
+        <a class="btn btn-primary" href="#/student/daily-tracker">Open Daily Tracker ${icon('arrowRight', 'h-4 w-4')}</a>
+      </section>`;
     const groups = [
       ['To do', (x) => x.status === 'pending' || x.status === 'in_progress'],
       ['Submitted', (x) => x.status === 'submitted'],
@@ -32,7 +47,7 @@ export async function planView(root, { profile }) {
           ${x.instructions ? `<p class="mt-2 whitespace-pre-line text-sm">${esc(x.instructions)}</p>` : ''}</div>
         ${statusChip(x.status)}${action}</li>`;
     };
-    root.innerHTML = pageHeader('My weekly plan', `Hello, ${profile.full_name || 'student'}. Here is what your teacher has set for you.`) +
+    root.innerHTML = pageHeader('My weekly plan', `Hello, ${profile.full_name || 'student'}. Here is what your teacher has set for you.`) + trackerWidget +
       (a.data.length ? groups.map(([title, f]) => {
         const items = a.data.filter(f);
         return `<section class="mb-8"><h2 class="mb-3 font-display text-xl">${title} <span class="text-base text-muted">(${items.length})</span></h2>
