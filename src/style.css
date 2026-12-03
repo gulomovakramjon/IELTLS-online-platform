@@ -217,6 +217,18 @@ html, body, .neu-raised, .neu-raised-sm, .neu-pressed, .neu-inset, .neu-inset-sm
   padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
 }
 
+/* Mobile-first utilities: hide scrollbars on swipeable pill rows & prevent iOS input zoom */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 /* Disable entrance animations inside active CDI Exam shell to preserve exam focus */
 #x-root .bp-enter,
 #x-root * {

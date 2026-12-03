@@ -194,7 +194,7 @@ function displayPopoverHtml() {
       <button type="button" id="bp-display-btn" class="neu-raised-sm inline-flex items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] cursor-pointer" aria-haspopup="true" aria-expanded="false" title="Display settings">
         ${icon('sliders', 'h-4 w-4')}<span class="hidden sm:inline">Display</span>
       </button>
-      <div id="bp-display-pop" class="neu-raised hidden absolute right-0 top-12 z-40 w-64 space-y-4 rounded-[22px] p-4" role="dialog" aria-label="Display settings">
+      <div id="bp-display-pop" class="neu-raised hidden absolute right-0 top-12 z-40 w-64 max-w-[calc(100vw-2rem)] space-y-4 rounded-[22px] p-4" role="dialog" aria-label="Display settings">
         <div>
           <div class="mb-2 flex items-center justify-between">
             <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Theme</span>
@@ -254,23 +254,23 @@ function ensureShell(portal, focusMode = false) {
     const usePopoverControls = isStudentPortal && !studentFocus;
 
     app.innerHTML = `
-    <div class="min-h-screen w-full overflow-x-hidden">
+    <div class="min-h-screen w-full overflow-x-clip">
       <!-- Clean Sticky Top Utility Bar -->
       <header class="sticky top-0 z-30 h-16 border-b border-[var(--bp-border)] bg-bg/90 backdrop-blur-md">
-        <div class="mx-auto flex h-full max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
-          <div class="flex items-center gap-3">
+        <div class="mx-auto flex h-full max-w-[1400px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
+          <div class="flex min-w-0 items-center gap-2 sm:gap-3">
             ${studentFocus
-              ? `<a href="#/student/dashboard" class="neu-raised-sm inline-flex items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98]">${icon('arrowLeft', 'h-4 w-4')}<span>Exit to Dashboard</span></a>`
-              : `<button type="button" id="drawer-open" class="neu-raised-sm inline-flex h-10 w-10 items-center justify-center rounded-2xl text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none lg:hidden cursor-pointer" aria-label="Open navigation menu" aria-expanded="false">
+              ? `<a href="#/student/dashboard" class="neu-raised-sm inline-flex h-10 items-center gap-1.5 rounded-2xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98]">${icon('arrowLeft', 'h-4 w-4')}<span class="hidden sm:inline">Exit to Dashboard</span><span class="sm:hidden">Back</span></a>`
+              : `<button type="button" id="drawer-open" class="neu-raised-sm inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none lg:hidden cursor-pointer" aria-label="Open navigation menu" aria-expanded="false">
                   ${icon('menu', 'h-5 w-5')}
                 </button>`
             }
-            <a href="#${home(profile.role)}" class="focus:outline-none ${studentFocus ? 'hidden sm:inline-flex' : ''}">${brandWordmark('text-xl')}</a>
+            <a href="#${home(profile.role)}" class="focus:outline-none ${studentFocus ? 'hidden sm:inline-flex' : ''}">${brandWordmark('text-lg sm:text-xl')}</a>
           </div>
 
-          <div class="flex items-center gap-2 sm:gap-3">
+          <div class="flex shrink-0 items-center gap-1.5 sm:gap-3">
             ${usePopoverControls ? displayPopoverHtml() : inlineDisplayControlsHtml()}
-            <button type="button" id="signout" class="neu-raised-sm inline-flex items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer" title="Sign out">
+            <button type="button" id="signout" class="neu-raised-sm ${studentFocus ? 'hidden sm:inline-flex' : 'inline-flex'} h-10 items-center gap-1.5 rounded-2xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer" title="Sign out">
               ${icon('logout', 'h-4 w-4')}<span class="hidden sm:inline">Exit</span>
             </button>
           </div>
@@ -300,7 +300,7 @@ function ensureShell(portal, focusMode = false) {
       </div>`}
 
       <!-- Main Workspace (Sidebar automatically hidden in Student Focus Mode) -->
-      <div class="mx-auto flex max-w-[1400px] items-start gap-6 px-4 ${studentFocus ? 'pb-12' : 'pb-24 lg:pb-12'} pt-5 sm:px-6 lg:px-8">
+      <div class="mx-auto flex max-w-[1400px] items-start gap-6 px-3.5 ${studentFocus ? 'pb-12' : 'pb-28 md:pb-12'} pt-4 sm:px-6 sm:pt-5 lg:px-8">
         ${studentFocus ? '' : `
         <aside class="hidden w-60 shrink-0 lg:block">
           <div class="neu-raised sticky top-20 flex flex-col rounded-[28px] p-4">
@@ -322,8 +322,8 @@ function ensureShell(portal, focusMode = false) {
 
       ${studentFocus ? '' : `
       <!-- Fixed Mobile Bottom Navigation Bar (< 768px) -->
-      <nav class="mobile-bottom-dock pb-safe neu-raised fixed inset-x-3 bottom-2 z-30 flex items-center justify-around rounded-[24px] px-2 pt-2 md:hidden" aria-label="Mobile navigation">
-        ${dockItems.map(([p, l, ic]) => `<a href="#${p}" data-nav="${p}" class="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-2xl px-1.5 py-1.5 text-[10px] font-semibold text-[var(--bp-ink-secondary)] transition-all duration-150 active:scale-[0.98] motion-reduce:transition-none">${icon(ic, 'h-4 w-4')}<span class="truncate">${l}</span></a>`).join('')}
+      <nav class="mobile-bottom-dock pb-safe neu-raised fixed inset-x-3 bottom-2 z-30 flex items-center justify-around gap-1 rounded-[24px] px-2 pt-2 md:hidden" aria-label="Mobile navigation">
+        ${dockItems.map(([p, l, ic]) => `<a href="#${p}" data-nav="${p}" class="flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-1.5 text-[10px] font-semibold text-[var(--bp-ink-secondary)] transition-all duration-150 active:scale-[0.98] motion-reduce:transition-none">${icon(ic, 'h-4 w-4')}<span class="truncate">${l}</span></a>`).join('')}
       </nav>`}
     </div>`;
 
