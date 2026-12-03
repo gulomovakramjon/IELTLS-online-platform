@@ -5,6 +5,7 @@ import { neuProgressHtml } from '../lib/neu.js';
 import { SKILLS, SKILL_LABEL, average, overallBand, fmtBand, WRITING_CRITERIA, SPEAKING_CRITERIA } from '../lib/bands.js';
 import { lineChart } from '../lib/chart.js';
 import { DRILL_MODULES } from '../lib/drillModules.js';
+import { isAppInstalled, triggerAppInstall } from '../lib/pwa.js';
 
 const DAILY_ROUTINE_ORDER = [
   ['listening_podcast_status', 'Curated podcast / video listening'],
@@ -80,8 +81,30 @@ export async function planView(root, { profile }) {
       ['speaking', 'Speaking', 'speaking'],
     ];
 
+    const showAppNotice = !isAppInstalled() && localStorage.getItem('bp-app-notice-dismissed') !== '1';
+
     root.innerHTML = `
       <div class="mx-auto max-w-5xl space-y-6">
+        ${showAppNotice ? `
+          <!-- Student App Download Notice Banner -->
+          <section id="bp-app-banner" class="bp-enter neu-raised flex flex-col gap-3 rounded-[22px] p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div class="flex items-center gap-3">
+              <span class="neu-raised-sm grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-[var(--bp-lime-start)]">${icon('smartphone', 'h-5 w-5')}</span>
+              <div class="min-w-0">
+                <p class="text-sm font-bold text-[var(--bp-ink-primary)]">BandPilot App is available to download</p>
+                <p class="text-xs text-[var(--bp-ink-secondary)]">Install it on your phone or computer for faster full-screen IELTS practice and instant notifications.</p>
+              </div>
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
+              <button type="button" id="bp-banner-install" class="btn btn-primary px-4 py-2 text-xs">
+                ${icon('download', 'h-3.5 w-3.5')}<span>Download App</span>
+              </button>
+              <button type="button" id="bp-banner-close" class="neu-raised-sm grid h-9 w-9 place-items-center rounded-xl text-[var(--bp-ink-muted)] hover:text-[var(--bp-ink-primary)] cursor-pointer" aria-label="Dismiss notice">
+                ${icon('x', 'h-4 w-4')}
+              </button>
+            </div>
+          </section>` : ''}
+
         <!-- Tier 1: Compact Header & 3-Stat Strip -->
         <section class="bp-enter flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -166,6 +189,12 @@ export async function planView(root, { profile }) {
           </div>
         </section>
       </div>`;
+
+    qs('#bp-banner-install', root)?.addEventListener('click', () => triggerAppInstall());
+    qs('#bp-banner-close', root)?.addEventListener('click', () => {
+      localStorage.setItem('bp-app-notice-dismissed', '1');
+      qs('#bp-app-banner', root)?.remove();
+    });
 
     const stepBtn = qs('#bp-step-target', root);
     if (stepBtn) {
