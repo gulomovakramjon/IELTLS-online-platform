@@ -320,12 +320,12 @@ export async function dailyTrackerView(root, { profile }) {
                   </div>
                 </div>
 
-                <div class="flex shrink-0 flex-wrap gap-1.5" role="group" aria-label="${esc(t.title)} status">
+                <div class="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:shrink-0" role="group" aria-label="${esc(t.title)} status">
                   ${[
                     ['not_completed', 'Pending', 'x', st === 'not_completed' ? 'neu-pressed text-[var(--bp-danger)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
                     ['in_process', 'In Progress', 'clock', st === 'in_process' ? 'neu-pressed text-[var(--bp-amber)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
                     ['completed', 'Completed', 'check', st === 'completed' ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
-                  ].map(([val, lbl, bIc, cls]) => `<button type="button" data-st-key="${t.key}" data-st-val="${val}" class="${cls} inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition-all duration-150 active:scale-[0.98]">${icon(bIc, 'h-3.5 w-3.5')}<span>${lbl}</span></button>`).join('')}
+                  ].map(([val, lbl, bIc, cls]) => `<button type="button" data-st-key="${t.key}" data-st-val="${val}" class="${cls} inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold sm:px-2.5 sm:text-xs cursor-pointer transition-all duration-150 active:scale-[0.98]">${icon(bIc, 'h-3.5 w-3.5 shrink-0')}<span class="truncate">${lbl}</span></button>`).join('')}
                 </div>
               </div>
 
@@ -343,20 +343,20 @@ export async function dailyTrackerView(root, { profile }) {
     root.innerHTML = `
       <div class="mx-auto max-w-5xl space-y-5">
         <!-- Pinned Daily To-Do Summary Progress Bar & Weekly Date Strip -->
-        <section class="bp-enter neu-raised sticky top-[4.5rem] z-20 space-y-4 rounded-[24px] p-4 sm:p-5">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
+        <section class="bp-enter neu-raised sticky top-[4.25rem] z-20 space-y-3 rounded-[20px] p-3.5 sm:top-[4.5rem] sm:space-y-4 sm:rounded-[24px] sm:p-5">
+          <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+            <div class="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:gap-2 sm:pb-0">
               ${week.map((d) => {
                 const active = d.iso === reportDate;
-                return `<button type="button" data-pick-date="${d.iso}" class="${active ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} flex shrink-0 flex-col items-center rounded-2xl px-3 py-1.5 text-xs font-semibold transition-transform duration-150 active:scale-[0.98] cursor-pointer">
+                return `<button type="button" data-pick-date="${d.iso}" class="${active ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} flex min-w-[44px] shrink-0 flex-col items-center rounded-2xl px-2.5 py-1.5 text-xs font-semibold transition-transform duration-150 active:scale-[0.98] sm:px-3 cursor-pointer">
                   <span class="text-[10px] uppercase opacity-80">${d.dow}</span>
                   <span class="font-mono text-sm font-bold">${d.num}</span>
                 </button>`;
               }).join('')}
-              <input id="dt-date" type="date" aria-label="Pick custom date" class="neu-inset ml-1 rounded-2xl px-2.5 py-2 font-mono text-xs text-[var(--bp-ink-secondary)] focus:outline-none" value="${reportDate}">
+              <input id="dt-date" type="date" aria-label="Pick custom date" class="neu-inset ml-1 shrink-0 rounded-2xl px-2 py-2 font-mono text-xs text-[var(--bp-ink-secondary)] focus:outline-none" value="${reportDate}">
             </div>
 
-            <div class="flex items-center gap-3">
+            <div class="flex items-center justify-between gap-3 sm:justify-end">
               <span class="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[var(--bp-amber)]">${icon('flame', 'h-4 w-4')}${streak}d</span>
               <span class="font-mono text-xs font-bold text-[var(--bp-ink-primary)]">${c.doneAll}/${c.totalAll} (${c.pct}%)</span>
             </div>
@@ -367,12 +367,12 @@ export async function dailyTrackerView(root, { profile }) {
 
         <!-- Clean 2-Tab Switcher: Daily Checklist | Vocab & Grammar Log -->
         <div class="bp-enter bp-delay-1 flex flex-wrap items-center justify-between gap-3">
-          <div class="neu-inset inline-flex gap-1 rounded-2xl p-1" role="tablist">
-            <button type="button" data-dt-tab="todo" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === 'todo' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
+          <div class="neu-inset grid w-full grid-cols-2 gap-1 rounded-2xl p-1 sm:inline-flex sm:w-auto" role="tablist">
+            <button type="button" data-dt-tab="todo" class="rounded-xl px-3 py-2.5 text-xs font-semibold transition-all sm:px-4 sm:py-2 cursor-pointer ${activeTab === 'todo' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
               Daily To-Do (${c.doneAll}/${c.totalAll})
             </button>
-            <button type="button" data-dt-tab="log" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === 'log' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
-              Vocab &amp; Grammar Log${logCount ? ` (${logCount} added)` : ''}
+            <button type="button" data-dt-tab="log" class="rounded-xl px-3 py-2.5 text-xs font-semibold transition-all sm:px-4 sm:py-2 cursor-pointer ${activeTab === 'log' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
+              Vocab &amp; Grammar${logCount ? ` (${logCount})` : ''}
             </button>
           </div>
         </div>
@@ -407,12 +407,12 @@ export async function dailyTrackerView(root, { profile }) {
                           </div>
                         </div>
 
-                        <div class="flex shrink-0 flex-wrap gap-1.5" role="group" aria-label="${esc(a.title)} status">
+                        <div class="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:shrink-0" role="group" aria-label="${esc(a.title)} status">
                           ${[
                             ['pending', 'Pending', 'x', isPend ? 'neu-pressed text-[var(--bp-danger)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
                             ['in_progress', 'In Progress', 'clock', isProg ? 'neu-pressed text-[var(--bp-amber)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
                             ['submitted', 'Completed', 'check', isDone ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
-                          ].map(([val, lbl, bIc, cls]) => `<button type="button" data-as-id="${a.id}" data-as-val="${val}" class="${cls} inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition-all duration-150 active:scale-[0.98]">${icon(bIc, 'h-3.5 w-3.5')}<span>${lbl}</span></button>`).join('')}
+                          ].map(([val, lbl, bIc, cls]) => `<button type="button" data-as-id="${a.id}" data-as-val="${val}" class="${cls} inline-flex min-h-[38px] items-center justify-center gap-1 rounded-xl px-2 py-1.5 text-[11px] font-semibold sm:px-2.5 sm:text-xs cursor-pointer transition-all duration-150 active:scale-[0.98]">${icon(bIc, 'h-3.5 w-3.5 shrink-0')}<span class="truncate">${lbl}</span></button>`).join('')}
                         </div>
                       </div>
                     </div>`;
@@ -474,21 +474,21 @@ export async function dailyTrackerView(root, { profile }) {
         `}
 
         <!-- Pinned Minimal Bottom Bar -->
-        <section class="bp-enter bp-delay-3 neu-raised sticky bottom-20 z-20 flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-4 py-3 md:bottom-4">
-          <span id="dt-save-state" class="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--bp-ink-muted)]">
+        <section class="bp-enter bp-delay-3 neu-raised sticky bottom-[4.75rem] z-20 flex items-center justify-between gap-2 rounded-[20px] px-3.5 py-2.5 sm:rounded-[22px] sm:px-4 sm:py-3 md:bottom-4">
+          <span id="dt-save-state" class="inline-flex shrink-0 items-center gap-1.5 font-mono text-xs text-[var(--bp-ink-muted)]">
             ${icon('check', 'h-3.5 w-3.5 text-[var(--bp-lime-start)]')}
             <span>${state.submitted_to_teacher ? 'Submitted' : 'Saved'}</span>
           </span>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="dt-doc" class="btn btn-secondary px-3 py-2 text-xs" title="Download Word report">
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <button type="button" id="dt-doc" class="btn btn-secondary px-2.5 py-2 text-xs sm:px-3" title="Download Word report">
               ${icon('download', 'h-3.5 w-3.5')}<span class="hidden sm:inline">.doc</span>
             </button>
-            <a id="dt-tg" href="https://t.me/gulomjonov_akramjon" target="_blank" rel="noopener" class="btn btn-secondary px-3 py-2 text-xs">
-              ${icon('send', 'h-3.5 w-3.5')}<span>Telegram</span>
+            <a id="dt-tg" href="https://t.me/gulomjonov_akramjon" target="_blank" rel="noopener" class="btn btn-secondary px-2.5 py-2 text-xs sm:px-3" title="Share via Telegram">
+              ${icon('send', 'h-3.5 w-3.5')}<span class="hidden sm:inline">Telegram</span>
             </a>
-            <button type="button" id="dt-submit" class="btn btn-primary px-4 py-2 text-xs">
-              ${icon('check', 'h-4 w-4')}<span>Submit Daily Report</span>
+            <button type="button" id="dt-submit" class="btn btn-primary px-3.5 py-2 text-xs sm:px-4">
+              ${icon('check', 'h-4 w-4')}<span>Submit<span class="hidden sm:inline"> Daily Report</span></span>
             </button>
           </div>
         </section>

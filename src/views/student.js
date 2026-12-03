@@ -91,34 +91,34 @@ export async function planView(root, { profile }) {
             </h1>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2.5">
-            <button type="button" id="bp-step-target" class="neu-raised-sm inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] cursor-pointer" title="Click to adjust Target Band (+0.5)">
-              ${icon('target', 'h-4 w-4 text-[var(--bp-lime-start)]')}
-              <span class="text-[var(--bp-ink-secondary)]">Band</span>
-              <span class="font-mono font-bold">${fmtBand(estOverall)} / <span class="text-[var(--bp-lime-start)]">${targetBand.toFixed(1)}</span></span>
+          <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+            <button type="button" id="bp-step-target" class="neu-raised-sm inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2 text-[11px] font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] sm:px-3.5 sm:text-xs cursor-pointer" title="Click to adjust Target Band (+0.5)">
+              ${icon('target', 'h-3.5 w-3.5 shrink-0 text-[var(--bp-lime-start)] sm:h-4 sm:w-4')}
+              <span class="hidden text-[var(--bp-ink-secondary)] sm:inline">Band</span>
+              <span class="truncate font-mono font-bold">${fmtBand(estOverall)}/<span class="text-[var(--bp-lime-start)]">${targetBand.toFixed(1)}</span></span>
             </button>
 
             ${editingDate
-              ? `<div class="neu-inset inline-flex items-center gap-1.5 rounded-2xl px-2.5 py-1">
-                  <input id="bp-exam-input" type="date" class="bg-transparent font-mono text-xs text-[var(--bp-ink-primary)] focus:outline-none" value="${esc(exam.saved)}">
-                  <button type="button" id="bp-exam-save" class="neu-raised-sm rounded-xl px-2 py-1 text-[11px] font-bold text-[var(--bp-lime-start)] cursor-pointer">Save</button>
+              ? `<div class="neu-inset col-span-2 inline-flex items-center justify-between gap-1.5 rounded-2xl px-2.5 py-1 sm:col-span-1">
+                  <input id="bp-exam-input" type="date" class="min-w-0 flex-1 bg-transparent font-mono text-xs text-[var(--bp-ink-primary)] focus:outline-none" value="${esc(exam.saved)}">
+                  <button type="button" id="bp-exam-save" class="neu-raised-sm shrink-0 rounded-xl px-2 py-1 text-[11px] font-bold text-[var(--bp-lime-start)] cursor-pointer">Save</button>
                 </div>`
-              : `<button type="button" id="bp-exam-btn" class="neu-raised-sm inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] cursor-pointer" title="Set your IELTS exam date">
-                  ${icon('planner', 'h-4 w-4 text-[var(--bp-ink-secondary)]')}
-                  <span class="font-mono font-bold">${exam.days != null ? `${exam.days} Days` : 'Set Exam Date'}</span>
+              : `<button type="button" id="bp-exam-btn" class="neu-raised-sm inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2 text-[11px] font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] sm:px-3.5 sm:text-xs cursor-pointer" title="Set your IELTS exam date">
+                  ${icon('planner', 'h-3.5 w-3.5 shrink-0 text-[var(--bp-ink-secondary)] sm:h-4 sm:w-4')}
+                  <span class="truncate font-mono font-bold">${exam.days != null ? `${exam.days}d` : 'Exam Date'}</span>
                 </button>`
             }
 
-            <div class="neu-raised-sm inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold text-[var(--bp-ink-primary)]">
-              ${icon('flame', 'h-4 w-4 text-[var(--bp-amber)]')}
-              <span class="font-mono font-bold">${streak}d Streak</span>
+            <div class="neu-raised-sm inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2 text-[11px] font-semibold text-[var(--bp-ink-primary)] sm:px-3.5 sm:text-xs">
+              ${icon('flame', 'h-3.5 w-3.5 shrink-0 text-[var(--bp-amber)] sm:h-4 sm:w-4')}
+              <span class="truncate font-mono font-bold">${streak}d<span class="hidden sm:inline"> Streak</span></span>
             </div>
           </div>
         </section>
 
         <!-- Tier 2: Primary Action Hero ("Daily To-Do") -->
-        <section class="bp-enter bp-delay-1 neu-raised rounded-[28px] p-6 sm:p-8">
-          <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <section class="bp-enter bp-delay-1 neu-raised rounded-[24px] p-5 sm:rounded-[28px] sm:p-8">
+          <div class="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
             <div class="min-w-0 flex-1 space-y-3">
               <div class="flex flex-wrap items-center gap-2.5">
                 <span class="font-mono text-xs font-bold uppercase tracking-widest text-[var(--bp-lime-start)]">Daily To-Do</span>
@@ -131,11 +131,11 @@ export async function planView(root, { profile }) {
               </p>
             </div>
 
-            <div class="flex shrink-0 flex-col gap-2.5 sm:items-end">
-              <a href="#/student/daily-todo" class="btn btn-primary px-6 py-3 text-sm">
+            <div class="flex w-full shrink-0 flex-col gap-2.5 sm:w-auto sm:items-end">
+              <a href="#/student/daily-todo" class="btn btn-primary min-h-[44px] w-full px-6 py-3 text-sm sm:w-auto">
                 <span>Open Daily To-Do</span>${icon('arrowRight', 'h-4 w-4')}
               </a>
-              <a href="#/student/practice-sets" class="btn btn-secondary px-4 py-2 text-xs">
+              <a href="#/student/practice-sets" class="btn btn-secondary min-h-[42px] w-full px-4 py-2 text-xs sm:w-auto">
                 ${icon('drills', 'h-3.5 w-3.5 text-[var(--bp-lime-start)]')}<span>Open Practice Sets</span>
               </a>
             </div>
@@ -148,14 +148,14 @@ export async function planView(root, { profile }) {
             <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[var(--bp-ink-secondary)]">IELTS Skills</h2>
             <a href="#/student/skills" class="text-xs font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]">Unified Skills Hub →</a>
           </div>
-          <div class="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+          <div class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 lg:gap-6">
             ${skillCards.map(([key, lbl, ic]) => {
               const latest = bySkill[key].length ? bySkill[key][bySkill[key].length - 1] : null;
               return `
-                <a href="#/student/skills?skill=${key}" class="neu-raised group flex flex-col justify-between gap-4 rounded-[24px] p-5 transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.98]">
+                <a href="#/student/skills?skill=${key}" class="neu-raised group flex flex-col justify-between gap-3 rounded-[22px] p-4 transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.98] sm:gap-4 sm:rounded-[24px] sm:p-5">
                   <div class="flex items-center justify-between">
-                    <span class="neu-raised-sm grid h-10 w-10 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon(ic, 'h-5 w-5')}</span>
-                    <span class="font-display text-3xl font-bold leading-none text-[var(--bp-ink-primary)]">${fmtBand(latest)}</span>
+                    <span class="neu-raised-sm grid h-9 w-9 place-items-center rounded-full text-[var(--bp-lime-start)] sm:h-10 sm:w-10">${icon(ic, 'h-4 w-4 sm:h-5 sm:w-5')}</span>
+                    <span class="font-display text-2xl font-bold leading-none text-[var(--bp-ink-primary)] sm:text-3xl">${fmtBand(latest)}</span>
                   </div>
                   <div class="flex items-center justify-between">
                     <span class="text-sm font-bold text-[var(--bp-ink-primary)]">${lbl}</span>
@@ -227,14 +227,14 @@ export async function skillsHubView(root, { profile, query }) {
         ${pageHeader('IELTS Skills', 'Unified CDI practice hub across Listening, Reading, Writing, Speaking, and interactive Practice Sets.')}
 
         <!-- Unified 4-Skill Filter Bar + Practice Sets Shortcut -->
-        <div class="bp-enter flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap gap-2" role="tablist" aria-label="Filter by IELTS skill">
+        <div class="bp-enter flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0" role="tablist" aria-label="Filter by IELTS skill">
             ${['all', ...SKILLS].map((s) => `
-              <button type="button" data-exam-skill="${s}" class="btn ${s === skill ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-4 py-2 text-xs">
+              <button type="button" data-exam-skill="${s}" class="btn shrink-0 ${s === skill ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-3.5 py-2 text-xs sm:px-4">
                 ${s === 'all' ? 'All Skills' : SKILL_LABEL[s]}
               </button>`).join('')}
           </div>
-          <a href="#/student/practice-sets" class="btn btn-secondary px-4 py-2 text-xs">
+          <a href="#/student/practice-sets" class="btn btn-secondary w-full shrink-0 px-4 py-2.5 text-xs sm:w-auto sm:py-2">
             ${icon('drills', 'h-3.5 w-3.5 text-[var(--bp-lime-start)]')}<span>Open Practice Sets</span>
           </a>
         </div>
@@ -398,11 +398,11 @@ export async function analyticsView(root, { profile, query }) {
 
         <!-- Primary Analytics Tabs: Band Progress | Mistake Review -->
         <div class="bp-enter flex flex-wrap items-center justify-between gap-3">
-          <div class="neu-inset inline-flex gap-1 rounded-2xl p-1" role="tablist" aria-label="Analytics sections">
-            <button type="button" data-an-tab="progress" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === 'progress' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
+          <div class="neu-inset grid w-full grid-cols-2 gap-1 rounded-2xl p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Analytics sections">
+            <button type="button" data-an-tab="progress" class="rounded-xl px-4 py-2.5 text-xs font-semibold transition-all sm:py-2 cursor-pointer ${activeTab === 'progress' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
               Band Progress
             </button>
-            <button type="button" data-an-tab="mistakes" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === 'mistakes' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
+            <button type="button" data-an-tab="mistakes" class="rounded-xl px-4 py-2.5 text-xs font-semibold transition-all sm:py-2 cursor-pointer ${activeTab === 'mistakes' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
               Mistake Review (${reviewMistakes.length})
             </button>
           </div>
@@ -410,18 +410,18 @@ export async function analyticsView(root, { profile, query }) {
 
         ${activeTab === 'progress' ? `
           <!-- Band Overview & 4-Skill Breakdown -->
-          <section class="bp-enter bp-delay-1 grid gap-4 md:grid-cols-3">
-            <div class="stat"><p class="text-xs font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Estimated Overall</p><p class="mt-2 font-display text-5xl font-bold">${fmtBand(overall)}</p></div>
-            <div class="stat"><p class="text-xs font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Target Band</p><p class="mt-2 font-display text-5xl font-bold bp-lime-text">${fmtBand(profile.target_band)}</p></div>
-            <div class="stat"><p class="text-xs font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Gap to Target</p><p class="mt-2 font-display text-5xl font-bold">${overall != null && profile.target_band != null ? Math.max(0, profile.target_band - overall).toFixed(1) : '–'}</p></div>
+          <section class="bp-enter bp-delay-1 grid grid-cols-3 gap-2.5 sm:gap-4">
+            <div class="stat p-3.5 sm:p-5"><p class="text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)] sm:text-xs">Overall</p><p class="mt-1.5 font-display text-3xl font-bold sm:mt-2 sm:text-5xl">${fmtBand(overall)}</p></div>
+            <div class="stat p-3.5 sm:p-5"><p class="text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)] sm:text-xs">Target</p><p class="mt-1.5 font-display text-3xl font-bold bp-lime-text sm:mt-2 sm:text-5xl">${fmtBand(profile.target_band)}</p></div>
+            <div class="stat p-3.5 sm:p-5"><p class="text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)] sm:text-xs">Gap</p><p class="mt-1.5 font-display text-3xl font-bold sm:mt-2 sm:text-5xl">${overall != null && profile.target_band != null ? Math.max(0, profile.target_band - overall).toFixed(1) : '–'}</p></div>
           </section>
 
-          <section class="bp-enter bp-delay-2 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <section class="bp-enter bp-delay-2 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             ${SKILLS.map((s) => `
-              <div class="stat">
-                <p class="text-xs font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">${SKILL_LABEL[s]}</p>
-                <p class="mt-2 font-display text-4xl font-bold">${fmtBand(bySkill[s].length ? bySkill[s][bySkill[s].length - 1] : null)}</p>
-                <p class="mt-1 text-xs text-[var(--bp-ink-secondary)]">${bySkill[s].length ? `Avg ${fmtBand(avgs[s])} · ${bySkill[s].length} graded` : 'No graded work yet'}</p>
+              <div class="stat p-4 sm:p-5">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)] sm:text-xs">${SKILL_LABEL[s]}</p>
+                <p class="mt-1.5 font-display text-3xl font-bold sm:mt-2 sm:text-4xl">${fmtBand(bySkill[s].length ? bySkill[s][bySkill[s].length - 1] : null)}</p>
+                <p class="mt-1 text-[11px] text-[var(--bp-ink-secondary)] sm:text-xs">${bySkill[s].length ? `Avg ${fmtBand(avgs[s])} · ${bySkill[s].length}` : 'No graded work'}</p>
               </div>`).join('')}
           </section>
 
@@ -461,19 +461,19 @@ export async function analyticsView(root, { profile, query }) {
         ` : `
           <!-- Mistake Review View -->
           <section class="bp-enter bp-delay-1 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <!-- Module Filter: All, Listening, Reading, Writing, Speaking -->
-              <div class="flex flex-wrap gap-2" role="group" aria-label="Filter mistakes by module">
+              <div class="no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0" role="group" aria-label="Filter mistakes by module">
                 ${['all', ...SKILLS].map((m) => `
-                  <button type="button" data-mis-mod="${m}" class="btn ${m === mistakeModule ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-3.5 py-1.5 text-xs">
+                  <button type="button" data-mis-mod="${m}" class="btn shrink-0 ${m === mistakeModule ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-3.5 py-1.5 text-xs">
                     ${m === 'all' ? 'All Modules' : SKILL_LABEL[m]}
                   </button>`).join('')}
               </div>
 
               <!-- Needs Review / Mastered Toggle -->
-              <div class="neu-inset inline-flex gap-1 rounded-2xl p-1">
-                <button type="button" data-mis-st="review" class="rounded-xl px-3 py-1 text-xs font-semibold cursor-pointer ${mistakeStatus === 'review' ? 'neu-pressed text-[var(--bp-ink-primary)]' : 'text-[var(--bp-ink-secondary)]'}">Needs Review (${reviewMistakes.length})</button>
-                <button type="button" data-mis-st="mastered" class="rounded-xl px-3 py-1 text-xs font-semibold cursor-pointer ${mistakeStatus === 'mastered' ? 'neu-pressed text-[var(--bp-ink-primary)]' : 'text-[var(--bp-ink-secondary)]'}">Mastered (${masteredMistakes.length})</button>
+              <div class="neu-inset grid w-full grid-cols-2 gap-1 rounded-2xl p-1 sm:inline-flex sm:w-auto">
+                <button type="button" data-mis-st="review" class="rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${mistakeStatus === 'review' ? 'neu-pressed text-[var(--bp-ink-primary)]' : 'text-[var(--bp-ink-secondary)]'}">Needs Review (${reviewMistakes.length})</button>
+                <button type="button" data-mis-st="mastered" class="rounded-xl px-3 py-1.5 text-xs font-semibold cursor-pointer ${mistakeStatus === 'mastered' ? 'neu-pressed text-[var(--bp-ink-primary)]' : 'text-[var(--bp-ink-secondary)]'}">Mastered (${masteredMistakes.length})</button>
               </div>
             </div>
 

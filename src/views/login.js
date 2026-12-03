@@ -57,11 +57,11 @@ export async function loginView(root) {
       </header>
 
       <!-- Centered Front-and-Center Sign-In / Registration Panel (Desktop + Mobile) -->
-      <main class="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center py-8 sm:py-10">
-        <form id="f" class="bp-enter bp-delay-1 neu-raised w-full rounded-[28px] p-6 sm:p-8" novalidate>
+      <main class="relative z-10 mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center py-5 sm:py-10">
+        <form id="f" class="bp-enter bp-delay-1 neu-raised w-full rounded-[24px] p-5 sm:rounded-[28px] sm:p-8" novalidate>
           <div class="flex flex-col items-center text-center">
-            ${brandLogoImg('h-20 w-20')}
-            <h1 class="mt-4 font-display text-3xl font-bold uppercase tracking-wide text-[var(--bp-ink-primary)]">
+            ${brandLogoImg('h-16 w-16 sm:h-20 sm:w-20')}
+            <h1 class="mt-3.5 font-display text-2xl font-bold uppercase tracking-wide text-[var(--bp-ink-primary)] sm:mt-4 sm:text-3xl">
               ${mode === 'in' ? 'Welcome to BandPilot' : 'Create your account'}
             </h1>
             <p class="mt-1.5 max-w-xs text-xs leading-relaxed text-[var(--bp-ink-secondary)] sm:text-sm">
@@ -73,7 +73,7 @@ export async function loginView(root) {
 
           <!-- Primary Google OAuth Button -->
           <button type="button" id="google-auth"
-            class="neu-raised-sm mt-6 flex w-full items-center justify-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-[var(--bp-ink-primary)] transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer">
+            class="neu-raised-sm mt-5 flex min-h-[46px] w-full items-center justify-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-[var(--bp-ink-primary)] transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98] sm:mt-6 cursor-pointer">
             ${GOOGLE_SVG}
             <span>Continue with Google</span>
           </button>
@@ -128,15 +128,15 @@ export async function loginView(root) {
         </form>
 
         <!-- Compact 4-Skill Strip Directly Below Card -->
-        <div class="bp-enter bp-delay-2 mt-6 grid w-full grid-cols-4 gap-2.5">
+        <div class="bp-enter bp-delay-2 mt-5 grid w-full grid-cols-4 gap-2 sm:mt-6 sm:gap-2.5">
           ${[
             ['Listening', 'listening'],
             ['Reading', 'reading'],
             ['Writing', 'writing'],
             ['Speaking', 'speaking'],
-          ].map(([l, ic]) => `<div class="neu-raised-sm flex flex-col items-center gap-1.5 rounded-2xl py-3 px-2 text-center">
+          ].map(([l, ic]) => `<div class="neu-raised-sm flex flex-col items-center gap-1 rounded-2xl px-1.5 py-2.5 text-center sm:gap-1.5 sm:px-2 sm:py-3">
             <span class="text-[var(--bp-lime-start)]">${icon(ic, 'h-4 w-4')}</span>
-            <span class="font-display text-[11px] font-bold uppercase tracking-wide text-[var(--bp-ink-secondary)]">${l}</span>
+            <span class="font-display text-[10px] font-bold uppercase tracking-wide text-[var(--bp-ink-secondary)] sm:text-[11px]">${l}</span>
           </div>`).join('')}
         </div>
       </main>

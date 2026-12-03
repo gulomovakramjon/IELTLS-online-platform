@@ -170,16 +170,16 @@ export async function dailyDrillsView(root, { params = [] } = {}) {
     root.innerHTML = `
       <div class="space-y-5">
         <!-- Compact Focus Mode Toolbar: Practice Set Switcher + Timer + Mastery -->
-        <section class="bp-enter neu-raised flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-4 py-3">
-          <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Practice Sets">
+        <section class="bp-enter neu-raised flex flex-col gap-3 rounded-[20px] p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:rounded-[22px] sm:px-4 sm:py-3">
+          <div class="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:pb-0" role="tablist" aria-label="Practice Sets">
             ${DRILL_MODULES.map((m, idx) => `
               <button type="button" role="tab" aria-selected="${idx === modIdx}" data-mod="${idx}"
-                class="btn ${idx === modIdx ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-3.5 py-1.5 text-xs">
+                class="btn shrink-0 ${idx === modIdx ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-3.5 py-2 text-xs sm:py-1.5">
                 ${icon('youtube', 'h-3.5 w-3.5 shrink-0')}<span>${esc(m.shortTitle)}</span>
               </button>`).join('')}
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center justify-between gap-2 sm:justify-end sm:gap-3">
             <!-- Countdown Timer -->
             <div class="neu-inset flex items-center gap-1.5 rounded-2xl px-2.5 py-1">
               <span class="font-mono text-xs font-bold tabular-nums text-[var(--bp-ink-primary)]" id="dd-timer-disp">${fmtTimer(timerSecs)}</span>
@@ -398,7 +398,7 @@ export async function dailyDrillsView(root, { params = [] } = {}) {
                       <span class="mr-1.5 font-mono text-xs font-bold text-[var(--bp-lime-start)]">0${i + 1}.</span>
                       <span>${esc(item.before)}</span>
                       <input type="text" data-gap-in="${i}" value="${esc(val)}" autocomplete="off" spellcheck="false" placeholder="type answer…"
-                        class="input mx-1 inline-block w-40 max-w-full py-1 font-mono text-sm ${isOk ? 'ring-2 ring-[var(--bp-lime-start)]' : isBad ? 'ring-2 ring-[var(--bp-danger)]' : ''}">
+                        class="input my-1.5 block w-full py-1.5 font-mono text-sm sm:mx-1 sm:my-0 sm:inline-block sm:w-40 sm:py-1 ${isOk ? 'ring-2 ring-[var(--bp-lime-start)]' : isBad ? 'ring-2 ring-[var(--bp-danger)]' : ''}">
                       <span data-gap-mark="${i}" class="mr-1 font-mono text-xs font-bold ${isOk ? 'text-[var(--bp-lime-start)]' : isBad ? 'text-[var(--bp-danger)]' : 'hidden'}">${isOk ? '✓' : isBad ? '✕' : ''}</span>
                       <span>${esc(item.after)}</span>
                     </div>`;
@@ -709,7 +709,7 @@ export async function dailyDrillsView(root, { params = [] } = {}) {
         const isBad = st.gapChecked && !isOk;
         if (inp) {
           if (inp.value !== val) inp.value = val;
-          inp.className = `input mx-1 inline-block w-40 max-w-full py-1 font-mono text-sm ${isOk ? 'ring-2 ring-[var(--bp-lime-start)]' : isBad ? 'ring-2 ring-[var(--bp-danger)]' : ''}`;
+          inp.className = `input my-1.5 block w-full py-1.5 font-mono text-sm sm:mx-1 sm:my-0 sm:inline-block sm:w-40 sm:py-1 ${isOk ? 'ring-2 ring-[var(--bp-lime-start)]' : isBad ? 'ring-2 ring-[var(--bp-danger)]' : ''}`;
         }
         if (mark) {
           mark.textContent = isOk ? '✓' : isBad ? '✕' : '';
