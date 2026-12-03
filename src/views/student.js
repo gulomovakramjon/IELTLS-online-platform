@@ -6,6 +6,7 @@ import { SKILLS, SKILL_LABEL, average, overallBand, fmtBand, WRITING_CRITERIA, S
 import { lineChart } from '../lib/chart.js';
 import { DRILL_MODULES } from '../lib/drillModules.js';
 import { isAppInstalled, triggerAppInstall } from '../lib/pwa.js';
+import { fetchSectionMaterials, mountTeacherDropzone, renderMaterialsSection } from '../lib/course-materials.js';
 
 const DAILY_ROUTINE_ORDER = [
   ['listening_podcast_status', 'Curated podcast / video listening'],
@@ -231,21 +232,31 @@ export async function skillsHubView(root, { profile, query }) {
   const initialSkill = query?.get('skill') || 'all';
   let skill = ['all', ...SKILLS].includes(initialSkill) ? initialSkill : 'all';
 
-  const [tRes, aRes, attRes] = await Promise.all([
+  const [tRes, aRes, attRes, matRes] = await Promise.all([
     supabase.from('tests').select('id,title,skill,duration_minutes,exam_type').order('created_at', { ascending: false }),
     supabase.from('assignments').select('id,title,due_date,status,test_id,tests(skill,duration_minutes)')
       .eq('student_id', profile.id).in('status', ['pending', 'in_progress']).order('due_date', { ascending: true, nullsFirst: false }),
     supabase.from('attempts').select('id,test_id,status,band_score,completed_at')
       .eq('user_id', profile.id).order('completed_at', { ascending: false }),
+    fetchSectionMaterials('skills', profile),
   ]);
   if (tRes.error) { root.innerHTML = errorCard(tRes.error); return; }
 
   const tests = tRes.data || [];
   const assignments = aRes.data || [];
+  let sectionMaterials = matRes.materials;
+  let sectionSubmissions = matRes.submissions;
   const latestByTest = new Map();
   (attRes.data || []).forEach((x) => {
     if (x.test_id && !latestByTest.has(x.test_id)) latestByTest.set(x.test_id, x);
   });
+
+  async function refreshMaterials() {
+    const next = await fetchSectionMaterials('skills', profile);
+    sectionMaterials = next.materials;
+    sectionSubmissions = next.submissions;
+    draw();
+  }
 
   function draw() {
     const filtered = skill === 'all' ? tests : tests.filter((t) => t.skill === skill);
@@ -254,6 +265,9 @@ export async function skillsHubView(root, { profile, query }) {
     root.innerHTML = `
       <div class="mx-auto max-w-5xl space-y-6">
         ${pageHeader('IELTS Skills', 'Unified CDI practice hub across Listening, Reading, Writing, Speaking, and interactive Practice Sets.')}
+
+        <!-- Teacher Drag-and-Drop Publisher (Visible to Teachers/Admins only) -->
+        <div id="bp-dropzone-skills"></div>
 
         <!-- Unified 4-Skill Filter Bar + Practice Sets Shortcut -->
         <div class="bp-enter flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -267,6 +281,9 @@ export async function skillsHubView(root, { profile, query }) {
             ${icon('drills', 'h-3.5 w-3.5 text-[var(--bp-lime-start)]')}<span>Open Practice Sets</span>
           </a>
         </div>
+
+        <!-- Published Course Materials (.zip audio tests, .html, .pdf, etc.) -->
+        <div id="bp-materials-skills"></div>
 
         ${filteredAssign.length ? `
           <section class="bp-enter bp-delay-1 space-y-3">
@@ -347,6 +364,16 @@ export async function skillsHubView(root, { profile, query }) {
         </section>
       </div>`;
 
+    mountTeacherDropzone(qs('#bp-dropzone-skills', root), { section: 'skills', profile, onPublished: refreshMaterials });
+    renderMaterialsSection(qs('#bp-materials-skills', root), {
+      section: 'skills',
+      moduleFilter: skill,
+      profile,
+      materials: sectionMaterials,
+      submissions: sectionSubmissions,
+      onRefresh: refreshMaterials,
+    });
+
     qsa('[data-exam-skill]', root).forEach((b) => {
       b.onclick = () => { skill = b.dataset.examSkill; draw(); };
     });
@@ -362,18 +389,28 @@ export async function analyticsView(root, { profile, query }) {
   let mistakeModule = 'all';
   let mistakeStatus = 'review'; // 'review' | 'mastered'
 
-  const [attRes, misRes] = await Promise.all([
+  const [attRes, misRes, matRes] = await Promise.all([
     supabase.from('attempts')
       .select('id,status,band_score,raw_score,criteria_scores,teacher_feedback,teacher_audio_path,answers_json,completed_at,tests(title,skill)')
       .eq('user_id', profile.id).order('completed_at', { ascending: false }),
     supabase.from('mistake_logs')
       .select('id,attempt_id,skill,question_type,error_category,created_at,attempts(completed_at,answers_json,tests(title))')
       .eq('user_id', profile.id).order('created_at', { ascending: false }),
+    fetchSectionMaterials('analytics', profile),
   ]);
   if (attRes.error || misRes.error) { root.innerHTML = errorCard(attRes.error || misRes.error); return; }
 
   const attempts = attRes.data || [];
   const mistakes = misRes.data || [];
+  let analyticsMaterials = matRes.materials;
+  let analyticsSubmissions = matRes.submissions;
+
+  async function refreshAnalyticsMaterials() {
+    const next = await fetchSectionMaterials('analytics', profile);
+    analyticsMaterials = next.materials;
+    analyticsSubmissions = next.submissions;
+    draw();
+  }
 
   const storageKey = `bp-mastered-mistakes-${profile.id}`;
   let masteredIds = new Set();
@@ -424,6 +461,10 @@ export async function analyticsView(root, { profile, query }) {
     root.innerHTML = `
       <div class="mx-auto max-w-5xl space-y-6">
         ${pageHeader('IELTS Analytics', 'Centralized band score progression, skill breakdowns, tutor feedback, and Mistake Review.')}
+
+        <!-- Teacher Drag-and-Drop Publisher (Visible to Teachers/Admins only) -->
+        <div id="bp-dropzone-analytics"></div>
+        <div id="bp-materials-analytics"></div>
 
         <!-- Primary Analytics Tabs: Band Progress | Mistake Review -->
         <div class="bp-enter flex flex-wrap items-center justify-between gap-3">
@@ -559,6 +600,16 @@ export async function analyticsView(root, { profile, query }) {
           </section>
         `}
       </div>`;
+
+    mountTeacherDropzone(qs('#bp-dropzone-analytics', root), { section: 'analytics', profile, onPublished: refreshAnalyticsMaterials });
+    renderMaterialsSection(qs('#bp-materials-analytics', root), {
+      section: 'analytics',
+      moduleFilter: 'all',
+      profile,
+      materials: analyticsMaterials,
+      submissions: analyticsSubmissions,
+      onRefresh: refreshAnalyticsMaterials,
+    });
 
     qsa('[data-an-tab]', root).forEach((b) => { b.onclick = () => { activeTab = b.dataset.anTab; draw(); }; });
     qsa('[data-mis-mod]', root).forEach((b) => { b.onclick = () => { mistakeModule = b.dataset.misMod; draw(); }; });

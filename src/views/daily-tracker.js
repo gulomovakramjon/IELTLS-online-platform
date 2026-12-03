@@ -3,6 +3,7 @@ import { esc, qs, qsa, loading, errorCard, fmtDate, skillChip, toast } from '../
 import { icon } from '../lib/icons.js';
 import { neuProgressHtml } from '../lib/neu.js';
 import { logActivity } from '../lib/presence.js';
+import { fetchSectionMaterials, mountTeacherDropzone, renderMaterialsSection } from '../lib/course-materials.js';
 
 const ROUTINE_TASKS = [
   {
@@ -95,6 +96,8 @@ export async function dailyTrackerView(root, { profile }) {
   let openNoteKey = null;
   let saveTimer = null;
   let assignments = [];
+  let todoMaterials = [];
+  let todoSubmissions = new Map();
   let state = defaultState();
 
   function defaultState() {
@@ -186,14 +189,17 @@ export async function dailyTrackerView(root, { profile }) {
 
   async function loadDate() {
     loading(root);
-    const [rowRes, histRes, assignRes] = await Promise.all([
+    const [rowRes, histRes, assignRes, matRes] = await Promise.all([
       supabase.from('daily_tracker_logs').select('*').eq('user_id', profile.id).eq('report_date', reportDate).maybeSingle(),
       supabase.from('daily_tracker_logs').select('report_date').eq('user_id', profile.id).gt('completed_count', 0).order('report_date', { ascending: false }).limit(60),
       supabase.from('assignments').select('id,title,instructions,due_date,status,test_id,tests(skill,duration_minutes)')
         .eq('student_id', profile.id).order('due_date', { ascending: true, nullsFirst: false }),
+      fetchSectionMaterials('todo', profile),
     ]);
     if (rowRes.error) { root.innerHTML = errorCard(rowRes.error); return; }
     assignments = assignRes.data || [];
+    todoMaterials = matRes.materials;
+    todoSubmissions = matRes.submissions;
     streak = calcStreak((histRes.data || []).map((x) => x.report_date));
     const r = rowRes.data;
     state = defaultState();
@@ -379,7 +385,13 @@ export async function dailyTrackerView(root, { profile }) {
 
         ${activeTab === 'todo' ? `
           <div class="bp-enter bp-delay-2 space-y-5">
-            <!-- Teacher-Uploaded / Assigned Tasks -->
+            <!-- Teacher Drag-and-Drop & YouTube Podcast Publisher (Teachers/Admins only) -->
+            <div id="bp-dropzone-todo"></div>
+
+            <!-- Published Daily Tasks & Podcasts (course_materials) -->
+            <div id="bp-materials-todo"></div>
+
+            <!-- Teacher-Uploaded / Assigned Tests -->
             <section class="neu-raised rounded-[24px] p-5 sm:p-6">
               <div class="mb-4 flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
@@ -493,6 +505,22 @@ export async function dailyTrackerView(root, { profile }) {
           </div>
         </section>
       </div>`;
+
+    const refreshTodoMaterials = async () => {
+      const next = await fetchSectionMaterials('todo', profile);
+      todoMaterials = next.materials;
+      todoSubmissions = next.submissions;
+      draw();
+    };
+    mountTeacherDropzone(qs('#bp-dropzone-todo', root), { section: 'todo', profile, onPublished: refreshTodoMaterials });
+    renderMaterialsSection(qs('#bp-materials-todo', root), {
+      section: 'todo',
+      moduleFilter: 'all',
+      profile,
+      materials: todoMaterials,
+      submissions: todoSubmissions,
+      onRefresh: refreshTodoMaterials,
+    });
 
     qsa('[data-pick-date]', root).forEach((b) => {
       b.onclick = () => { if (b.dataset.pickDate !== reportDate) { reportDate = b.dataset.pickDate; loadDate(); } };
