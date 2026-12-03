@@ -1,0 +1,19 @@
+{
+  "name": "BandPilot · IELTS CDI Platform",
+  "short_name": "BandPilot",
+  "description": "Computer-Delivered IELTS mock exams, Practice Sets, Analytics, and Daily To-Do.",
+  "start_url": "/IELTLS-online-platform/",
+  "scope": "/IELTLS-online-platform/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#e6ebf0",
+  "theme_color": "#84cc16",
+  "icons": [
+    {
+      "src": "./brand/logo-dark.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}
