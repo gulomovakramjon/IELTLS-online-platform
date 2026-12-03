@@ -4,6 +4,7 @@ import { icon } from '../lib/icons.js';
 import { neuProgressHtml } from '../lib/neu.js';
 import { SKILLS, SKILL_LABEL, average, overallBand, fmtBand, WRITING_CRITERIA, SPEAKING_CRITERIA } from '../lib/bands.js';
 import { lineChart } from '../lib/chart.js';
+import { DRILL_MODULES } from '../lib/drillModules.js';
 
 const DAILY_ROUTINE_ORDER = [
   ['listening_podcast_status', 'Curated podcast / video listening'],
@@ -91,14 +92,12 @@ export async function planView(root, { profile }) {
           </div>
 
           <div class="flex flex-wrap items-center gap-2.5">
-            <!-- Stat 1: Current / Target Band (clickable to step target) -->
             <button type="button" id="bp-step-target" class="neu-raised-sm inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] cursor-pointer" title="Click to adjust Target Band (+0.5)">
               ${icon('target', 'h-4 w-4 text-[var(--bp-lime-start)]')}
               <span class="text-[var(--bp-ink-secondary)]">Band</span>
               <span class="font-mono font-bold">${fmtBand(estOverall)} / <span class="text-[var(--bp-lime-start)]">${targetBand.toFixed(1)}</span></span>
             </button>
 
-            <!-- Stat 2: Exam Countdown -->
             ${editingDate
               ? `<div class="neu-inset inline-flex items-center gap-1.5 rounded-2xl px-2.5 py-1">
                   <input id="bp-exam-input" type="date" class="bg-transparent font-mono text-xs text-[var(--bp-ink-primary)] focus:outline-none" value="${esc(exam.saved)}">
@@ -110,7 +109,6 @@ export async function planView(root, { profile }) {
                 </button>`
             }
 
-            <!-- Stat 3: Study Streak -->
             <div class="neu-raised-sm inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-xs font-semibold text-[var(--bp-ink-primary)]">
               ${icon('flame', 'h-4 w-4 text-[var(--bp-amber)]')}
               <span class="font-mono font-bold">${streak}d Streak</span>
@@ -118,19 +116,15 @@ export async function planView(root, { profile }) {
           </div>
         </section>
 
-        <!-- Tier 2: Primary Action Hero ("Today's Study Plan") -->
+        <!-- Tier 2: Primary Action Hero ("Daily To-Do") -->
         <section class="bp-enter bp-delay-1 neu-raised rounded-[28px] p-6 sm:p-8">
           <div class="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
             <div class="min-w-0 flex-1 space-y-3">
               <div class="flex flex-wrap items-center gap-2.5">
-                <span class="font-mono text-xs font-bold uppercase tracking-widest text-[var(--bp-lime-start)]">Today's Study Plan</span>
+                <span class="font-mono text-xs font-bold uppercase tracking-widest text-[var(--bp-lime-start)]">Daily To-Do</span>
                 <span class="chip neu-inset-sm font-mono text-xs">${doneTasks} / 5 completed</span>
               </div>
-
-              <div class="max-w-xl">
-                ${neuProgressHtml(pct, 100)}
-              </div>
-
+              <div class="max-w-xl">${neuProgressHtml(pct, 100)}</div>
               <p class="text-sm text-[var(--bp-ink-secondary)]">
                 <span class="font-semibold text-[var(--bp-ink-primary)]">${nextTask ? 'Next up:' : 'Status:'}</span>
                 ${esc(nextLabel)}
@@ -138,27 +132,27 @@ export async function planView(root, { profile }) {
             </div>
 
             <div class="flex shrink-0 flex-col gap-2.5 sm:items-end">
-              <a href="#/student/daily-tracker" class="btn btn-primary px-6 py-3 text-sm">
-                <span>Continue Today's Routine</span>${icon('arrowRight', 'h-4 w-4')}
+              <a href="#/student/daily-todo" class="btn btn-primary px-6 py-3 text-sm">
+                <span>Open Daily To-Do</span>${icon('arrowRight', 'h-4 w-4')}
               </a>
-              <a href="#/student/daily-drills" class="btn btn-secondary px-4 py-2 text-xs">
-                ${icon('drills', 'h-3.5 w-3.5 text-[var(--bp-lime-start)]')}<span>Open Daily Drills</span>
+              <a href="#/student/practice-sets" class="btn btn-secondary px-4 py-2 text-xs">
+                ${icon('drills', 'h-3.5 w-3.5 text-[var(--bp-lime-start)]')}<span>Open Practice Sets</span>
               </a>
             </div>
           </div>
         </section>
 
-        <!-- Tier 3: 4-Skill Quick Access Row -->
+        <!-- Tier 3: IELTS Skills Quick Access Row -->
         <section class="bp-enter bp-delay-2 space-y-3">
           <div class="flex items-center justify-between">
-            <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[var(--bp-ink-secondary)]">Practice by Skill</h2>
-            <a href="#/student/cdi-exam" class="text-xs font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]">All CDI Exams →</a>
+            <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[var(--bp-ink-secondary)]">IELTS Skills</h2>
+            <a href="#/student/skills" class="text-xs font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]">Unified Skills Hub →</a>
           </div>
           <div class="grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
             ${skillCards.map(([key, lbl, ic]) => {
               const latest = bySkill[key].length ? bySkill[key][bySkill[key].length - 1] : null;
               return `
-                <a href="#/student/cdi-exam?skill=${key}" class="neu-raised group flex flex-col justify-between gap-4 rounded-[24px] p-5 transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.98]">
+                <a href="#/student/skills?skill=${key}" class="neu-raised group flex flex-col justify-between gap-4 rounded-[24px] p-5 transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.98]">
                   <div class="flex items-center justify-between">
                     <span class="neu-raised-sm grid h-10 w-10 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon(ic, 'h-5 w-5')}</span>
                     <span class="font-display text-3xl font-bold leading-none text-[var(--bp-ink-primary)]">${fmtBand(latest)}</span>
@@ -202,8 +196,8 @@ export async function planView(root, { profile }) {
   await draw();
 }
 
-/* ---------- CDI Exam Hub (/student/cdi-exam) ---------- */
-export async function cdiExamHubView(root, { profile, query }) {
+/* ---------- IELTS Skills Unified Practice Hub (/student/skills) ---------- */
+export async function skillsHubView(root, { profile, query }) {
   loading(root);
   const initialSkill = query?.get('skill') || 'all';
   let skill = ['all', ...SKILLS].includes(initialSkill) ? initialSkill : 'all';
@@ -230,14 +224,19 @@ export async function cdiExamHubView(root, { profile, query }) {
 
     root.innerHTML = `
       <div class="mx-auto max-w-5xl space-y-6">
-        ${pageHeader('CDI Exams', 'Official computer-delivered IELTS mock tests. Entering a test automatically activates distraction-free exam mode.')}
+        ${pageHeader('IELTS Skills', 'Unified CDI practice hub across Listening, Reading, Writing, Speaking, and interactive Practice Sets.')}
 
-        <!-- Skill Filter Pills -->
-        <div class="bp-enter flex flex-wrap gap-2" role="tablist" aria-label="Filter exams by skill">
-          ${['all', ...SKILLS].map((s) => `
-            <button type="button" data-exam-skill="${s}" class="btn ${s === skill ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-4 py-2 text-xs">
-              ${s === 'all' ? 'All Skills' : SKILL_LABEL[s]}
-            </button>`).join('')}
+        <!-- Unified 4-Skill Filter Bar + Practice Sets Shortcut -->
+        <div class="bp-enter flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-2" role="tablist" aria-label="Filter by IELTS skill">
+            ${['all', ...SKILLS].map((s) => `
+              <button type="button" data-exam-skill="${s}" class="btn ${s === skill ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-4 py-2 text-xs">
+                ${s === 'all' ? 'All Skills' : SKILL_LABEL[s]}
+              </button>`).join('')}
+          </div>
+          <a href="#/student/practice-sets" class="btn btn-secondary px-4 py-2 text-xs">
+            ${icon('drills', 'h-3.5 w-3.5 text-[var(--bp-lime-start)]')}<span>Open Practice Sets</span>
+          </a>
         </div>
 
         ${filteredAssign.length ? `
@@ -261,7 +260,7 @@ export async function cdiExamHubView(root, { profile, query }) {
           </section>` : ''}
 
         <section class="bp-enter bp-delay-2 space-y-3">
-          <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[var(--bp-ink-secondary)]">Practice Library (${filtered.length})</h2>
+          <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[var(--bp-ink-secondary)]">CDI Mock Tests (${filtered.length})</h2>
           ${filtered.length ? `
             <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               ${filtered.map((t) => {
@@ -294,6 +293,29 @@ export async function cdiExamHubView(root, { profile, query }) {
               }).join('')}
             </div>` : emptyCard('No CDI tests available for this skill yet.')}
         </section>
+
+        <!-- Interactive Practice Sets -->
+        <section class="bp-enter bp-delay-3 space-y-3">
+          <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[var(--bp-ink-secondary)]">Interactive Practice Sets (${DRILL_MODULES.length})</h2>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+            ${DRILL_MODULES.map((m, idx) => `
+              <article class="neu-raised flex flex-col justify-between gap-4 rounded-[24px] p-5">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="chip neu-inset-sm font-mono text-[10px] uppercase text-[var(--bp-lime-start)]">Practice Set ${idx + 1}</span>
+                    <span class="font-mono text-[11px] text-[var(--bp-ink-muted)]">${esc(m.statsLabel)}</span>
+                  </div>
+                  <h3 class="font-semibold text-[var(--bp-ink-primary)]">${esc(m.title)}</h3>
+                  <p class="text-xs text-[var(--bp-ink-secondary)]">${esc(m.source)}</p>
+                </div>
+                <div class="flex items-center justify-end border-t border-[var(--bp-border)] pt-3">
+                  <a href="#/student/practice-sets/${esc(m.id)}" class="btn btn-secondary px-4 py-1.5 text-xs">
+                    <span>Open Practice Set</span>${icon('arrowRight', 'h-3.5 w-3.5')}
+                  </a>
+                </div>
+              </article>`).join('')}
+          </div>
+        </section>
       </div>`;
 
     qsa('[data-exam-skill]', root).forEach((b) => {
@@ -304,90 +326,214 @@ export async function cdiExamHubView(root, { profile, query }) {
   draw();
 }
 
-/* ---------- Error Notebook (/student/error-notebook) — 2-Tab Clean List ---------- */
-export async function mistakesView(root, { profile }) {
+/* ---------- IELTS Analytics (Band Progress + Feedback + Mistake Review) ---------- */
+export async function analyticsView(root, { profile, query }) {
   loading(root);
-  const { data, error } = await supabase.from('mistake_logs')
-    .select('id,attempt_id,skill,question_type,error_category,created_at,attempts(completed_at,tests(title))')
-    .eq('user_id', profile.id).order('created_at', { ascending: false });
-  if (error) { root.innerHTML = errorCard(error); return; }
+  let activeTab = query?.get('tab') === 'mistakes' ? 'mistakes' : 'progress';
+  let mistakeModule = 'all';
+  let mistakeStatus = 'review'; // 'review' | 'mastered'
+
+  const [attRes, misRes] = await Promise.all([
+    supabase.from('attempts')
+      .select('id,status,band_score,raw_score,criteria_scores,teacher_feedback,teacher_audio_path,answers_json,completed_at,tests(title,skill)')
+      .eq('user_id', profile.id).order('completed_at', { ascending: false }),
+    supabase.from('mistake_logs')
+      .select('id,attempt_id,skill,question_type,error_category,created_at,attempts(completed_at,answers_json,tests(title))')
+      .eq('user_id', profile.id).order('created_at', { ascending: false }),
+  ]);
+  if (attRes.error || misRes.error) { root.innerHTML = errorCard(attRes.error || misRes.error); return; }
+
+  const attempts = attRes.data || [];
+  const mistakes = misRes.data || [];
 
   const storageKey = `bp-mastered-mistakes-${profile.id}`;
   let masteredIds = new Set();
-  try {
-    masteredIds = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]'));
-  } catch { masteredIds = new Set(); }
+  try { masteredIds = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]')); } catch { masteredIds = new Set(); }
+  const saveMastered = () => localStorage.setItem(storageKey, JSON.stringify([...masteredIds]));
 
-  const saveMastered = () => {
-    localStorage.setItem(storageKey, JSON.stringify([...masteredIds]));
-  };
-
-  let tab = 'review'; // 'review' | 'mastered'
-  let rootCause = 'all';
+  // Helper to extract student answer / correct answer / prompt if logged inside attempts.answers_json.results
+  function extractMistakeDetail(m) {
+    const results = m.attempts?.answers_json?.results;
+    if (Array.isArray(results)) {
+      const hit = results.find((r) => !r.correct && (!r.type || r.type === m.question_type));
+      if (hit) {
+        return {
+          prompt: hit.prompt || hit.question || `${m.question_type} item`,
+          yours: hit.given ?? hit.user_answer ?? '—',
+          correct: hit.expected ?? hit.correct_answer ?? '—',
+          explanation: hit.explanation || `Root cause: ${(m.error_category || 'review needed').replace(/_/g, ' ')}`,
+        };
+      }
+    }
+    return {
+      prompt: `${m.question_type || 'Question'} · ${m.attempts?.tests?.title || 'CDI Practice'}`,
+      yours: 'Logged from attempt',
+      correct: 'See attempt review',
+      explanation: `Root cause: ${(m.error_category || 'review needed').replace(/_/g, ' ')}`,
+    };
+  }
 
   function draw() {
-    const reviewItems = data.filter((m) => !masteredIds.has(m.id));
-    const masteredItems = data.filter((m) => masteredIds.has(m.id));
-    const baseList = tab === 'review' ? reviewItems : masteredItems;
-    const causes = [...new Set(baseList.map((m) => m.error_category).filter(Boolean))].sort();
-    if (rootCause !== 'all' && !causes.includes(rootCause)) rootCause = 'all';
-    const list = rootCause === 'all' ? baseList : baseList.filter((m) => m.error_category === rootCause);
+    const graded = attempts.filter((x) => x.band_score != null).slice().reverse();
+    const bySkill = Object.fromEntries(SKILLS.map((s) => [s, graded.filter((x) => x.tests?.skill === s).map((x) => Number(x.band_score))]));
+    const avgs = Object.fromEntries(SKILLS.map((s) => [s, average(bySkill[s])]));
+    const overall = overallBand(avgs);
+    const crit = (x) => (x.tests?.skill === 'speaking' ? SPEAKING_CRITERIA : WRITING_CRITERIA);
+
+    const reviewMistakes = mistakes.filter((m) => !masteredIds.has(m.id));
+    const masteredMistakes = mistakes.filter((m) => masteredIds.has(m.id));
+    const baseMistakes = mistakeStatus === 'review' ? reviewMistakes : masteredMistakes;
+    const filteredMistakes = mistakeModule === 'all' ? baseMistakes : baseMistakes.filter((m) => m.skill === mistakeModule);
+
+    // Group mistakes by skill + question_type so each group has a direct "Retry Practice Set" button
+    const grouped = {};
+    filteredMistakes.forEach((m) => {
+      const key = `${m.skill || 'general'}::${m.question_type || 'General'}`;
+      (grouped[key] ||= { skill: m.skill || 'reading', questionType: m.question_type || 'General', items: [] }).items.push(m);
+    });
 
     root.innerHTML = `
       <div class="mx-auto max-w-5xl space-y-6">
-        ${pageHeader('Error Notebook', 'Review missed Reading & Listening questions by root cause and mark them mastered once fixed.')}
+        ${pageHeader('IELTS Analytics', 'Centralized band score progression, skill breakdowns, tutor feedback, and Mistake Review.')}
 
-        <!-- 2-Tab Segmented Control -->
+        <!-- Primary Analytics Tabs: Band Progress | Mistake Review -->
         <div class="bp-enter flex flex-wrap items-center justify-between gap-3">
-          <div class="neu-inset inline-flex gap-1 rounded-2xl p-1" role="tablist">
-            <button type="button" data-err-tab="review" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${tab === 'review' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
-              Needs Review (${reviewItems.length})
+          <div class="neu-inset inline-flex gap-1 rounded-2xl p-1" role="tablist" aria-label="Analytics sections">
+            <button type="button" data-an-tab="progress" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === 'progress' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
+              Band Progress
             </button>
-            <button type="button" data-err-tab="mastered" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${tab === 'mastered' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
-              Mastered (${masteredItems.length})
+            <button type="button" data-an-tab="mistakes" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === 'mistakes' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
+              Mistake Review (${reviewMistakes.length})
             </button>
           </div>
         </div>
 
-        <!-- Root-Cause Filter Pills -->
-        ${causes.length ? `
-          <div class="bp-enter bp-delay-1 flex flex-wrap gap-2">
-            ${['all', ...causes].map((c) => `
-              <button type="button" data-cause="${esc(c)}" class="btn ${c === rootCause ? 'neu-pressed text-[var(--bp-lime-start)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-3.5 py-1.5 text-xs capitalize">
-                ${c === 'all' ? 'All Causes' : esc(c.replace(/_/g, ' '))}
-              </button>`).join('')}
-          </div>` : ''}
+        ${activeTab === 'progress' ? `
+          <!-- Band Overview & 4-Skill Breakdown -->
+          <section class="bp-enter bp-delay-1 grid gap-4 md:grid-cols-3">
+            <div class="stat"><p class="text-xs font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Estimated Overall</p><p class="mt-2 font-display text-5xl font-bold">${fmtBand(overall)}</p></div>
+            <div class="stat"><p class="text-xs font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Target Band</p><p class="mt-2 font-display text-5xl font-bold bp-lime-text">${fmtBand(profile.target_band)}</p></div>
+            <div class="stat"><p class="text-xs font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Gap to Target</p><p class="mt-2 font-display text-5xl font-bold">${overall != null && profile.target_band != null ? Math.max(0, profile.target_band - overall).toFixed(1) : '–'}</p></div>
+          </section>
 
-        <!-- Mistake Cards -->
-        ${list.length ? `
-          <ul class="bp-enter bp-delay-2 space-y-3">
-            ${list.map((m) => {
-              const isMastered = masteredIds.has(m.id);
-              return `
-                <li class="neu-raised flex flex-wrap items-center justify-between gap-4 rounded-[22px] p-5">
-                  <div class="min-w-0 flex-1 space-y-1.5">
-                    <div class="flex flex-wrap items-center gap-2">
-                      ${skillChip(m.skill)}
-                      <span class="chip neu-inset-sm text-[11px] capitalize text-[var(--bp-amber)]">${esc((m.error_category || 'mistake').replace(/_/g, ' '))}</span>
-                    </div>
-                    <p class="font-semibold text-[var(--bp-ink-primary)]">${esc(m.question_type)} — <span class="font-normal text-[var(--bp-ink-secondary)]">${esc(m.attempts?.tests?.title || 'CDI Practice')}</span></p>
-                    <p class="font-mono text-[11px] text-[var(--bp-ink-muted)]">${fmtDate(m.attempts?.completed_at || m.created_at)}</p>
+          <section class="bp-enter bp-delay-2 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            ${SKILLS.map((s) => `
+              <div class="stat">
+                <p class="text-xs font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">${SKILL_LABEL[s]}</p>
+                <p class="mt-2 font-display text-4xl font-bold">${fmtBand(bySkill[s].length ? bySkill[s][bySkill[s].length - 1] : null)}</p>
+                <p class="mt-1 text-xs text-[var(--bp-ink-secondary)]">${bySkill[s].length ? `Avg ${fmtBand(avgs[s])} · ${bySkill[s].length} graded` : 'No graded work yet'}</p>
+              </div>`).join('')}
+          </section>
+
+          <section class="bp-enter bp-delay-3 card p-6">
+            <h2 class="mb-3 font-display text-xl font-bold uppercase">Band Score Trajectory</h2>
+            ${lineChart(graded.map((x) => ({ skill: x.tests?.skill, band: x.band_score, at: x.completed_at })))}
+          </section>
+
+          <!-- Graded Attempts & Tutor Feedback -->
+          <section class="bp-enter bp-delay-4 space-y-3">
+            <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[var(--bp-ink-secondary)]">Recent Attempts &amp; Feedback (${attempts.length})</h2>
+            ${attempts.length ? `<ul class="space-y-3">${attempts.map((x) => {
+              const sk = x.tests?.skill;
+              if (x.status === 'pending_review') {
+                return `<li class="card flex items-center justify-between gap-3 p-4"><span class="min-w-0 flex-1 font-medium">${esc(x.tests?.title)} · ${fmtDate(x.completed_at)}</span>${statusChip('pending_review')}</li>`;
+              }
+              const scores = x.criteria_scores || {};
+              return `<li class="card space-y-3 p-5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                  <div class="min-w-0 flex-1">
+                    <p class="font-semibold text-[var(--bp-ink-primary)]">${esc(x.tests?.title)}</p>
+                    <p class="mt-1 flex items-center gap-2 text-xs text-[var(--bp-ink-secondary)]">${skillChip(sk)} ${fmtDate(x.completed_at)}</p>
                   </div>
-                  <div class="flex shrink-0 items-center gap-2">
-                    <button type="button" data-toggle-master="${m.id}" class="btn btn-secondary px-3 py-1.5 text-xs">
-                      ${icon('check', 'h-3.5 w-3.5')}<span>${isMastered ? 'Move to Review' : 'Mastered'}</span>
-                    </button>
-                    <a href="#/student/review/${m.attempt_id}" class="btn btn-secondary px-3.5 py-1.5 text-xs">
-                      <span>Retry Question</span>${icon('arrowRight', 'h-3.5 w-3.5')}
-                    </a>
+                  <p class="font-display text-3xl font-bold bp-lime-text">${fmtBand(x.band_score)}</p>
+                </div>
+                ${['reading', 'listening'].includes(sk)
+                  ? `<div class="flex items-center justify-between gap-2 text-xs text-[var(--bp-ink-secondary)]">
+                      <span class="font-mono">${x.answers_json?.correct ?? '–'} / ${x.answers_json?.total ?? '–'} correct</span>
+                      ${x.answers_json?.results ? `<a class="btn btn-secondary px-3 py-1 text-xs" href="#/student/review/${x.id}">Review Answers</a>` : ''}
+                    </div>`
+                  : `<dl class="grid grid-cols-2 gap-2.5 sm:grid-cols-4">${crit(x).map((c) => `<div class="neu-inset rounded-xl p-2.5"><dt class="text-[10px] font-bold uppercase text-[var(--bp-ink-muted)]">${c.label}</dt><dd class="font-display text-xl font-bold">${fmtBand(scores[c.key])}</dd></div>`).join('')}</dl>
+                     ${x.teacher_feedback ? `<div class="neu-inset rounded-2xl p-3.5 text-sm"><p class="text-[10px] font-bold uppercase text-[var(--bp-ink-muted)]">Tutor Feedback</p><p class="mt-1 whitespace-pre-line">${esc(x.teacher_feedback)}</p></div>` : ''}
+                     ${sk === 'speaking' ? `<div data-audio><button type="button" class="btn btn-secondary px-3 py-1 text-xs" data-load="${x.id}">Load Recordings</button></div>` : ''}`}
+              </li>`;
+            }).join('')}</ul>` : emptyCard('No completed attempts yet. Start a CDI test under IELTS Skills.')}
+          </section>
+        ` : `
+          <!-- Mistake Review View -->
+          <section class="bp-enter bp-delay-1 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <!-- Module Filter: All, Listening, Reading, Writing, Speaking -->
+              <div class="flex flex-wrap gap-2" role="group" aria-label="Filter mistakes by module">
+                ${['all', ...SKILLS].map((m) => `
+                  <button type="button" data-mis-mod="${m}" class="btn ${m === mistakeModule ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-3.5 py-1.5 text-xs">
+                    ${m === 'all' ? 'All Modules' : SKILL_LABEL[m]}
+                  </button>`).join('')}
+              </div>
+
+              <!-- Needs Review / Mastered Toggle -->
+              <div class="neu-inset inline-flex gap-1 rounded-2xl p-1">
+                <button type="button" data-mis-st="review" class="rounded-xl px-3 py-1 text-xs font-semibold cursor-pointer ${mistakeStatus === 'review' ? 'neu-pressed text-[var(--bp-ink-primary)]' : 'text-[var(--bp-ink-secondary)]'}">Needs Review (${reviewMistakes.length})</button>
+                <button type="button" data-mis-st="mastered" class="rounded-xl px-3 py-1 text-xs font-semibold cursor-pointer ${mistakeStatus === 'mastered' ? 'neu-pressed text-[var(--bp-ink-primary)]' : 'text-[var(--bp-ink-secondary)]'}">Mastered (${masteredMistakes.length})</button>
+              </div>
+            </div>
+
+            ${Object.keys(grouped).length ? Object.values(grouped).map((grp) => `
+              <div class="neu-raised space-y-4 rounded-[24px] p-5 sm:p-6">
+                <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--bp-border)] pb-3.5">
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    ${skillChip(grp.skill)}
+                    <h3 class="font-display text-lg font-bold uppercase text-[var(--bp-ink-primary)]">${esc(grp.questionType)}</h3>
+                    <span class="chip neu-inset-sm font-mono text-[11px] text-[var(--bp-danger)]">${grp.items.length} missed</span>
                   </div>
-                </li>`;
-            }).join('')}
-          </ul>` : emptyCard(tab === 'review' ? 'No mistakes waiting for review. Complete a Reading or Listening test to log mistakes automatically.' : 'No mastered mistakes yet. Mark reviewed errors as mastered to track progress.')}
+                  <a href="#/student/practice-sets" class="btn btn-primary px-4 py-1.5 text-xs">
+                    <span>Retry Practice Set</span>${icon('arrowRight', 'h-3.5 w-3.5')}
+                  </a>
+                </div>
+
+                <ul class="space-y-3">
+                  ${grp.items.map((m) => {
+                    const d = extractMistakeDetail(m);
+                    const isMastered = masteredIds.has(m.id);
+                    return `
+                      <li class="neu-inset-sm space-y-2.5 rounded-2xl p-4">
+                        <div class="flex flex-wrap items-start justify-between gap-3">
+                          <div class="min-w-0 flex-1 space-y-1">
+                            <p class="text-sm font-semibold text-[var(--bp-ink-primary)]">${esc(d.prompt)}</p>
+                            <p class="font-mono text-[11px] text-[var(--bp-ink-muted)]">${esc(m.attempts?.tests?.title || 'CDI Practice')} · ${fmtDate(m.attempts?.completed_at || m.created_at)}</p>
+                          </div>
+                          <div class="flex shrink-0 items-center gap-2">
+                            <button type="button" data-toggle-master="${m.id}" class="btn btn-secondary px-2.5 py-1 text-xs">
+                              ${icon('check', 'h-3.5 w-3.5')}<span>${isMastered ? 'Unmark' : 'Mastered'}</span>
+                            </button>
+                            <a href="#/student/review/${m.attempt_id}" class="btn btn-quiet px-2 py-1 text-xs">Review</a>
+                          </div>
+                        </div>
+                        <div class="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+                          <div class="rounded-xl bg-[var(--bp-surface)] px-3 py-2">
+                            <span class="block font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">Your Answer</span>
+                            <span class="font-semibold text-[var(--bp-danger)]">${esc(String(d.yours))}</span>
+                          </div>
+                          <div class="rounded-xl bg-[var(--bp-surface)] px-3 py-2">
+                            <span class="block font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">Correct Answer</span>
+                            <span class="font-semibold text-[var(--bp-lime-start)]">${esc(String(d.correct))}</span>
+                          </div>
+                          <div class="rounded-xl bg-[var(--bp-surface)] px-3 py-2">
+                            <span class="block font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">Explanation</span>
+                            <span class="text-[var(--bp-ink-secondary)]">${esc(d.explanation)}</span>
+                          </div>
+                        </div>
+                      </li>`;
+                  }).join('')}
+                </ul>
+              </div>`).join('')
+              : emptyCard(mistakeStatus === 'review' ? 'No mistakes logged for this filter yet. Complete a Reading or Listening test under IELTS Skills to populate Mistake Review.' : 'No mastered mistakes yet.')}
+          </section>
+        `}
       </div>`;
 
-    qsa('[data-err-tab]', root).forEach((b) => { b.onclick = () => { tab = b.dataset.errTab; rootCause = 'all'; draw(); }; });
-    qsa('[data-cause]', root).forEach((b) => { b.onclick = () => { rootCause = b.dataset.cause; draw(); }; });
+    qsa('[data-an-tab]', root).forEach((b) => { b.onclick = () => { activeTab = b.dataset.anTab; draw(); }; });
+    qsa('[data-mis-mod]', root).forEach((b) => { b.onclick = () => { mistakeModule = b.dataset.misMod; draw(); }; });
+    qsa('[data-mis-st]', root).forEach((b) => { b.onclick = () => { mistakeStatus = b.dataset.misSt; draw(); }; });
     qsa('[data-toggle-master]', root).forEach((b) => {
       b.onclick = () => {
         const id = b.dataset.toggleMaster;
@@ -397,82 +543,20 @@ export async function mistakesView(root, { profile }) {
         draw();
       };
     });
+    qsa('[data-load]', root).forEach((b) => {
+      b.onclick = async () => {
+        const x = attempts.find((d) => d.id === b.dataset.load);
+        b.disabled = true; b.textContent = 'Loading…';
+        try {
+          const parts = Object.entries(x.answers_json?.paths || {});
+          const urls = await Promise.all(parts.map(([, p]) => getSignedUrl('speaking-recordings', p)));
+          const tv = x.teacher_audio_path ? await getSignedUrl('speaking-recordings', x.teacher_audio_path) : null;
+          b.closest('[data-audio]').innerHTML = parts.map(([n], i) => `<div><p class="text-xs font-semibold text-[var(--bp-ink-muted)]">Your Part ${n}</p><audio controls class="mt-1 w-full" src="${urls[i]}"></audio></div>`).join('') +
+            (tv ? `<div><p class="text-xs font-bold text-[var(--bp-lime-start)]">Tutor Voice Note</p><audio controls class="mt-1 w-full" src="${tv}"></audio></div>` : '');
+        } catch (e) { toast(e.message, 'error'); b.disabled = false; b.textContent = 'Try again'; }
+      };
+    });
   }
 
   draw();
-}
-
-/* ---------- Band Progress (Deep-Link View) ---------- */
-export async function progressView(root, { profile }) {
-  loading(root);
-  const { data, error } = await supabase.from('attempts').select('band_score,completed_at,tests(skill)')
-    .eq('user_id', profile.id).not('band_score', 'is', null).order('completed_at');
-  if (error) { root.innerHTML = errorCard(error); return; }
-  const by = Object.fromEntries(SKILLS.map((s) => [s, data.filter((x) => x.tests?.skill === s).map((x) => Number(x.band_score))]));
-  const avgs = Object.fromEntries(SKILLS.map((s) => [s, average(by[s])]));
-  const overall = overallBand(avgs);
-  root.innerHTML = pageHeader('Band Progress', 'Track your official half-band progression across all 4 CDI skills.') + `
-    <section class="mb-6 grid gap-5 md:grid-cols-3">
-      <div class="stat"><p class="text-xs font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Estimated overall band</p><p class="mt-2 font-display text-5xl font-bold">${fmtBand(overall)}</p></div>
-      <div class="stat"><p class="text-xs font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Target band</p><p class="mt-2 font-display text-5xl font-bold bp-lime-text">${fmtBand(profile.target_band)}</p></div>
-      <div class="stat"><p class="text-xs font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Gap to target</p><p class="mt-2 font-display text-5xl font-bold">${overall != null && profile.target_band != null ? Math.max(0, profile.target_band - overall).toFixed(1) : '–'}</p></div>
-    </section>
-    <section class="mb-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">${SKILLS.map((s) => `
-      <div class="stat"><p class="text-xs font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">${SKILL_LABEL[s]}</p>
-        <p class="mt-2 font-display text-4xl font-bold">${fmtBand(by[s].length ? by[s][by[s].length - 1] : null)}</p>
-        <p class="mt-1 text-xs text-[var(--bp-ink-secondary)]">${by[s].length ? `Avg ${fmtBand(avgs[s])} · ${by[s].length} graded` : 'No graded work yet'}</p></div>`).join('')}
-    </section>
-    <section class="card p-6"><h2 class="mb-3 font-display text-xl font-bold uppercase">Band Score Trajectory</h2>
-      ${lineChart(data.map((x) => ({ skill: x.tests?.skill, band: x.band_score, at: x.completed_at })))}</section>`;
-}
-
-/* ---------- Graded Work & Feedback (Deep-Link View) ---------- */
-export async function feedbackView(root, { profile }) {
-  loading(root);
-  const { data, error } = await supabase.from('attempts')
-    .select('id,status,band_score,raw_score,criteria_scores,teacher_feedback,teacher_audio_path,answers_json,completed_at,tests(title,skill,content_json)')
-    .eq('user_id', profile.id).order('completed_at', { ascending: false });
-  if (error) { root.innerHTML = errorCard(error); return; }
-  const pending = data.filter((x) => x.status === 'pending_review');
-  const done = data.filter((x) => x.status !== 'pending_review');
-  const crit = (x) => (x.tests?.skill === 'speaking' ? SPEAKING_CRITERIA : WRITING_CRITERIA);
-
-  const item = (x) => {
-    const sk = x.tests?.skill;
-    const head = `<div class="flex flex-wrap items-center gap-3"><div class="min-w-0 flex-1"><p class="font-semibold">${esc(x.tests?.title)}</p>
-      <p class="mt-1 flex items-center gap-2 text-xs text-[var(--bp-ink-secondary)]">${skillChip(sk)} ${fmtDate(x.completed_at)}</p></div>
-      <p class="font-display text-4xl font-bold bp-lime-text">${fmtBand(x.band_score)}</p></div>`;
-    if (['reading', 'listening'].includes(sk)) {
-      return `<li class="card p-5">${head}<p class="mt-2 font-mono text-xs text-[var(--bp-ink-secondary)]">${x.answers_json?.correct ?? '–'} / ${x.answers_json?.total ?? '–'} correct</p>
-        ${x.answers_json?.results ? `<a class="btn btn-secondary mt-3 text-xs" href="#/student/review/${x.id}">Review answers</a>` : ''}</li>`;
-    }
-    const scores = x.criteria_scores || {};
-    const essays = sk === 'writing' ? ['task1', 'task2'].filter((k) => x.answers_json?.[k]).map((k) => `
-      <details class="mt-3"><summary class="cursor-pointer text-sm font-semibold">Your ${k === 'task1' ? 'Task 1' : 'Task 2'} (${x.answers_json.word_counts?.[k] ?? ''} words)</summary>
-      <p class="reading-scale neu-inset mt-2 whitespace-pre-line rounded-2xl p-4">${esc(x.answers_json[k])}</p></details>`).join('') : '';
-    return `<li class="card p-5" data-attempt="${x.id}">${head}
-      <dl class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">${crit(x).map((c) => `<div class="neu-inset rounded-2xl p-3"><dt class="text-[11px] font-bold uppercase text-[var(--bp-ink-muted)]">${c.label}</dt><dd class="font-display text-2xl font-bold">${fmtBand(scores[c.key])}</dd></div>`).join('')}</dl>
-      ${x.teacher_feedback ? `<div class="neu-inset mt-4 rounded-2xl p-4"><p class="text-xs font-bold uppercase text-[var(--bp-ink-muted)]">Tutor Comments</p><p class="mt-1 whitespace-pre-line text-sm">${esc(x.teacher_feedback)}</p></div>` : ''}
-      ${essays}
-      ${sk === 'speaking' ? `<div class="mt-3 space-y-2" data-audio><button class="btn btn-secondary text-xs" data-load="${x.id}">Load recordings${x.teacher_audio_path ? ' &amp; tutor voice note' : ''}</button></div>` : ''}</li>`;
-  };
-
-  root.innerHTML = pageHeader('Graded Work & Feedback', 'Tutor rubrics for Writing & Speaking, plus auto-graded Reading & Listening reviews.') +
-    (pending.length ? `<section class="mb-8"><h2 class="mb-3 font-display text-xl font-bold uppercase">Awaiting Tutor Review</h2><ul class="space-y-3">${pending.map((x) =>
-      `<li class="card flex items-center gap-3 p-4"><span class="min-w-0 flex-1 font-medium">${esc(x.tests?.title)} · ${fmtDate(x.completed_at)}</span>${statusChip('pending_review')}</li>`).join('')}</ul></section>` : '') +
-    `<section><h2 class="mb-3 font-display text-xl font-bold uppercase">Graded Attempts</h2>${done.length ? `<ul class="space-y-4">${done.map(item).join('')}</ul>` : emptyCard('No graded attempts yet.')}</section>`;
-
-  qsa('[data-load]', root).forEach((b) => {
-    b.onclick = async () => {
-      const x = data.find((d) => d.id === b.dataset.load);
-      b.disabled = true; b.textContent = 'Loading…';
-      try {
-        const parts = Object.entries(x.answers_json?.paths || {});
-        const urls = await Promise.all(parts.map(([, p]) => getSignedUrl('speaking-recordings', p)));
-        const tv = x.teacher_audio_path ? await getSignedUrl('speaking-recordings', x.teacher_audio_path) : null;
-        b.closest('[data-audio]').innerHTML = parts.map(([n], i) => `<div><p class="text-xs font-semibold text-[var(--bp-ink-muted)]">Your Part ${n}</p><audio controls class="mt-1 w-full" src="${urls[i]}"></audio></div>`).join('') +
-          (tv ? `<div><p class="text-xs font-bold text-[var(--bp-lime-start)]">Tutor Voice Note</p><audio controls class="mt-1 w-full" src="${tv}"></audio></div>` : '');
-      } catch (e) { toast(e.message, 'error'); b.disabled = false; b.textContent = 'Try again'; }
-    };
-  });
 }

@@ -10,9 +10,16 @@ const THEMES = [
   ['contrast', 'CDI', 'contrast'],
 ];
 
+const GOOGLE_SVG = `<svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0" aria-hidden="true">
+  <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+  <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"/>
+  <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+  <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+</svg>`;
+
 export async function loginView(root) {
   let mode = 'in';
-  let showPw = false;
+  let showPassword = false;
   let allowSignup = true;
   try {
     const { data } = await supabase.from('platform_settings').select('allow_public_signup').eq('id', 1).maybeSingle();
@@ -55,22 +62,36 @@ export async function loginView(root) {
           <div class="flex flex-col items-center text-center">
             ${brandLogoImg('h-20 w-20')}
             <h1 class="mt-4 font-display text-3xl font-bold uppercase tracking-wide text-[var(--bp-ink-primary)]">
-              ${mode === 'in' ? 'Sign in with email' : 'Create your account'}
+              ${mode === 'in' ? 'Welcome to BandPilot' : 'Create your account'}
             </h1>
             <p class="mt-1.5 max-w-xs text-xs leading-relaxed text-[var(--bp-ink-secondary)] sm:text-sm">
               ${mode === 'in'
-                ? 'Access your CDI IELTS mock exams, Daily Drills, and cloud-synced Study Tracker.'
-                : 'Start practising Computer-Delivered IELTS with instant band scoring &amp; feedback.'}
+                ? 'Access your CDI IELTS mock exams, Practice Sets, and cloud-synced Daily To-Do.'
+                : 'Start practising Computer-Delivered IELTS with instant band scoring &amp; analytics.'}
             </p>
           </div>
 
+          <!-- Primary Google OAuth Button -->
+          <button type="button" id="google-auth"
+            class="neu-raised-sm mt-6 flex w-full items-center justify-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold text-[var(--bp-ink-primary)] transition-all duration-150 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer">
+            ${GOOGLE_SVG}
+            <span>Continue with Google</span>
+          </button>
+
+          <!-- Subtle Email Fallback Divider -->
+          <div class="my-5 flex items-center gap-3">
+            <div class="h-px flex-1 bg-[var(--bp-border)]"></div>
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[var(--bp-ink-muted)]">or sign in with email</span>
+            <div class="h-px flex-1 bg-[var(--bp-border)]"></div>
+          </div>
+
           ${allowSignup ? `
-          <div class="neu-inset mt-6 grid grid-cols-2 gap-1 rounded-2xl p-1">
+          <div class="neu-inset grid grid-cols-2 gap-1 rounded-2xl p-1">
             <button type="button" id="tab-in" class="rounded-xl py-2 text-xs font-bold cursor-pointer transition-all ${mode === 'in' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">Sign In</button>
             <button type="button" id="tab-up" class="rounded-xl py-2 text-xs font-bold cursor-pointer transition-all ${mode === 'up' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">Register</button>
           </div>` : ''}
 
-          <div class="mt-5 space-y-3.5">
+          <div class="mt-4 space-y-3.5">
             ${mode === 'up' ? `
               <div>
                 <label class="label" for="name">Full Name</label>
@@ -85,9 +106,12 @@ export async function loginView(root) {
             <div>
               <label class="label" for="pw">Password</label>
               <div class="relative">
-                <input id="pw" type="${showPw ? 'text' : 'password'}" class="input pr-11" placeholder="••••••••" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" minlength="6" required>
-                <button type="button" id="pw-eye" class="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--bp-ink-muted)] hover:text-[var(--bp-ink-primary)] cursor-pointer" aria-label="Toggle password visibility">
-                  ${icon(showPw ? 'eyeOff' : 'eye', 'h-4 w-4')}
+                <input id="pw" type="${showPassword ? 'text' : 'password'}" class="input pr-11" placeholder="••••••••" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" minlength="6" required>
+                <button type="button" id="pw-eye"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 rounded-lg p-1 text-[var(--bp-ink-muted)] transition-colors hover:text-[var(--bp-ink-primary)] cursor-pointer"
+                  aria-label="${showPassword ? 'Hide password' : 'Show password'}"
+                  aria-pressed="${showPassword}">
+                  ${icon(showPassword ? 'eyeOff' : 'eye', 'h-4 w-4')}
                 </button>
               </div>
             </div>
@@ -96,7 +120,7 @@ export async function loginView(root) {
           <p id="msg" class="mt-3 min-h-[1.25rem] text-center text-xs font-semibold ${kind === 'error' ? 'text-[var(--bp-danger)]' : 'text-[var(--bp-lime-start)]'}" role="alert">${esc(msg)}</p>
 
           <button class="btn btn-primary mt-2 w-full py-3 text-sm" type="submit">
-            <span>${mode === 'in' ? 'Get Started' : 'Create Candidate Account'}</span>
+            <span>${mode === 'in' ? 'Sign In' : 'Create Candidate Account'}</span>
             ${icon('arrowRight', 'h-4 w-4')}
           </button>
 
@@ -121,11 +145,31 @@ export async function loginView(root) {
     qsa('[data-login-theme]', root).forEach((b) => { b.onclick = () => setTheme(b.dataset.loginTheme); });
     qs('#tab-in', root)?.addEventListener('click', () => { if (mode !== 'in') { mode = 'in'; draw(); } });
     qs('#tab-up', root)?.addEventListener('click', () => { if (mode !== 'up') { mode = 'up'; draw(); } });
+
+    // Google OAuth Handler
+    qs('#google-auth', root).onclick = async (e) => {
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      const redirectTo = window.location.origin + window.location.pathname;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo },
+      });
+      if (error) {
+        btn.disabled = false;
+        draw(error.message);
+      }
+    };
+
+    // Password Visibility Toggle (type="button" so Enter always submits form)
     qs('#pw-eye', root).onclick = () => {
-      showPw = !showPw;
+      showPassword = !showPassword;
       const inp = qs('#pw', root);
-      inp.type = showPw ? 'text' : 'password';
-      qs('#pw-eye', root).innerHTML = icon(showPw ? 'eyeOff' : 'eye', 'h-4 w-4');
+      const eye = qs('#pw-eye', root);
+      inp.type = showPassword ? 'text' : 'password';
+      eye.setAttribute('aria-pressed', String(showPassword));
+      eye.setAttribute('aria-label', showPassword ? 'Hide password' : 'Show password');
+      eye.innerHTML = icon(showPassword ? 'eyeOff' : 'eye', 'h-4 w-4');
     };
 
     qs('#f', root).onsubmit = async (e) => {

@@ -20,7 +20,7 @@ const STAGE_TABS = [
   ['script', '1. Script & Listen'],
   ['vocab', '2. Vocab & Idioms'],
   ['grammar', '3. Band 8+ Grammar'],
-  ['drills', '4. Practice Drills'],
+  ['drills', '4. Practice Set'],
 ];
 
 export async function dailyDrillsView(root, { params = [] } = {}) {
@@ -169,9 +169,9 @@ export async function dailyDrillsView(root, { params = [] } = {}) {
 
     root.innerHTML = `
       <div class="space-y-5">
-        <!-- Compact Focus Mode Toolbar: Module Switcher + Timer + Mastery -->
+        <!-- Compact Focus Mode Toolbar: Practice Set Switcher + Timer + Mastery -->
         <section class="bp-enter neu-raised flex flex-wrap items-center justify-between gap-3 rounded-[22px] px-4 py-3">
-          <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Drill modules">
+          <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Practice Sets">
             ${DRILL_MODULES.map((m, idx) => `
               <button type="button" role="tab" aria-selected="${idx === modIdx}" data-mod="${idx}"
                 class="btn ${idx === modIdx ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-3.5 py-1.5 text-xs">
@@ -254,7 +254,7 @@ export async function dailyDrillsView(root, { params = [] } = {}) {
           <!-- Right 4-Stage Tabbed Handout Workspace (7 cols on desktop) -->
           <div class="bp-enter bp-delay-2 min-w-0 space-y-5 lg:col-span-7">
             <!-- 4 Clean Inner Stage Tabs -->
-            <div class="neu-inset grid grid-cols-2 gap-1.5 rounded-2xl p-1.5 sm:grid-cols-4" role="tablist" aria-label="Drill stages">
+            <div class="neu-inset grid grid-cols-2 gap-1.5 rounded-2xl p-1.5 sm:grid-cols-4" role="tablist" aria-label="Practice Set stages">
               ${STAGE_TABS.map(([id, lbl]) => `
                 <button type="button" role="tab" data-stage-tab="${id}" aria-selected="${st.activeStage === id}"
                   class="rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${st.activeStage === id ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]'}">
@@ -367,7 +367,7 @@ export async function dailyDrillsView(root, { params = [] } = {}) {
 
               <div class="flex justify-end">
                 <button type="button" data-go-stage="drills" class="btn btn-primary px-5 py-2.5 text-xs">
-                  <span>Next: Practice Drills</span>${icon('arrowRight', 'h-4 w-4')}
+                  <span>Next: Practice Set</span>${icon('arrowRight', 'h-4 w-4')}
                 </button>
               </div>
             </section>

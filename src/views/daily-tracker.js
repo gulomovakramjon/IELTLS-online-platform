@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabaseClient.js';
-import { esc, qs, qsa, loading, errorCard, toast } from '../lib/ui.js';
+import { esc, qs, qsa, loading, errorCard, fmtDate, skillChip, toast } from '../lib/ui.js';
 import { icon } from '../lib/icons.js';
 import { neuProgressHtml } from '../lib/neu.js';
 import { logActivity } from '../lib/presence.js';
@@ -12,8 +12,8 @@ const ROUTINE_TASKS = [
     title: 'Curated podcast / video listening',
     tag: 'Big Think · TED-Ed · BBC',
     presets: ['Big Think — Daniel Shapiro: How to Argue Effectively', 'TED-Ed', 'BBC 6 Minute English'],
-    drillLink: '#/student/daily-drills/conflict-resolution',
-    drillLabel: 'Open Handout',
+    drillLink: '#/student/practice-sets/conflict-resolution',
+    drillLabel: 'Open Practice Set',
     placeholder: 'e.g., Big Think — Daniel Shapiro: Escaping the Tribal Trap',
   },
   {
@@ -31,8 +31,8 @@ const ROUTINE_TASKS = [
     title: 'Passive / commute native immersion',
     tag: 'Alex & Anna Roleplay',
     presets: ['Roleplay — Alex & Anna: Natural Small Talk'],
-    drillLink: '#/student/daily-drills/natural-small-talk',
-    drillLabel: 'Open Roleplay',
+    drillLink: '#/student/practice-sets/natural-small-talk',
+    drillLabel: 'Open Practice Set',
     placeholder: 'e.g., Shadowed Rounds 1–3 during commute',
   },
   {
@@ -55,8 +55,8 @@ const ROUTINE_TASKS = [
 
 const STATUS_META = {
   completed: { label: 'Completed', bg: '#dcfce7', color: '#166534' },
-  in_process: { label: 'In Process', bg: '#fef9c3', color: '#854d0e' },
-  not_completed: { label: 'Not Completed', bg: '#fee2e2', color: '#991b1b' },
+  in_process: { label: 'In Progress', bg: '#fef9c3', color: '#854d0e' },
+  not_completed: { label: 'Pending', bg: '#fee2e2', color: '#991b1b' },
 };
 
 const normStatus = (s) => (s === 'in_progress' ? 'in_process' : STATUS_META[s] ? s : 'not_completed');
@@ -91,9 +91,10 @@ function getLast7Days() {
 export async function dailyTrackerView(root, { profile }) {
   let reportDate = new Date().toISOString().slice(0, 10);
   let streak = 0;
-  let activeTab = 'routine'; // 'routine' | 'log'
+  let activeTab = 'todo'; // 'todo' | 'log'
   let openNoteKey = null;
   let saveTimer = null;
+  let assignments = [];
   let state = defaultState();
 
   function defaultState() {
@@ -121,7 +122,18 @@ export async function dailyTrackerView(root, { profile }) {
       else if (st === 'in_process') inProcess += 1;
       else notCompleted += 1;
     });
-    return { completed, inProcess, notCompleted, pct: Math.round((completed / ROUTINE_TASKS.length) * 100) };
+    const assignDone = assignments.filter((a) => ['submitted', 'reviewed'].includes(a.status)).length;
+    const totalAll = ROUTINE_TASKS.length + assignments.length;
+    const doneAll = completed + assignDone;
+    return {
+      completed,
+      inProcess,
+      notCompleted,
+      assignDone,
+      doneAll,
+      totalAll,
+      pct: totalAll ? Math.round((doneAll / totalAll) * 100) : 0,
+    };
   }
 
   async function persist(submitted = false) {
@@ -164,20 +176,24 @@ export async function dailyTrackerView(root, { profile }) {
     return true;
   }
 
-  function scheduleSave() {
+  function scheduleSave(immediate = false) {
     const badge = qs('#dt-save-state', root);
     if (badge) badge.textContent = 'Saving…';
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => persist(false), 500);
+    if (immediate) persist(false);
+    else saveTimer = setTimeout(() => persist(false), 400);
   }
 
   async function loadDate() {
     loading(root);
-    const [rowRes, histRes] = await Promise.all([
+    const [rowRes, histRes, assignRes] = await Promise.all([
       supabase.from('daily_tracker_logs').select('*').eq('user_id', profile.id).eq('report_date', reportDate).maybeSingle(),
       supabase.from('daily_tracker_logs').select('report_date').eq('user_id', profile.id).gt('completed_count', 0).order('report_date', { ascending: false }).limit(60),
+      supabase.from('assignments').select('id,title,instructions,due_date,status,test_id,tests(skill,duration_minutes)')
+        .eq('student_id', profile.id).order('due_date', { ascending: true, nullsFirst: false }),
     ]);
     if (rowRes.error) { root.innerHTML = errorCard(rowRes.error); return; }
+    assignments = assignRes.data || [];
     streak = calcStreak((histRes.data || []).map((x) => x.report_date));
     const r = rowRes.data;
     state = defaultState();
@@ -207,7 +223,15 @@ export async function dailyTrackerView(root, { profile }) {
 
   function buildPlainSummary() {
     const c = counts();
-    const lines = [`Daily IELTS Study Report (${reportDate})`, `Student: ${profile.full_name || 'Student'} | Completion: ${c.pct}% (${c.completed}/${ROUTINE_TASKS.length}) | Streak: ${streak}d`, ''];
+    const lines = [`Daily IELTS To-Do Report (${reportDate})`, `Student: ${profile.full_name || 'Student'} | Completion: ${c.pct}% (${c.doneAll}/${c.totalAll}) | Streak: ${streak}d`, ''];
+    if (assignments.length) {
+      lines.push('*Teacher-Assigned Tasks*');
+      assignments.forEach((a) => {
+        const lbl = ['submitted', 'reviewed'].includes(a.status) ? 'Completed' : a.status === 'in_progress' ? 'In Progress' : 'Pending';
+        lines.push(`- ${a.title}: [${lbl}]`);
+      });
+      lines.push('');
+    }
     ['Listening', 'Reading'].forEach((sec) => {
       lines.push(`*${sec}*`);
       ROUTINE_TASKS.filter((t) => t.section === sec).forEach((t) => {
@@ -243,7 +267,7 @@ export async function dailyTrackerView(root, { profile }) {
     const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
       <head><meta charset='utf-8'><title>Daily IELTS Report - ${esc(reportDate)}</title></head>
       <body style="font-family:Arial,sans-serif;color:#0f172a;padding:20px;">
-        <h2>BandPilot Daily IELTS Report</h2>
+        <h2>BandPilot Daily To-Do Report</h2>
         <p style="font-size:14px;color:#475569;"><strong>Student:</strong> ${esc(profile.full_name || 'Student')} | <strong>Date:</strong> ${esc(reportDate)} | <strong>Completion:</strong> ${c.pct}% | <strong>Teacher:</strong> @gulomjonov_akramjon</p>
         <table style="width:100%;border-collapse:collapse;font-size:14px;margin-top:12px;">
           <thead><tr style="background:#f1f5f9;"><th style="border:1px solid #cbd5e1;padding:8px;text-align:left;">Section</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:left;">Task &amp; Notes</th><th style="border:1px solid #cbd5e1;padding:8px;text-align:left;">Status</th></tr></thead>
@@ -254,7 +278,7 @@ export async function dailyTrackerView(root, { profile }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `BandPilot_Daily_Report_${(profile.full_name || 'Student').replace(/[^a-z0-9]/gi, '_')}_${reportDate}.doc`;
+    a.download = `BandPilot_Daily_ToDo_${(profile.full_name || 'Student').replace(/[^a-z0-9]/gi, '_')}_${reportDate}.doc`;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     URL.revokeObjectURL(url);
   }
@@ -272,7 +296,7 @@ export async function dailyTrackerView(root, { profile }) {
         <div class="mb-4 flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <span class="neu-raised-sm grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon(ic, 'h-4 w-4')}</span>
-            <h2 class="font-display text-xl font-bold uppercase tracking-wide text-[var(--bp-ink-primary)]">${sec} Routine</h2>
+            <h2 class="font-display text-xl font-bold uppercase tracking-wide text-[var(--bp-ink-primary)]">${sec} Practice</h2>
           </div>
           <span class="font-mono text-xs font-bold text-[var(--bp-ink-muted)]">${secDone}/${secTasks.length}</span>
         </div>
@@ -296,11 +320,10 @@ export async function dailyTrackerView(root, { profile }) {
                   </div>
                 </div>
 
-                <!-- Tactile 3-State Status Pill -->
                 <div class="flex shrink-0 flex-wrap gap-1.5" role="group" aria-label="${esc(t.title)} status">
                   ${[
-                    ['not_completed', 'Not Done', 'x', st === 'not_completed' ? 'neu-pressed text-[var(--bp-danger)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
-                    ['in_process', 'In Process', 'clock', st === 'in_process' ? 'neu-pressed text-[var(--bp-amber)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
+                    ['not_completed', 'Pending', 'x', st === 'not_completed' ? 'neu-pressed text-[var(--bp-danger)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
+                    ['in_process', 'In Progress', 'clock', st === 'in_process' ? 'neu-pressed text-[var(--bp-amber)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
                     ['completed', 'Completed', 'check', st === 'completed' ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
                   ].map(([val, lbl, bIc, cls]) => `<button type="button" data-st-key="${t.key}" data-st-val="${val}" class="${cls} inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition-all duration-150 active:scale-[0.98]">${icon(bIc, 'h-3.5 w-3.5')}<span>${lbl}</span></button>`).join('')}
                 </div>
@@ -319,7 +342,7 @@ export async function dailyTrackerView(root, { profile }) {
 
     root.innerHTML = `
       <div class="mx-auto max-w-5xl space-y-5">
-        <!-- Pinned Weekly Date Strip & Daily Completion Bar -->
+        <!-- Pinned Daily To-Do Summary Progress Bar & Weekly Date Strip -->
         <section class="bp-enter neu-raised sticky top-[4.5rem] z-20 space-y-4 rounded-[24px] p-4 sm:p-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
@@ -335,18 +358,18 @@ export async function dailyTrackerView(root, { profile }) {
 
             <div class="flex items-center gap-3">
               <span class="inline-flex items-center gap-1.5 font-mono text-xs font-bold text-[var(--bp-amber)]">${icon('flame', 'h-4 w-4')}${streak}d</span>
-              <span class="font-mono text-xs font-bold text-[var(--bp-ink-primary)]">${c.completed}/${ROUTINE_TASKS.length} (${c.pct}%)</span>
+              <span class="font-mono text-xs font-bold text-[var(--bp-ink-primary)]">${c.doneAll}/${c.totalAll} (${c.pct}%)</span>
             </div>
           </div>
 
           ${neuProgressHtml(c.pct, 100)}
         </section>
 
-        <!-- Progressive Disclosure Tabs: Routine Tasks | Vocab & Grammar Log -->
+        <!-- Clean 2-Tab Switcher: Daily Checklist | Vocab & Grammar Log -->
         <div class="bp-enter bp-delay-1 flex flex-wrap items-center justify-between gap-3">
           <div class="neu-inset inline-flex gap-1 rounded-2xl p-1" role="tablist">
-            <button type="button" data-dt-tab="routine" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === 'routine' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
-              Routine Tasks (${c.completed}/5)
+            <button type="button" data-dt-tab="todo" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === 'todo' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
+              Daily To-Do (${c.doneAll}/${c.totalAll})
             </button>
             <button type="button" data-dt-tab="log" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === 'log' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
               Vocab &amp; Grammar Log${logCount ? ` (${logCount} added)` : ''}
@@ -354,15 +377,57 @@ export async function dailyTrackerView(root, { profile }) {
           </div>
         </div>
 
-        ${activeTab === 'routine' ? `
+        ${activeTab === 'todo' ? `
           <div class="bp-enter bp-delay-2 space-y-5">
+            <!-- Teacher-Uploaded / Assigned Tasks -->
+            <section class="neu-raised rounded-[24px] p-5 sm:p-6">
+              <div class="mb-4 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <span class="neu-raised-sm grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon('grading', 'h-4 w-4')}</span>
+                  <h2 class="font-display text-xl font-bold uppercase tracking-wide text-[var(--bp-ink-primary)]">Teacher Tasks</h2>
+                </div>
+                <span class="font-mono text-xs font-bold text-[var(--bp-ink-muted)]">${c.assignDone}/${assignments.length}</span>
+              </div>
+
+              ${assignments.length ? `
+                <div class="space-y-3">
+                  ${assignments.map((a) => {
+                    const isDone = ['submitted', 'reviewed'].includes(a.status);
+                    const isProg = a.status === 'in_progress';
+                    const isPend = !isDone && !isProg;
+                    return `
+                    <div class="neu-inset-sm rounded-2xl p-4">
+                      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div class="min-w-0 flex-1 space-y-1">
+                          <p class="font-semibold text-[var(--bp-ink-primary)]">${esc(a.title)}</p>
+                          <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--bp-ink-secondary)]">
+                            ${a.tests?.skill ? skillChip(a.tests.skill) : '<span class="chip neu-raised-sm text-[10px]">Assigned</span>'}
+                            ${a.due_date ? `<span class="font-mono">Due ${fmtDate(a.due_date)}</span>` : ''}
+                            ${a.test_id ? `<a href="#/student/cdi-exam/${a.id}" class="font-semibold text-[var(--bp-lime-start)] hover:underline">Start CDI →</a>` : ''}
+                          </div>
+                        </div>
+
+                        <div class="flex shrink-0 flex-wrap gap-1.5" role="group" aria-label="${esc(a.title)} status">
+                          ${[
+                            ['pending', 'Pending', 'x', isPend ? 'neu-pressed text-[var(--bp-danger)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
+                            ['in_progress', 'In Progress', 'clock', isProg ? 'neu-pressed text-[var(--bp-amber)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
+                            ['submitted', 'Completed', 'check', isDone ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
+                          ].map(([val, lbl, bIc, cls]) => `<button type="button" data-as-id="${a.id}" data-as-val="${val}" class="${cls} inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition-all duration-150 active:scale-[0.98]">${icon(bIc, 'h-3.5 w-3.5')}<span>${lbl}</span></button>`).join('')}
+                        </div>
+                      </div>
+                    </div>`;
+                  }).join('')}
+                </div>`
+                : `<p class="neu-inset-sm rounded-2xl p-4 text-xs text-[var(--bp-ink-muted)]">No teacher-assigned tasks right now. Focus on your recurring daily checklist below.</p>`}
+            </section>
+
+            <!-- Recurring Daily Practice Items -->
             ${renderSection('Listening', 'listening')}
             ${renderSection('Reading', 'reading')}
           </div>
         ` : `
           <div class="bp-enter bp-delay-2 space-y-5">
             <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-              <!-- Mined Vocabulary -->
               <section class="neu-raised flex flex-col rounded-[24px] p-5 sm:p-6">
                 <h2 class="mb-4 flex items-center gap-2.5 font-display text-lg font-bold uppercase tracking-wide">
                   <span class="neu-raised-sm grid h-8 w-8 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon('sparkles', 'h-4 w-4')}</span>
@@ -382,7 +447,6 @@ export async function dailyTrackerView(root, { profile }) {
                   </li>`).join('')}</ul>` : ''}
               </section>
 
-              <!-- Mined Grammar -->
               <section class="neu-raised flex flex-col rounded-[24px] p-5 sm:p-6">
                 <h2 class="mb-4 flex items-center gap-2.5 font-display text-lg font-bold uppercase tracking-wide">
                   <span class="neu-raised-sm grid h-8 w-8 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon('writing', 'h-4 w-4')}</span>
@@ -434,18 +498,39 @@ export async function dailyTrackerView(root, { profile }) {
       b.onclick = () => { if (b.dataset.pickDate !== reportDate) { reportDate = b.dataset.pickDate; loadDate(); } };
     });
     qs('#dt-date', root).onchange = (e) => { if (e.target.value) { reportDate = e.target.value; loadDate(); } };
-    qsa('[data-dt-tab]', root).forEach((b) => {
-      b.onclick = () => { activeTab = b.dataset.dtTab; draw(); };
-    });
+    qsa('[data-dt-tab]', root).forEach((b) => { b.onclick = () => { activeTab = b.dataset.dtTab; draw(); }; });
     qsa('[data-note-toggle]', root).forEach((b) => {
-      b.onclick = () => {
-        openNoteKey = openNoteKey === b.dataset.noteToggle ? null : b.dataset.noteToggle;
+      b.onclick = () => { openNoteKey = openNoteKey === b.dataset.noteToggle ? null : b.dataset.noteToggle; draw(); };
+    });
+
+    // Optimistic status updates for Teacher-Assigned Tasks -> Supabase assignments
+    qsa('[data-as-id]', root).forEach((b) => {
+      b.onclick = async () => {
+        const id = b.dataset.asId;
+        const nextStatus = b.dataset.asVal;
+        const target = assignments.find((x) => x.id === id);
+        if (!target || target.status === nextStatus) return;
+        const prev = target.status;
+        target.status = nextStatus; // optimistic update
         draw();
+        const { error } = await supabase.from('assignments').update({ status: nextStatus }).eq('id', id);
+        if (error) {
+          target.status = prev; // rollback on failure
+          toast(error.message, 'error');
+          draw();
+        }
       };
     });
+
+    // Optimistic status updates for Recurring Daily Tasks -> Supabase daily_tracker_logs
     qsa('[data-st-key]', root).forEach((b) => {
-      b.onclick = () => { state[b.dataset.stKey] = b.dataset.stVal; draw(); scheduleSave(); };
+      b.onclick = () => {
+        state[b.dataset.stKey] = b.dataset.stVal;
+        draw();
+        scheduleSave(true);
+      };
     });
+
     qsa('[data-preset]', root).forEach((b) => {
       b.onclick = () => {
         const t = ROUTINE_TASKS.find((x) => x.key === b.dataset.targetKey);
