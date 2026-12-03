@@ -126,6 +126,15 @@
   .nav-link[aria-current='page'] {
     @apply neu-pressed text-[var(--bp-ink-primary)];
   }
+  .nav-link[aria-current='page'] svg {
+    color: var(--bp-lime-start);
+  }
+  .mobile-bottom-dock a[aria-current='page'] {
+    @apply neu-pressed text-[var(--bp-ink-primary)];
+  }
+  .mobile-bottom-dock a[aria-current='page'] svg {
+    color: var(--bp-lime-start);
+  }
   .nav-section-label {
     @apply px-3.5 pt-3 pb-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--bp-ink-muted)] first:pt-1;
   }
