@@ -1,0 +1,840 @@
+import { supabase } from './supabaseClient.js';
+import { esc, qs, qsa, toast } from './ui.js';
+import { icon } from './icons.js';
+import { skillChip } from './ui.js';
+
+const BUCKET = 'course-assets';
+const MAX_BYTES = 50 * 1024 * 1024; // 50 MB Supabase limit
+const ALLOWED_EXT = /\.(zip|html?|pdf|docx?|png|jpe?g|webp)$/i;
+const ASSET_EXT = /\.(mp3|mp4|wav|ogg|m4a|webm|png|jpe?g|gif|webp|svg|css|js|woff2?|ttf|json)$/i;
+
+const MIME_MAP = {
+  html: 'text/plain;charset=utf-8',
+  htm: 'text/plain;charset=utf-8',
+  mp3: 'audio/mpeg',
+  mp4: 'video/mp4',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  m4a: 'audio/mp4',
+  webm: 'video/webm',
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+  css: 'text/css;charset=utf-8',
+  js: 'application/javascript;charset=utf-8',
+  json: 'application/json;charset=utf-8',
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  doc: 'application/msword',
+  woff: 'font/woff',
+  woff2: 'font/woff2',
+  ttf: 'font/ttf',
+};
+
+function getMime(filename) {
+  const ext = (filename.split('.').pop() || '').toLowerCase();
+  return MIME_MAP[ext] || 'application/octet-stream';
+}
+
+function cleanFileName(name) {
+  return name.replace(/[^a-zA-Z0-9._-]+/g, '_');
+}
+
+function detectContentType(filename) {
+  const ext = (filename.split('.').pop() || '').toLowerCase();
+  if (ext === 'zip') return 'zip';
+  if (ext === 'html' || ext === 'htm') return 'html';
+  if (ext === 'pdf') return 'pdf';
+  if (ext === 'doc' || ext === 'docx') return 'docx';
+  if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) return 'image';
+  return 'file';
+}
+
+export function parseYouTubeId(url) {
+  const s = (url || '').trim();
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/|youtube\.com\/embed\/)([A-Za-z0-9_-]{11})/,
+    /[?&]v=([A-Za-z0-9_-]{11})/,
+  ];
+  for (const re of patterns) {
+    const m = re.exec(s);
+    if (m) return m[1];
+  }
+  return null;
+}
+
+async function fetchYouTubeTitle(url) {
+  try {
+    const res = await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`);
+    if (!res.ok) return 'Daily Listening Podcast';
+    const data = await res.json();
+    return data?.title || 'Daily Listening Podcast';
+  } catch {
+    return 'Daily Listening Podcast';
+  }
+}
+
+export function formatDueBadge(dueAt, isDone = false) {
+  if (!dueAt) return '';
+  if (isDone) {
+    return `<span class="chip neu-inset-sm font-mono text-[10px] text-[var(--bp-lime-start)]">Completed</span>`;
+  }
+  const diffMs = new Date(dueAt).getTime() - Date.now();
+  const diffHrs = Math.round(diffMs / 3600000);
+  if (diffMs < 0) {
+    return `<span class="chip neu-pressed font-mono text-[10px] font-bold text-[var(--bp-danger)]">Overdue</span>`;
+  }
+  if (diffHrs <= 24) {
+    const lbl = diffHrs <= 1 ? 'Due <1h' : `Due in ${diffHrs}h`;
+    return `<span class="chip neu-pressed font-mono text-[10px] font-bold text-[var(--bp-amber)]">${lbl}</span>`;
+  }
+  if (diffHrs <= 48) {
+    return `<span class="chip neu-inset-sm font-mono text-[10px] font-bold text-[var(--bp-amber)]">Due Tomorrow</span>`;
+  }
+  const days = Math.ceil(diffHrs / 24);
+  return `<span class="chip neu-inset-sm font-mono text-[10px] text-[var(--bp-ink-secondary)]">Due in ${days}d</span>`;
+}
+
+export function renderUrgentDeadlineBanner(materials, submissions) {
+  const now = Date.now();
+  const urgent = (materials || []).filter((m) => {
+    if (!m.due_at) return false;
+    const st = submissions.get(m.id)?.status || 'pending';
+    if (st === 'completed') return false;
+    const diff = new Date(m.due_at).getTime() - now;
+    return diff <= 86400000; // due within 24h or overdue
+  });
+  if (!urgent.length) return '';
+  const first = urgent[0];
+  return `
+    <div class="bp-enter neu-raised flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[var(--bp-amber)]/40 px-4 py-3 text-xs">
+      <div class="flex items-center gap-2.5">
+        <span class="text-[var(--bp-amber)]">${icon('clock', 'h-4 w-4')}</span>
+        <span class="font-semibold text-[var(--bp-ink-primary)]">
+          ${urgent.length === 1
+            ? `Urgent task: "${esc(first.title)}" needs attention within 24 hours.`
+            : `${urgent.length} tasks are overdue or due within 24 hours.`}
+        </span>
+      </div>
+      <span class="font-mono text-[11px] font-bold text-[var(--bp-amber)]">${formatDueBadge(first.due_at, false)}</span>
+    </div>`;
+}
+
+export async function fetchSectionMaterials(section, profile) {
+  try {
+    const [matRes, subRes] = await Promise.all([
+      supabase
+        .from('course_materials')
+        .select('*')
+        .eq('section', section)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('material_submissions')
+        .select('material_id,status,score,completed_at')
+        .eq('student_id', profile.id),
+    ]);
+
+    if (matRes.error) {
+      return { materials: [], submissions: new Map(), missingTable: matRes.error.code === '42P01' || matRes.error.code === 'PGRST205' };
+    }
+    const subMap = new Map();
+    if (!subRes.error && Array.isArray(subRes.data)) {
+      subRes.data.forEach((s) => subMap.set(s.material_id, s));
+    }
+    return { materials: matRes.data || [], submissions: subMap, missingTable: false };
+  } catch {
+    return { materials: [], submissions: new Map(), missingTable: true };
+  }
+}
+
+export async function upsertMaterialStatus(materialId, studentId, status) {
+  try {
+    const { error } = await supabase.from('material_submissions').upsert(
+      {
+        material_id: materialId,
+        student_id: studentId,
+        status,
+        completed_at: status === 'completed' ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'material_id,student_id' }
+    );
+    return { error };
+  } catch (e) {
+    return { error: e };
+  }
+}
+
+export async function deleteMaterial(materialId) {
+  try {
+    const { error } = await supabase.from('course_materials').delete().eq('id', materialId);
+    return { error };
+  } catch (e) {
+    return { error: e };
+  }
+}
+
+function rewriteHtmlAssetRefs(html, pathMap, baseMap) {
+  const resolveRef = (raw) => {
+    if (!raw) return raw;
+    const trimmed = raw.trim();
+    if (/^(https?:|data:|blob:|mailto:|tel:|#|\/\/)/i.test(trimmed)) return raw;
+    const clean = trimmed.split('?')[0].split('#')[0].replace(/^\.\//, '');
+    if (pathMap.has(clean)) return pathMap.get(clean);
+    const decoded = decodeURIComponent(clean);
+    if (pathMap.has(decoded)) return pathMap.get(decoded);
+    const base = decoded.split('/').pop();
+    if (base && baseMap.has(base)) return baseMap.get(base);
+    return raw;
+  };
+
+  let out = html.replace(/\b(src|href|poster)=(["'])([^"']+)\2/gi, (full, attr, q, val) => {
+    const next = resolveRef(val);
+    return `${attr}=${q}${next}${q}`;
+  });
+  out = out.replace(/url\((["']?)([^"')]+)\1\)/gi, (full, q, val) => {
+    const next = resolveRef(val);
+    return `url(${q}${next}${q})`;
+  });
+  return out;
+}
+
+async function uploadPackageOrFile({ file, onProgress }) {
+  const packageId = crypto.randomUUID();
+  const cType = detectContentType(file.name);
+
+  if (cType === 'zip') {
+    onProgress(10, 'Loading ZIP unpacker…');
+    const { default: JSZip } = await import('https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm');
+    onProgress(20, 'Extracting archive…');
+    const zip = await JSZip.loadAsync(file);
+
+    const entries = Object.values(zip.files).filter((f) => {
+      if (f.dir) return false;
+      const p = f.name;
+      if (p.includes('__MACOSX/') || p.split('/').pop().startsWith('.')) return false;
+      return true;
+    });
+
+    const htmlEntries = entries.filter((f) => /\.html?$/i.test(f.name));
+    if (!htmlEntries.length) {
+      throw new Error('No .html entry file found inside the .zip package.');
+    }
+    htmlEntries.sort((a, b) => {
+      const aIdx = /(^|\/)index\.html?$/i.test(a.name) ? 0 : 1;
+      const bIdx = /(^|\/)index\.html?$/i.test(b.name) ? 0 : 1;
+      if (aIdx !== bIdx) return aIdx - bIdx;
+      return a.name.length - b.name.length;
+    });
+    const mainHtmlEntry = htmlEntries[0];
+
+    const assetEntries = entries.filter((f) => f !== mainHtmlEntry && ASSET_EXT.test(f.name));
+    const pathMap = new Map();
+    const baseMap = new Map();
+
+    for (let i = 0; i < assetEntries.length; i += 1) {
+      const entry = assetEntries[i];
+      const baseName = entry.name.split('/').pop();
+      const storagePath = `${packageId}/${i}_${cleanFileName(baseName)}`;
+      onProgress(25 + Math.round(((i + 1) / Math.max(1, assetEntries.length)) * 50), `Uploading asset: ${baseName}`);
+      const blob = await entry.async('blob');
+      const typedBlob = new Blob([blob], { type: getMime(baseName) });
+      const { error: upErr } = await supabase.storage
+        .from(BUCKET)
+        .upload(storagePath, typedBlob, { contentType: getMime(baseName), upsert: true });
+      if (upErr) throw upErr;
+
+      const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(storagePath);
+      if (pub?.publicUrl) {
+        pathMap.set(entry.name.replace(/^\.\//, ''), pub.publicUrl);
+        baseMap.set(baseName, pub.publicUrl);
+      }
+    }
+
+    onProgress(82, 'Rewriting audio & media URLs…');
+    const rawHtml = await mainHtmlEntry.async('string');
+    const rewrittenHtml = rewriteHtmlAssetRefs(rawHtml, pathMap, baseMap);
+
+    const htmlPath = `${packageId}/index.html`;
+    onProgress(90, 'Uploading interactive test package…');
+    const htmlBlob = new Blob([rewrittenHtml], { type: 'text/plain;charset=utf-8' });
+    const { error: htmlErr } = await supabase.storage
+      .from(BUCKET)
+      .upload(htmlPath, htmlBlob, { contentType: 'text/plain;charset=utf-8', upsert: true });
+    if (htmlErr) throw htmlErr;
+
+    const { data: htmlPub } = supabase.storage.from(BUCKET).getPublicUrl(htmlPath);
+    return { contentType: 'zip', storagePath: htmlPath, entryUrl: htmlPub?.publicUrl || null };
+  }
+
+  // Single file upload (.html, .pdf, .docx, image)
+  onProgress(40, `Uploading ${file.name}…`);
+  const safeName = cleanFileName(file.name);
+  const storagePath = `${packageId}/${safeName}`;
+  const mime = getMime(file.name);
+  const { error: upErr } = await supabase.storage
+    .from(BUCKET)
+    .upload(storagePath, file, { contentType: mime, upsert: true });
+  if (upErr) throw upErr;
+
+  const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(storagePath);
+  onProgress(90, 'Finalizing…');
+  return { contentType: cType, storagePath, entryUrl: pub?.publicUrl || null };
+}
+
+function defaultDueIso(offsetDays = 0, endOfDay = true) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  if (endOfDay) d.setHours(23, 59, 0, 0);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+async function openPublishModal({ section, profile, file = null, youtubeUrl = null, initialTitle = '', videoId = null, onPublished }) {
+  document.getElementById('bp-publish-modal')?.remove();
+
+  let students = [];
+  try {
+    const { data } = await supabase
+      .from('profiles')
+      .select('id,full_name,role')
+      .eq('role', 'student')
+      .order('full_name');
+    students = (data || []).filter((s) => s.id !== profile.id);
+  } catch { students = []; }
+
+  const defaultModule = section === 'todo' && videoId ? 'listening' : 'general';
+  const fallbackTitle = initialTitle || (file ? file.name.replace(/\.[^.]+$/, '') : 'Daily Listening Podcast');
+
+  const modal = document.createElement('div');
+  modal.id = 'bp-publish-modal';
+  modal.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]';
+  modal.innerHTML = `
+    <div class="bp-enter neu-raised max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[28px] p-5 sm:p-6" role="dialog" aria-modal="true" aria-label="Publish and Assign Material">
+      <div class="flex items-start justify-between gap-3 border-b border-[var(--bp-border)] pb-3">
+        <div>
+          <p class="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bp-lime-start)]">Publish to ${esc(section.toUpperCase())}</p>
+          <h3 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">Publish &amp; Assign</h3>
+        </div>
+        <button type="button" id="pm-close" class="neu-raised-sm grid h-8 w-8 place-items-center rounded-xl text-[var(--bp-ink-secondary)] cursor-pointer">${icon('x', 'h-4 w-4')}</button>
+      </div>
+
+      <form id="pm-form" class="mt-4 space-y-4">
+        <div>
+          <label class="label" for="pm-title">Title</label>
+          <input id="pm-title" class="input text-sm" value="${esc(fallbackTitle)}" required>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label class="label" for="pm-module">Skill / Module</label>
+            <select id="pm-module" class="input text-sm">
+              <option value="listening" ${defaultModule === 'listening' ? 'selected' : ''}>Listening</option>
+              <option value="reading">Reading</option>
+              <option value="writing">Writing</option>
+              <option value="speaking">Speaking</option>
+              <option value="general" ${defaultModule === 'general' ? 'selected' : ''}>General</option>
+            </select>
+          </div>
+          <div>
+            <label class="label" for="pm-due">Due Date &amp; Time</label>
+            <input id="pm-due" type="datetime-local" class="input text-xs font-mono" value="${defaultDueIso(1, true)}">
+          </div>
+        </div>
+
+        <!-- Quick-fill Deadline Pills -->
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" data-quick-due="0" class="neu-raised-sm rounded-full px-3 py-1 text-[11px] font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer">Today 23:59</button>
+          <button type="button" data-quick-due="1" class="neu-raised-sm rounded-full px-3 py-1 text-[11px] font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer">Tomorrow</button>
+          <button type="button" data-quick-due="3" class="neu-raised-sm rounded-full px-3 py-1 text-[11px] font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer">+3 Days</button>
+        </div>
+
+        <div>
+          <label class="label" for="pm-notes">Instructions / Notes (optional)</label>
+          <textarea id="pm-notes" class="input text-xs" rows="2" placeholder="Add guidance or focus points for students…"></textarea>
+        </div>
+
+        <!-- Target Students Segmented Toggle -->
+        <div>
+          <span class="label">Assign To</span>
+          <div class="neu-inset grid grid-cols-2 gap-1 rounded-2xl p-1">
+            <button type="button" data-target-mode="all" class="neu-lime-pill rounded-xl py-1.5 text-xs font-semibold cursor-pointer">All Students (${students.length})</button>
+            <button type="button" data-target-mode="specific" class="rounded-xl py-1.5 text-xs font-semibold text-[var(--bp-ink-secondary)] cursor-pointer">Specific Students</button>
+          </div>
+
+          <div id="pm-student-picker" class="hidden mt-3 space-y-2">
+            <input id="pm-student-search" type="search" class="input py-1.5 text-xs" placeholder="Search students by name…">
+            <div id="pm-student-list" class="neu-inset max-h-40 space-y-1 overflow-y-auto rounded-2xl p-2.5 text-xs">
+              ${students.length ? students.map((s) => `
+                <label data-stu-name="${esc((s.full_name || 'Student').toLowerCase())}" class="flex cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-[var(--bp-surface)]">
+                  <input type="checkbox" value="${s.id}" class="pm-stu-cb accent-[#84cc16]">
+                  <span class="font-medium text-[var(--bp-ink-primary)]">${esc(s.full_name || 'Student')}</span>
+                </label>`).join('')
+                : `<p class="py-2 text-center text-[var(--bp-ink-muted)]">No students found.</p>`}
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload Progress Indicator -->
+        <div id="pm-progress-wrap" class="hidden space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-mono text-[var(--bp-ink-secondary)]">
+            <span id="pm-progress-label">Preparing…</span>
+            <span id="pm-progress-pct">0%</span>
+          </div>
+          <div class="neu-inset h-2 w-full overflow-hidden rounded-full p-0.5">
+            <div id="pm-progress-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-[var(--bp-lime-start)] to-[var(--bp-lime-end)] transition-all duration-200"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="pm-cancel" class="btn btn-secondary px-4 py-2 text-xs">Cancel</button>
+          <button type="submit" id="pm-submit" class="btn btn-primary px-5 py-2 text-xs">Publish &amp; Notify</button>
+        </div>
+      </form>
+    </div>`;
+  document.body.appendChild(modal);
+
+  let assignAll = true;
+  const close = () => modal.remove();
+  qs('#pm-close', modal).onclick = close;
+  qs('#pm-cancel', modal).onclick = close;
+
+  qsa('[data-quick-due]', modal).forEach((b) => {
+    b.onclick = () => { qs('#pm-due', modal).value = defaultDueIso(Number(b.dataset.quickDue), true); };
+  });
+
+  qsa('[data-target-mode]', modal).forEach((b) => {
+    b.onclick = () => {
+      assignAll = b.dataset.targetMode === 'all';
+      qsa('[data-target-mode]', modal).forEach((x) => {
+        const on = x === b;
+        x.className = `rounded-xl py-1.5 text-xs font-semibold cursor-pointer ${on ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}`;
+      });
+      qs('#pm-student-picker', modal).classList.toggle('hidden', assignAll);
+    };
+  });
+
+  qs('#pm-student-search', modal)?.addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    qsa('[data-stu-name]', modal).forEach((row) => {
+      row.classList.toggle('hidden', q && !row.dataset.stuName.includes(q));
+    });
+  });
+
+  const setProgress = (pct, label) => {
+    qs('#pm-progress-wrap', modal).classList.remove('hidden');
+    qs('#pm-progress-bar', modal).style.width = `${pct}%`;
+    qs('#pm-progress-pct', modal).textContent = `${pct}%`;
+    qs('#pm-progress-label', modal).textContent = label;
+  };
+
+  qs('#pm-form', modal).onsubmit = async (e) => {
+    e.preventDefault();
+    const title = qs('#pm-title', modal).value.trim();
+    const mod = qs('#pm-module', modal).value;
+    const dueVal = qs('#pm-due', modal).value;
+    const notes = qs('#pm-notes', modal).value.trim();
+    if (!title) return toast('Enter a title.', 'error');
+
+    const selectedIds = assignAll
+      ? []
+      : qsa('.pm-stu-cb:checked', modal).map((cb) => cb.value);
+
+    if (!assignAll && !selectedIds.length) {
+      return toast('Select at least one student or switch to All Students.', 'error');
+    }
+
+    const submitBtn = qs('#pm-submit', modal);
+    submitBtn.disabled = true;
+
+    try {
+      let contentType = 'youtube';
+      let storagePath = null;
+      let entryUrl = youtubeUrl || null;
+
+      if (file) {
+        const uploaded = await uploadPackageOrFile({ file, onProgress: setProgress });
+        contentType = uploaded.contentType;
+        storagePath = uploaded.storagePath;
+        entryUrl = uploaded.entryUrl;
+      } else {
+        setProgress(60, 'Saving YouTube podcast…');
+      }
+
+      setProgress(95, 'Creating assignment & notifying students…');
+      const dueIso = dueVal ? new Date(dueVal).toISOString() : null;
+
+      const { error: insErr } = await supabase.from('course_materials').insert({
+        title,
+        section,
+        module: mod,
+        content_type: contentType,
+        storage_path: storagePath,
+        entry_url: entryUrl,
+        youtube_video_id: videoId,
+        notes: notes || null,
+        assigned_to_all: assignAll,
+        assigned_student_ids: selectedIds,
+        due_at: dueIso,
+        created_by: profile.id,
+      });
+      if (insErr) throw insErr;
+
+      // Batch-insert notifications for target students
+      const notifyIds = assignAll ? students.map((s) => s.id) : selectedIds;
+      if (notifyIds.length) {
+        const dueText = dueIso ? `Due ${new Date(dueIso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : 'Assigned by your tutor';
+        const sectionLink = section === 'todo' ? '#/student/daily-todo' : section === 'analytics' ? '#/student/analytics' : '#/student/skills';
+        const notifRows = notifyIds.map((uid) => ({
+          user_id: uid,
+          kind: 'assignment',
+          title: `New task assigned: ${title}`,
+          body: dueText,
+          link: sectionLink,
+        }));
+        await supabase.from('notifications').insert(notifRows);
+      }
+
+      setProgress(100, 'Done!');
+      toast(`Published "${title}"!`);
+      close();
+      if (typeof onPublished === 'function') await onPublished();
+    } catch (err) {
+      submitBtn.disabled = false;
+      toast(err?.message || 'Upload failed', 'error');
+    }
+  };
+}
+
+export function mountTeacherDropzone(container, { section, profile, onPublished }) {
+  if (!container) return;
+  const isStaff = profile?.role === 'teacher' || profile?.role === 'admin';
+  if (!isStaff) {
+    container.innerHTML = '';
+    return;
+  }
+
+  container.innerHTML = `
+    <section class="bp-enter neu-raised space-y-3 rounded-[24px] p-4 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="chip neu-lime-pill font-mono text-[10px] uppercase">Teacher Publisher</span>
+          <span class="text-xs font-semibold text-[var(--bp-ink-secondary)]">Drop tests, .zip audio packages, PDFs, or paste YouTube podcasts</span>
+        </div>
+      </div>
+
+      <!-- Drag & Drop Zone -->
+      <div id="tdz-zone-${section}" class="neu-inset flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-transparent px-4 py-5 text-center transition-all hover:border-[var(--bp-lime-start)]/60">
+        <span class="neu-raised-sm grid h-10 w-10 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon('plus', 'h-5 w-5')}</span>
+        <p class="text-xs font-semibold text-[var(--bp-ink-primary)]">
+          Drag &amp; drop <span class="font-mono text-[var(--bp-lime-start)]">.zip, .html, .pdf, .docx, images</span> here or <span class="underline">click to browse</span>
+        </p>
+        <p class="font-mono text-[10px] text-[var(--bp-ink-muted)]">Max 50 MB · .zip audio paths automatically rewritten for instant CDI playback</p>
+        <input id="tdz-file-${section}" type="file" accept=".zip,.html,.htm,.pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" class="hidden">
+      </div>
+
+      <!-- Compact Inline YouTube Link Bar -->
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <input id="tdz-yt-${section}" type="url" class="input flex-1 py-2 text-xs" placeholder="Paste YouTube Podcast / Video URL (youtube.com/watch?v=... or youtu.be/...)">
+        <button type="button" id="tdz-yt-add-${section}" class="btn btn-secondary shrink-0 px-4 py-2 text-xs">
+          ${icon('youtube', 'h-4 w-4 text-[var(--bp-danger)]')}<span>Add YouTube</span>
+        </button>
+      </div>
+    </section>`;
+
+  const zone = qs(`#tdz-zone-${section}`, container);
+  const fileInp = qs(`#tdz-file-${section}`, container);
+  const ytInp = qs(`#tdz-yt-${section}`, container);
+  const ytAdd = qs(`#tdz-yt-add-${section}`, container);
+
+  const handleFile = (file) => {
+    if (!file) return;
+    if (!ALLOWED_EXT.test(file.name)) {
+      return toast('Unsupported file type. Allowed: .zip, .html, .pdf, .docx, .png, .jpg, .webp', 'error');
+    }
+    if (file.size > MAX_BYTES) {
+      return toast('File exceeds 50 MB limit.', 'error');
+    }
+    openPublishModal({ section, profile, file, onPublished });
+  };
+
+  zone.onclick = () => fileInp.click();
+  fileInp.onchange = (e) => {
+    const f = e.target.files?.[0];
+    fileInp.value = '';
+    handleFile(f);
+  };
+  zone.ondragover = (e) => {
+    e.preventDefault();
+    zone.classList.add('border-[var(--bp-lime-start)]', 'bg-[var(--bp-lime-start)]/5');
+  };
+  zone.ondragleave = () => {
+    zone.classList.remove('border-[var(--bp-lime-start)]', 'bg-[var(--bp-lime-start)]/5');
+  };
+  zone.ondrop = (e) => {
+    e.preventDefault();
+    zone.classList.remove('border-[var(--bp-lime-start)]', 'bg-[var(--bp-lime-start)]/5');
+    handleFile(e.dataTransfer?.files?.[0]);
+  };
+
+  ytAdd.onclick = async () => {
+    const url = ytInp.value.trim();
+    const videoId = parseYouTubeId(url);
+    if (!videoId) return toast('Enter a valid YouTube URL.', 'error');
+    ytAdd.disabled = true;
+    const initialTitle = await fetchYouTubeTitle(url);
+    ytAdd.disabled = false;
+    ytInp.value = '';
+    openPublishModal({ section, profile, youtubeUrl: url, videoId, initialTitle, onPublished });
+  };
+}
+
+export async function openContentViewerModal(material, { status = 'pending', onStatusChange } = {}) {
+  document.getElementById('bp-content-viewer')?.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'bp-content-viewer';
+  modal.className = 'fixed inset-0 z-50 flex flex-col bg-[var(--bp-bg)]';
+
+  const isDone = status === 'completed';
+  const deadlineBadge = formatDueBadge(material.due_at, isDone);
+
+  modal.innerHTML = `
+    <!-- Slim Non-Intrusive BandPilot Runner Bar -->
+    <header class="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--bp-border)] bg-[var(--bp-surface)] px-4">
+      <div class="flex min-w-0 items-center gap-3">
+        <button type="button" id="cv-back" class="neu-raised-sm inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] cursor-pointer">
+          ${icon('arrowLeft', 'h-4 w-4')}<span>Back</span>
+        </button>
+        <h2 class="truncate font-display text-base font-bold uppercase text-[var(--bp-ink-primary)]">${esc(material.title)}</h2>
+      </div>
+
+      <div class="flex shrink-0 items-center gap-2">
+        ${deadlineBadge}
+        <button type="button" id="cv-complete" class="btn ${isDone ? 'neu-pressed text-[var(--bp-lime-start)]' : 'btn-primary'} px-3.5 py-1.5 text-xs">
+          ${icon('check', 'h-3.5 w-3.5')}<span>${isDone ? 'Completed' : material.content_type === 'youtube' ? 'Mark Listened' : 'Mark Completed'}</span>
+        </button>
+      </div>
+    </header>
+
+    <div id="cv-body" class="relative flex-1 overflow-auto bg-[var(--bp-bg)]">
+      <div class="flex h-full items-center justify-center p-8 text-sm text-[var(--bp-ink-muted)]">Loading content…</div>
+    </div>`;
+  document.body.appendChild(modal);
+
+  qs('#cv-back', modal).onclick = () => modal.remove();
+  qs('#cv-complete', modal).onclick = async (e) => {
+    const next = isDone ? 'pending' : 'completed';
+    if (typeof onStatusChange === 'function') {
+      await onStatusChange(next);
+    }
+    const btn = e.currentTarget;
+    btn.className = `btn ${next === 'completed' ? 'neu-pressed text-[var(--bp-lime-start)]' : 'btn-primary'} px-3.5 py-1.5 text-xs`;
+    btn.querySelector('span').textContent = next === 'completed' ? 'Completed' : (material.content_type === 'youtube' ? 'Mark Listened' : 'Mark Completed');
+  };
+
+  const body = qs('#cv-body', modal);
+  const cType = material.content_type;
+
+  if (cType === 'zip' || cType === 'html') {
+    try {
+      let htmlText = '';
+      if (material.entry_url) {
+        const res = await fetch(material.entry_url);
+        if (!res.ok) throw new Error(`Failed to fetch test (${res.status})`);
+        htmlText = await res.text();
+      } else if (material.storage_path) {
+        const { data, error } = await supabase.storage.from(BUCKET).download(material.storage_path);
+        if (error) throw error;
+        htmlText = await data.text();
+      } else {
+        throw new Error('Missing HTML package path.');
+      }
+
+      // Render untouched HTML natively inside sandboxed srcdoc iframe (zero CSS/DOM interference)
+      const iframe = document.createElement('iframe');
+      iframe.className = 'h-full w-full border-0 bg-white';
+      iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups');
+      iframe.setAttribute('allow', 'autoplay');
+      iframe.title = material.title;
+      iframe.srcdoc = htmlText;
+      body.innerHTML = '';
+      body.appendChild(iframe);
+    } catch (err) {
+      body.innerHTML = `<div class="mx-auto max-w-md p-8 text-center"><p class="text-sm font-semibold text-[var(--bp-danger)]">${esc(err?.message || 'Could not load HTML test.')}</p></div>`;
+    }
+    return;
+  }
+
+  if (cType === 'youtube' && material.youtube_video_id) {
+    body.innerHTML = `
+      <div class="mx-auto max-w-4xl space-y-4 p-4 sm:p-8">
+        <div class="neu-raised overflow-hidden rounded-[24px] p-2">
+          <div class="aspect-video w-full overflow-hidden rounded-2xl">
+            <iframe class="h-full w-full border-0"
+              src="https://www.youtube-nocookie.com/embed/${esc(material.youtube_video_id)}"
+              title="${esc(material.title)}"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen></iframe>
+          </div>
+        </div>
+        ${material.notes ? `<div class="neu-raised rounded-2xl p-4 text-sm text-[var(--bp-ink-secondary)]"><strong class="text-[var(--bp-ink-primary)]">Tutor Notes:</strong> ${esc(material.notes)}</div>` : ''}
+        <div class="flex justify-end">
+          <a href="${esc(material.entry_url || `https://www.youtube.com/watch?v=${material.youtube_video_id}`)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary text-xs">
+            ${icon('youtube', 'h-4 w-4 text-[var(--bp-danger)]')}<span>Open on YouTube ↗</span>
+          </a>
+        </div>
+      </div>`;
+    return;
+  }
+
+  if (cType === 'image' && material.entry_url) {
+    body.innerHTML = `
+      <div class="mx-auto max-w-4xl space-y-4 p-4 sm:p-8 text-center">
+        <img src="${esc(material.entry_url)}" alt="${esc(material.title)}" class="mx-auto max-h-[75vh] rounded-2xl shadow-lg">
+        <a href="${esc(material.entry_url)}" download target="_blank" rel="noopener" class="btn btn-secondary inline-flex text-xs">${icon('download', 'h-4 w-4')}<span>Download Image</span></a>
+      </div>`;
+    return;
+  }
+
+  if (cType === 'pdf' && material.entry_url) {
+    body.innerHTML = `
+      <div class="flex h-full flex-col gap-3 p-4">
+        <div class="flex justify-end">
+          <a href="${esc(material.entry_url)}" download target="_blank" rel="noopener" class="btn btn-secondary text-xs">${icon('download', 'h-4 w-4')}<span>Download PDF</span></a>
+        </div>
+        <iframe src="${esc(material.entry_url)}" class="w-full flex-1 rounded-2xl border-0 bg-white" title="${esc(material.title)}"></iframe>
+      </div>`;
+    return;
+  }
+
+  // Word Docs (.docx) & Generic File Attachment Card
+  body.innerHTML = `
+    <div class="mx-auto max-w-lg p-6 sm:p-12">
+      <div class="neu-raised space-y-4 rounded-[28px] p-6 text-center">
+        <span class="neu-raised-sm mx-auto grid h-14 w-14 place-items-center rounded-2xl text-[var(--bp-lime-start)]">${icon('tests', 'h-6 w-6')}</span>
+        <h3 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">${esc(material.title)}</h3>
+        ${material.notes ? `<p class="text-sm text-[var(--bp-ink-secondary)]">${esc(material.notes)}</p>` : ''}
+        ${material.entry_url ? `<a href="${esc(material.entry_url)}" download target="_blank" rel="noopener" class="btn btn-primary inline-flex px-6 py-2.5 text-xs">${icon('download', 'h-4 w-4')}<span>Download File</span></a>` : ''}
+      </div>
+    </div>`;
+}
+
+export function renderMaterialsSection(container, { section, moduleFilter = 'all', profile, materials, submissions, onRefresh }) {
+  if (!container) return;
+  const isStaff = profile?.role === 'teacher' || profile?.role === 'admin';
+  const filtered = moduleFilter === 'all' ? materials : materials.filter((m) => m.module === moduleFilter);
+
+  if (!filtered.length) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const urgentHtml = renderUrgentDeadlineBanner(filtered, submissions);
+
+  container.innerHTML = `
+    <div class="space-y-4">
+      ${urgentHtml}
+      <div class="flex items-center justify-between">
+        <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[var(--bp-ink-secondary)]">
+          ${section === 'todo' ? 'Published Daily Tasks & Podcasts' : section === 'analytics' ? 'Uploaded Feedback & Analytics Resources' : 'Published Course Materials'} (${filtered.length})
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        ${filtered.map((m) => {
+          const st = submissions.get(m.id)?.status || 'pending';
+          const isDone = st === 'completed';
+          const typeLabel = m.content_type === 'zip' ? 'CDI Package' : m.content_type === 'youtube' ? 'YouTube Podcast' : m.content_type.toUpperCase();
+          return `
+            <article class="neu-raised flex flex-col justify-between gap-4 rounded-[24px] p-5">
+              <div class="space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${m.module && m.module !== 'general' ? skillChip(m.module) : '<span class="chip neu-inset-sm text-[10px]">General</span>'}
+                    <span class="chip neu-inset-sm font-mono text-[10px] text-[var(--bp-ink-muted)]">${esc(typeLabel)}</span>
+                  </div>
+                  ${formatDueBadge(m.due_at, isDone)}
+                </div>
+
+                <h3 class="font-semibold text-[var(--bp-ink-primary)]">${esc(m.title)}</h3>
+                ${m.notes ? `<p class="line-clamp-2 text-xs text-[var(--bp-ink-secondary)]">${esc(m.notes)}</p>` : ''}
+
+                ${m.content_type === 'youtube' && m.youtube_video_id && section === 'todo' ? `
+                  <div class="neu-inset mt-2 overflow-hidden rounded-2xl p-1">
+                    <div class="aspect-video w-full overflow-hidden rounded-xl">
+                      <iframe class="h-full w-full border-0"
+                        src="https://www.youtube-nocookie.com/embed/${esc(m.youtube_video_id)}"
+                        title="${esc(m.title)}" loading="lazy" allowfullscreen></iframe>
+                    </div>
+                  </div>` : ''}
+              </div>
+
+              <div class="space-y-3 border-t border-[var(--bp-border)] pt-3">
+                <!-- Optimistic Status Toggles -->
+                <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="${esc(m.title)} status">
+                  ${[
+                    ['pending', 'Pending', 'x', st === 'pending' ? 'neu-pressed text-[var(--bp-danger)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
+                    ['in_progress', 'In Progress', 'clock', st === 'in_progress' ? 'neu-pressed text-[var(--bp-amber)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
+                    ['completed', 'Completed', 'check', st === 'completed' ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
+                  ].map(([val, lbl, bIc, cls]) => `<button type="button" data-mat-id="${m.id}" data-mat-st="${val}" class="${cls} inline-flex min-h-[36px] items-center justify-center gap-1 rounded-xl px-2 py-1 text-[11px] font-semibold cursor-pointer transition-all duration-150 active:scale-[0.98]">${icon(bIc, 'h-3 w-3 shrink-0')}<span class="truncate">${lbl}</span></button>`).join('')}
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                  <button type="button" data-mat-open="${m.id}" class="btn btn-primary flex-1 py-2 text-xs">
+                    ${icon(m.content_type === 'youtube' ? 'play' : 'arrowRight', 'h-3.5 w-3.5')}
+                    <span>${m.content_type === 'youtube' ? 'Watch / Notes' : m.content_type === 'docx' ? 'Open & Download' : 'Open Material'}</span>
+                  </button>
+                  ${isStaff ? `<button type="button" data-mat-del="${m.id}" class="neu-raised-sm grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[var(--bp-danger)] cursor-pointer" title="Delete material">${icon('trash', 'h-4 w-4')}</button>` : ''}
+                </div>
+              </div>
+            </article>`;
+        }).join('')}
+      </div>
+    </div>`;
+
+  qsa('[data-mat-open]', container).forEach((b) => {
+    b.onclick = () => {
+      const m = filtered.find((x) => x.id === b.dataset.matOpen);
+      if (!m) return;
+      const curSt = submissions.get(m.id)?.status || 'pending';
+      openContentViewerModal(m, {
+        status: curSt,
+        onStatusChange: async (next) => {
+          submissions.set(m.id, { material_id: m.id, status: next });
+          renderMaterialsSection(container, { section, moduleFilter, profile, materials, submissions, onRefresh });
+          const { error } = await upsertMaterialStatus(m.id, profile.id, next);
+          if (error) toast(error.message, 'error');
+        },
+      });
+    };
+  });
+
+  qsa('[data-mat-id]', container).forEach((b) => {
+    b.onclick = async () => {
+      const id = b.dataset.matId;
+      const next = b.dataset.matSt;
+      const prev = submissions.get(id);
+      submissions.set(id, { material_id: id, status: next });
+      renderMaterialsSection(container, { section, moduleFilter, profile, materials, submissions, onRefresh });
+      const { error } = await upsertMaterialStatus(id, profile.id, next);
+      if (error) {
+        if (prev) submissions.set(id, prev); else submissions.delete(id);
+        toast(error.message, 'error');
+        renderMaterialsSection(container, { section, moduleFilter, profile, materials, submissions, onRefresh });
+      }
+    };
+  });
+
+  qsa('[data-mat-del]', container).forEach((b) => {
+    b.onclick = async () => {
+      const { error } = await deleteMaterial(b.dataset.matDel);
+      if (error) return toast(error.message, 'error');
+      toast('Material removed');
+      if (typeof onRefresh === 'function') await onRefresh();
+    };
+  });
+}
