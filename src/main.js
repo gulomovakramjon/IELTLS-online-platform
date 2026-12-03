@@ -10,7 +10,7 @@ import { dailyTrackerView } from './views/daily-tracker.js';
 import { dailyDrillsView } from './views/daily-drills.js';
 import { messagesView } from './views/messages.js';
 import { notificationBellHtml, initNotificationCenter } from './lib/notifications.js';
-import { mountInstallCornerPopup } from './lib/pwa.js';
+import { mountInstallCornerPopup, isAppInstalled, triggerAppInstall } from './lib/pwa.js';
 import { adminPanelView } from './views/admin-panel.js';
 import { studentsView } from './views/teacher-students.js';
 import { gradingListView, graderView } from './views/teacher-grading.js';
@@ -257,27 +257,31 @@ function ensureShell(portal, focusMode = false) {
             ['/student/skills', 'Skills', 'tests'],
             ['/student/analytics', 'Analytics', 'progress'],
             ['/student/daily-todo', 'To-Do', 'tracker'],
+            ['/student/messages', 'Messages', 'feedback'],
           ]
         : NAV[portal].slice(0, 5);
 
     const usePopoverControls = isStudentPortal && !studentFocus;
+    const showTopInstall = !isAppInstalled() && !studentFocus;
 
     app.innerHTML = `
     <div class="min-h-screen w-full overflow-x-clip">
-      <!-- Clean Sticky Top Utility Bar -->
-      <header class="sticky top-0 z-30 h-16 border-b border-[var(--bp-border)] bg-bg/90 backdrop-blur-md">
+      <!-- Locked Top Utility Bar with Scroll Animation (Desktop + Mobile) -->
+      <header id="bp-top-header" data-scrolled="false" class="fixed inset-x-0 top-0 z-30 h-16 border-b border-[var(--bp-border)] bg-bg/90 backdrop-blur-md">
         <div class="mx-auto flex h-full max-w-[1400px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
           <div class="flex min-w-0 items-center gap-2 sm:gap-3">
             ${studentFocus
               ? `<a href="#/student/dashboard" class="neu-raised-sm inline-flex h-10 items-center gap-1.5 rounded-2xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98]">${icon('arrowLeft', 'h-4 w-4')}<span class="hidden sm:inline">Exit to Dashboard</span><span class="sm:hidden">Back</span></a>`
-              : `<button type="button" id="drawer-open" class="neu-raised-sm inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none lg:hidden cursor-pointer" aria-label="Open navigation menu" aria-expanded="false">
-                  ${icon('menu', 'h-5 w-5')}
-                </button>`
+              : ''
             }
             <a href="#${home(profile.role)}" class="focus:outline-none ${studentFocus ? 'hidden sm:inline-flex' : ''}">${brandWordmark('text-lg sm:text-xl')}</a>
           </div>
 
-          <div class="flex shrink-0 items-center gap-1.5 sm:gap-3">
+          <div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+            ${showTopInstall ? `
+              <button type="button" id="bp-top-install" class="btn btn-primary h-9 px-2.5 text-[11px] sm:h-10 sm:px-3.5 sm:text-xs" title="Download BandPilot App">
+                ${icon('download', 'h-3.5 w-3.5 sm:h-4 sm:w-4')}<span class="hidden sm:inline">Download App</span><span class="sm:hidden">App</span>
+              </button>` : ''}
             ${notificationBellHtml()}
             ${usePopoverControls ? displayPopoverHtml() : inlineDisplayControlsHtml()}
             <button type="button" id="signout" class="neu-raised-sm ${studentFocus ? 'hidden sm:inline-flex' : 'inline-flex'} h-10 items-center gap-1.5 rounded-2xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer" title="Sign out">
@@ -287,30 +291,8 @@ function ensureShell(portal, focusMode = false) {
         </div>
       </header>
 
-      ${studentFocus ? '' : `
-      <!-- Tablet & Mobile Slide-Over Navigation Drawer (< 1024px) -->
-      <div id="nav-drawer" class="fixed inset-0 z-40 hidden lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
-        <div id="drawer-backdrop" class="bp-drawer-backdrop fixed inset-0 bg-black/40 opacity-0 backdrop-blur-[2px]"></div>
-        <aside id="drawer-panel" class="bp-drawer-panel neu-raised fixed inset-y-0 left-0 flex w-72 max-w-[85vw] -translate-x-full flex-col overflow-y-auto rounded-r-[28px] p-5">
-          <div class="mb-4 flex items-center justify-between">
-            ${brandWordmark('text-lg')}
-            <button type="button" id="drawer-close-btn" class="neu-raised-sm grid h-9 w-9 place-items-center rounded-xl text-[var(--bp-ink-primary)] cursor-pointer" aria-label="Close navigation menu">
-              ${icon('x', 'h-4 w-4')}
-            </button>
-          </div>
-          ${sidebarSwitcher}
-          <nav class="flex flex-1 flex-col gap-2" aria-label="Mobile portal navigation">
-            ${groupedNavHtml('data-drawer-close')}
-          </nav>
-          <div class="neu-inset mt-6 rounded-2xl p-3.5">
-            <p class="truncate text-sm font-bold text-[var(--bp-ink-primary)]">${esc(profile.full_name || 'Candidate')}</p>
-            <p class="mt-0.5 font-mono text-[11px] uppercase tracking-wider text-[var(--bp-ink-muted)]">${esc(profile.role)} · ${esc(profile.exam_type || 'academic')}</p>
-          </div>
-        </aside>
-      </div>`}
-
-      <!-- Main Workspace (Sidebar automatically hidden in Student Focus Mode) -->
-      <div class="mx-auto flex max-w-[1400px] items-start gap-6 px-3.5 ${studentFocus ? 'pb-12' : 'pb-28 md:pb-12'} pt-4 sm:px-6 sm:pt-5 lg:px-8">
+      <!-- Main Workspace (pt-20 clears fixed top header; Sidebar hidden on <1024px) -->
+      <div class="mx-auto flex max-w-[1400px] items-start gap-6 px-3.5 pt-20 ${studentFocus ? 'pb-12' : 'pb-28 lg:pb-12'} sm:px-6 lg:px-8">
         ${studentFocus ? '' : `
         <aside class="hidden w-60 shrink-0 lg:block">
           <div class="neu-raised sticky top-20 flex flex-col rounded-[28px] p-4">
@@ -331,36 +313,20 @@ function ensureShell(portal, focusMode = false) {
       </div>
 
       ${studentFocus ? '' : `
-      <!-- Fixed Mobile Bottom Navigation Bar (< 768px) -->
-      <nav class="mobile-bottom-dock pb-safe neu-raised fixed inset-x-3 bottom-2 z-30 flex items-center justify-around gap-1 rounded-[24px] px-2 pt-2 md:hidden" aria-label="Mobile navigation">
-        ${dockItems.map(([p, l, ic]) => `<a href="#${p}" data-nav="${p}" class="flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1.5 py-1.5 text-[10px] font-semibold text-[var(--bp-ink-secondary)] transition-all duration-150 active:scale-[0.98] motion-reduce:transition-none">${icon(ic, 'h-4 w-4')}<span class="truncate">${l}</span></a>`).join('')}
+      <!-- Prominent Main Mobile & Tablet Bottom Navigation Bar (< 1024px) -->
+      <nav class="mobile-bottom-dock pb-safe neu-raised fixed inset-x-2.5 bottom-2 z-30 flex items-center justify-around gap-1 rounded-[26px] border border-[var(--bp-border)] bg-bg/95 px-2 pt-2 backdrop-blur-md lg:hidden" aria-label="Main mobile navigation">
+        ${dockItems.map(([p, l, ic]) => `<a href="#${p}" data-nav="${p}" class="flex min-h-[50px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[11px] font-bold text-[var(--bp-ink-secondary)] transition-all duration-150 active:scale-[0.96] motion-reduce:transition-none">${icon(ic, 'h-5 w-5')}<span class="truncate">${l}</span></a>`).join('')}
       </nav>`}
     </div>`;
 
-    const drawer = qs('#nav-drawer');
-    const backdrop = qs('#drawer-backdrop');
-    const panel = qs('#drawer-panel');
-    const openBtn = qs('#drawer-open');
-    const closeDrawer = () => {
-      if (!drawer || drawer.classList.contains('hidden')) return;
-      backdrop.classList.add('opacity-0');
-      panel.classList.add('-translate-x-full');
-      openBtn?.setAttribute('aria-expanded', 'false');
-      setTimeout(() => drawer.classList.add('hidden'), 220);
+    const topHeader = qs('#bp-top-header');
+    const onScroll = () => {
+      if (topHeader) topHeader.dataset.scrolled = window.scrollY > 10 ? 'true' : 'false';
     };
-    const openDrawer = () => {
-      if (!drawer) return;
-      drawer.classList.remove('hidden');
-      openBtn?.setAttribute('aria-expanded', 'true');
-      requestAnimationFrame(() => {
-        backdrop.classList.remove('opacity-0');
-        panel.classList.remove('-translate-x-full');
-      });
-    };
-    openBtn?.addEventListener('click', openDrawer);
-    qs('#drawer-close-btn')?.addEventListener('click', closeDrawer);
-    backdrop?.addEventListener('click', closeDrawer);
-    qsa('[data-drawer-close]').forEach((el) => el.addEventListener('click', closeDrawer));
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    qs('#bp-top-install')?.addEventListener('click', () => triggerAppInstall());
 
     const dispBtn = qs('#bp-display-btn');
     const dispPop = qs('#bp-display-pop');
@@ -374,7 +340,7 @@ function ensureShell(portal, focusMode = false) {
       if (dispWrap && !dispWrap.contains(e.target)) closeDisplayPop();
     };
     const onDocKey = (e) => {
-      if (e.key === 'Escape') { closeDisplayPop(); closeDrawer(); }
+      if (e.key === 'Escape') closeDisplayPop();
     };
     if (dispBtn && dispPop) {
       dispBtn.onclick = (e) => {
@@ -385,12 +351,13 @@ function ensureShell(portal, focusMode = false) {
       document.addEventListener('click', onDocClick);
     }
     const stopNotifs = initNotificationCenter(profile);
-    if (isStudentPortal && !studentFocus) {
-      setTimeout(() => mountInstallCornerPopup(), 800);
+    if (!studentFocus) {
+      setTimeout(() => mountInstallCornerPopup(), 700);
     }
 
     document.addEventListener('keydown', onDocKey);
     shellCleanup = () => {
+      window.removeEventListener('scroll', onScroll);
       document.removeEventListener('click', onDocClick);
       document.removeEventListener('keydown', onDocKey);
       stopNotifs();

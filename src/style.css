@@ -217,6 +217,18 @@ html, body, .neu-raised, .neu-raised-sm, .neu-pressed, .neu-inset, .neu-inset-sm
   padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
 }
 
+/* Locked top navbar scroll animation */
+#bp-top-header {
+  transition: background-color 260ms ease, box-shadow 260ms ease, height 260ms ease, border-color 260ms ease;
+}
+#bp-top-header[data-scrolled="true"] {
+  box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.18);
+  border-color: rgba(132, 204, 22, 0.35);
+}
+[data-theme="dark"] #bp-top-header[data-scrolled="true"] {
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.55);
+}
+
 /* Mobile-first utilities: hide scrollbars on swipeable pill rows & prevent iOS input zoom */
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
