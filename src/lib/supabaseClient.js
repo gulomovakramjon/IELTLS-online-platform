@@ -30,12 +30,37 @@ export async function getSession() {
 export async function getMyProfile() {
   const session = await getSession();
   if (!session) return null;
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, full_name, role, target_band, exam_type, is_suspended')
-    .eq('id', session.user.id)
-    .single();
+
+  const fetchRow = () =>
+    supabase
+      .from('profiles')
+      .select('id, full_name, role, target_band, exam_type, is_suspended')
+      .eq('id', session.user.id)
+      .maybeSingle();
+
+  let { data, error } = await fetchRow();
   if (error) throw error;
+
+  // For brand-new Google OAuth users, allow a brief moment for handle_new_user trigger to commit
+  if (!data) {
+    await new Promise((r) => setTimeout(r, 450));
+    const retry = await fetchRow();
+    if (retry.error) throw retry.error;
+    data = retry.data;
+  }
+
+  if (!data) {
+    // Fallback profile object if trigger has not yet populated
+    const meta = session.user.user_metadata || {};
+    return {
+      id: session.user.id,
+      full_name: meta.full_name || meta.name || session.user.email?.split('@')[0] || 'Candidate',
+      role: 'student',
+      target_band: 7.5,
+      exam_type: 'academic',
+      is_suspended: false,
+    };
+  }
   return data;
 }
 
