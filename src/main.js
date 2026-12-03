@@ -8,6 +8,9 @@ import { loginView } from './views/login.js';
 import { planView, skillsHubView, analyticsView } from './views/student.js';
 import { dailyTrackerView } from './views/daily-tracker.js';
 import { dailyDrillsView } from './views/daily-drills.js';
+import { messagesView } from './views/messages.js';
+import { notificationBellHtml, initNotificationCenter } from './lib/notifications.js';
+import { mountInstallCornerPopup } from './lib/pwa.js';
 import { adminPanelView } from './views/admin-panel.js';
 import { studentsView } from './views/teacher-students.js';
 import { gradingListView, graderView } from './views/teacher-grading.js';
@@ -80,6 +83,7 @@ const routes = [
   { re: /^\/teacher\/handouts$/, view: testsView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
   { re: /^\/teacher\/planner$/, view: plannerView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
   { re: /^\/teacher\/daily-tracker$/, view: dailyTrackerView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
+  { re: /^\/teacher\/messages$/, view: messagesView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
 
   // Candidate Hub (/student/*) — 3 Core Pillars (IELTS Skills, IELTS Analytics, Daily To-Do)
   { re: /^\/student\/dashboard$/, view: planView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
@@ -88,6 +92,7 @@ const routes = [
   { re: /^\/student\/practice-sets\/([\w-]+)$/, view: dailyDrillsView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true, focus: true },
   { re: /^\/student\/analytics$/, view: analyticsView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
   { re: /^\/student\/daily-todo$/, view: dailyTrackerView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
+  { re: /^\/student\/messages$/, view: messagesView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
 
   // Fullscreen CDI Exam & Review Shells
   { re: /^\/student\/cdi-exam\/([\w-]+)$/, view: (r, c) => examView(r, { ...c, byTest: false }), roles: ['student', 'teacher', 'admin'], portal: 'student', shell: false },
@@ -119,7 +124,10 @@ const NAV_GROUPS = {
     },
     {
       label: 'DAILY TO-DO',
-      items: [['/student/daily-todo', 'Daily To-Do', 'tracker']],
+      items: [
+        ['/student/daily-todo', 'Daily To-Do', 'tracker'],
+        ['/student/messages', 'Messages', 'feedback'],
+      ],
     },
   ],
   teacher: [
@@ -132,6 +140,7 @@ const NAV_GROUPS = {
       items: [
         ['/teacher/planner', 'Weekly Planner', 'planner'],
         ['/teacher/daily-tracker', 'My Tracker', 'tracker'],
+        ['/teacher/messages', 'Messages', 'feedback'],
       ],
     },
     {
@@ -269,6 +278,7 @@ function ensureShell(portal, focusMode = false) {
           </div>
 
           <div class="flex shrink-0 items-center gap-1.5 sm:gap-3">
+            ${notificationBellHtml()}
             ${usePopoverControls ? displayPopoverHtml() : inlineDisplayControlsHtml()}
             <button type="button" id="signout" class="neu-raised-sm ${studentFocus ? 'hidden sm:inline-flex' : 'inline-flex'} h-10 items-center gap-1.5 rounded-2xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer" title="Sign out">
               ${icon('logout', 'h-4 w-4')}<span class="hidden sm:inline">Exit</span>
@@ -374,10 +384,16 @@ function ensureShell(portal, focusMode = false) {
       };
       document.addEventListener('click', onDocClick);
     }
+    const stopNotifs = initNotificationCenter(profile);
+    if (isStudentPortal && !studentFocus) {
+      setTimeout(() => mountInstallCornerPopup(), 800);
+    }
+
     document.addEventListener('keydown', onDocKey);
     shellCleanup = () => {
       document.removeEventListener('click', onDocClick);
       document.removeEventListener('keydown', onDocKey);
+      stopNotifs();
     };
 
     qs('#signout').onclick = () => supabase.auth.signOut();
