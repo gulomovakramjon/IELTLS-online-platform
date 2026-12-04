@@ -10,10 +10,10 @@ export async function plannerView(root) {
     supabase.from('tests').select('id,title,skill,duration_minutes').order('skill').order('title'),
   ]);
   if (s.error || t.error) { root.innerHTML = errorCard(s.error || t.error); return; }
-  if (!s.data.length) { root.innerHTML = pageHeader('Weekly planner') + emptyCard('No students yet.'); return; }
+  if (!s.data.length) { root.innerHTML = pageHeader('Assignments') + emptyCard('No students yet.'); return; }
   if (!s.data.find((x) => x.id === chosen)) chosen = s.data[0].id;
 
-  root.innerHTML = pageHeader('Weekly planner', 'Assign a test or a custom study task to a student, with a due date.') + `
+  root.innerHTML = pageHeader('Assignments', 'Assign a test or a custom study task to a student, with a due date.') + `
     <section class="card mb-8 p-5"><form id="f" class="grid gap-4 md:grid-cols-2">
       <div><label class="label" for="st">Student</label><select id="st" class="input">${s.data.map((x) => `<option value="${x.id}" ${x.id === chosen ? 'selected' : ''}>${esc(x.full_name || 'Unnamed student')}</option>`).join('')}</select></div>
       <div><label class="label" for="ts">Test</label><select id="ts" class="input"><option value="">Custom task (no test)</option>${t.data.map((x) => `<option value="${x.id}" data-title="${esc(x.title)}">${esc(x.skill)} · ${esc(x.title)} (${x.duration_minutes} min)</option>`).join('')}</select></div>
