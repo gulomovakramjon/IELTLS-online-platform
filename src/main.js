@@ -123,7 +123,7 @@ const NAV_GROUPS = {
       label: 'DAILY ROUTINE',
       items: [
         ['/teacher/tasks', 'Task Hub', 'drills'],
-        ['/teacher/planner', 'Weekly Planner', 'planner'],
+        ['/teacher/planner', 'Assignments', 'planner'],
         ['/teacher/messages', 'Messages', 'feedback'],
       ],
     },
