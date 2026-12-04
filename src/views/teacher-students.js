@@ -7,23 +7,77 @@ let selected = null;
 
 export async function studentsView(root) {
   loading(root);
-  const { data: students, error } = await supabase.from('profiles')
-    .select('id,full_name,target_band,exam_type,created_at').eq('role', 'student').order('full_name');
+  const { data: rawStudents, error } = await supabase.from('profiles')
+    .select('id,full_name,email,target_band,exam_type,created_at').eq('role', 'student').order('full_name');
   if (error) { root.innerHTML = errorCard(error); return; }
+  // Deduplicate defensively by id and lowercased email
+  const seenIds = new Set();
+  const seenEmails = new Set();
+  const students = (rawStudents || []).filter((s) => {
+    const em = (s.email || '').trim().toLowerCase();
+    if (seenIds.has(s.id) || (em && seenEmails.has(em))) return false;
+    seenIds.add(s.id);
+    if (em) seenEmails.add(em);
+    return true;
+  });
   if (!students.length) { root.innerHTML = pageHeader('Students') + emptyCard('No students yet. Students create their own account on the sign-in page and will appear here.'); return; }
   if (!students.find((s) => s.id === selected)) selected = students[0].id;
 
+  let searchQuery = '';
+  let examFilter = 'all';
+
   root.innerHTML = pageHeader('Student progress') + `
-    <div class="grid gap-6 lg:grid-cols-[14rem_1fr]">
-      <nav class="card h-fit p-2" aria-label="Students"><ul id="list">${students.map((s) =>
-        `<li><button class="nav-link block w-full text-left" data-s="${s.id}" ${s.id === selected ? 'aria-current="page"' : ''}>${esc(s.full_name || 'Unnamed student')}</button></li>`).join('')}</ul></nav>
-      <div id="detail"></div></div>`;
-  qsa('[data-s]', root).forEach((b) => b.onclick = () => {
-    selected = b.dataset.s;
-    qsa('[data-s]', root).forEach((x) => { if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+    <!-- Top Filter & Search Bar -->
+    <section class="bp-enter card mb-4 flex flex-wrap items-center gap-3 p-4 sm:p-5 lg:mb-6">
+      <div class="min-w-[200px] flex-1">
+        <input id="stu-search" type="search" class="input" placeholder="Search students by name…">
+      </div>
+      <select id="stu-exam-filter" class="input w-auto text-sm" aria-label="Filter by exam type">
+        <option value="all">All exams</option>
+        <option value="academic">Academic</option>
+        <option value="general">General Training</option>
+      </select>
+      <span id="stu-count" class="chip neu-inset-sm font-mono text-xs">${students.length} students</span>
+    </section>
+
+    <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-12 lg:gap-6">
+      <nav class="bp-enter bp-delay-1 card h-fit p-3 lg:sticky lg:top-20 lg:col-span-3" aria-label="Students">
+        <ul id="list" class="space-y-1"></ul>
+      </nav>
+      <div id="detail" class="bp-enter bp-delay-2 min-w-0 space-y-4 lg:col-span-9 lg:space-y-6"></div>
+    </div>`;
+
+  function renderRoster() {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = students.filter((s) => {
+      const matchName = !q || (s.full_name || '').toLowerCase().includes(q);
+      const matchExam = examFilter === 'all' || (s.exam_type || 'academic') === examFilter;
+      return matchName && matchExam;
+    });
+    const countEl = qs('#stu-count', root);
+    if (countEl) countEl.textContent = `${filtered.length} student${filtered.length === 1 ? '' : 's'}`;
+    const listEl = qs('#list', root);
+    if (!filtered.length) {
+      listEl.innerHTML = '<li class="px-3 py-4 text-center text-xs text-muted">No matching students.</li>';
+      return;
+    }
+    if (!filtered.find((s) => s.id === selected)) selected = filtered[0].id;
+    listEl.innerHTML = filtered.map((s) =>
+      `<li><button class="nav-link w-full justify-between text-left" data-s="${s.id}" ${s.id === selected ? 'aria-current="page"' : ''}><span class="truncate">${esc(s.full_name || 'Unnamed student')}</span><span class="font-mono text-[10px] uppercase text-muted">${esc((s.exam_type || 'ac').slice(0, 2))}</span></button></li>`
+    ).join('');
+    qsa('[data-s]', listEl).forEach((b) => {
+      b.onclick = () => {
+        selected = b.dataset.s;
+        qsa('[data-s]', listEl).forEach((x) => { if (x === b) x.setAttribute('aria-current', 'page'); else x.removeAttribute('aria-current'); });
+        detail(students.find((s) => s.id === selected));
+      };
+    });
     detail(students.find((s) => s.id === selected));
-  });
-  detail(students.find((s) => s.id === selected));
+  }
+
+  qs('#stu-search', root).oninput = (e) => { searchQuery = e.target.value; renderRoster(); };
+  qs('#stu-exam-filter', root).onchange = (e) => { examFilter = e.target.value; renderRoster(); };
+  renderRoster();
 
   async function detail(s) {
     const box = qs('#detail', root);

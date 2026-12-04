@@ -2,6 +2,7 @@ import { esc, qs, qsa, toast } from '../lib/ui.js';
 import { icon } from '../lib/icons.js';
 import { neuToggleHtml, neuProgressHtml } from '../lib/neu.js';
 import { DRILL_MODULES } from '../lib/drillModules.js';
+import { autoVerifyPracticeSet } from '../lib/todo-engine.js';
 
 function copyText(text) {
   if (navigator.clipboard?.writeText) {
@@ -23,7 +24,7 @@ const STAGE_TABS = [
   ['drills', '4. Practice Set'],
 ];
 
-export async function dailyDrillsView(root, { params = [] } = {}) {
+export async function dailyDrillsView(root, { params = [], profile = null } = {}) {
   const initialSlug = params[0] || '';
   let modIdx = Math.max(0, DRILL_MODULES.findIndex((m) => m.id === initialSlug));
   if (modIdx < 0) modIdx = 0;
@@ -730,7 +731,10 @@ export async function dailyDrillsView(root, { params = [] } = {}) {
       st.gapChecked = true;
       st.gapScore = mod.drill1.items.filter((it, idx) => (st.gapValues[idx] || '').trim().toLowerCase() === it.answer.toLowerCase()).length;
       syncDrill1Ui();
-      toast(st.gapScore === mod.drill1.items.length ? 'Perfect score!' : `${st.gapScore} / ${mod.drill1.items.length} correct.`);
+      if (profile && st.gapScore >= Math.ceil(mod.drill1.items.length * 0.6)) {
+        autoVerifyPracticeSet(profile, mod.id);
+      }
+      toast(st.gapScore === mod.drill1.items.length ? 'Perfect score! Practice Set verified.' : `${st.gapScore} / ${mod.drill1.items.length} correct.`);
     };
     qs('#dd-d1-toggle-key', root).onclick = () => {
       st.answerKeyOpen = !st.answerKeyOpen;
