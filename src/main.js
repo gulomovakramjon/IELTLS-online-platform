@@ -7,7 +7,6 @@ import { initPresence, trackPath, stopPresence } from './lib/presence.js';
 import { loginView } from './views/login.js';
 import { planView, skillsHubView, analyticsView } from './views/student.js';
 import { dailyTrackerView } from './views/daily-tracker.js';
-import { dailyDrillsView } from './views/daily-drills.js';
 import { messagesView } from './views/messages.js';
 import { notificationBellHtml, initNotificationCenter } from './lib/notifications.js';
 import { mountInstallCornerPopup, isAppInstalled, triggerAppInstall } from './lib/pwa.js';
@@ -16,6 +15,7 @@ import { studentsView } from './views/teacher-students.js';
 import { gradingListView, graderView } from './views/teacher-grading.js';
 import { testsView } from './views/teacher-tests.js';
 import { plannerView } from './views/teacher-planner.js';
+import { teacherTasksView } from './views/teacher-tasks.js';
 import { examView, reviewView } from './exam/start.js';
 
 const app = qs('#app');
@@ -82,14 +82,13 @@ const routes = [
   { re: /^\/teacher\/tests$/, view: testsView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
   { re: /^\/teacher\/handouts$/, view: testsView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
   { re: /^\/teacher\/planner$/, view: plannerView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
+  { re: /^\/teacher\/tasks$/, view: teacherTasksView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
   { re: /^\/teacher\/daily-tracker$/, view: dailyTrackerView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
   { re: /^\/teacher\/messages$/, view: messagesView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
 
-  // Candidate Hub (/student/*) — 3 Core Pillars (IELTS Skills, IELTS Analytics, Daily To-Do)
+  // Candidate Hub (/student/*) — Strict Nav-Bar-Only 5 Sections (To-Do & Practice unified)
   { re: /^\/student\/dashboard$/, view: planView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
   { re: /^\/student\/skills$/, view: skillsHubView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
-  { re: /^\/student\/practice-sets$/, view: dailyDrillsView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true, focus: true },
-  { re: /^\/student\/practice-sets\/([\w-]+)$/, view: dailyDrillsView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true, focus: true },
   { re: /^\/student\/analytics$/, view: analyticsView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
   { re: /^\/student\/daily-todo$/, view: dailyTrackerView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
   { re: /^\/student\/messages$/, view: messagesView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
@@ -102,30 +101,15 @@ const routes = [
 ];
 
 const NAV_GROUPS = {
-  // 3 Core Pillars for Student Portal
+  // Minimal 5-Item Nav-Bar-Only Student Navigation
   student: [
     {
       label: '',
-      items: [['/student/dashboard', 'Home', 'home']],
-    },
-    {
-      label: 'IELTS SKILLS',
       items: [
-        ['/student/skills?skill=listening', 'Listening', 'listening'],
-        ['/student/skills?skill=reading', 'Reading', 'reading'],
-        ['/student/skills?skill=writing', 'Writing', 'writing'],
-        ['/student/skills?skill=speaking', 'Speaking', 'speaking'],
-        ['/student/practice-sets', 'Practice Sets', 'drills'],
-      ],
-    },
-    {
-      label: 'IELTS ANALYTICS',
-      items: [['/student/analytics', 'IELTS Analytics', 'progress']],
-    },
-    {
-      label: 'DAILY TO-DO',
-      items: [
-        ['/student/daily-todo', 'Daily To-Do', 'tracker'],
+        ['/student/dashboard', 'Home', 'home'],
+        ['/student/skills', 'Skills', 'tests'],
+        ['/student/analytics', 'Analytics', 'progress'],
+        ['/student/daily-todo', 'To-Do & Practice', 'tracker'],
         ['/student/messages', 'Messages', 'feedback'],
       ],
     },
@@ -138,8 +122,8 @@ const NAV_GROUPS = {
     {
       label: 'DAILY ROUTINE',
       items: [
+        ['/teacher/tasks', 'Task Hub', 'drills'],
         ['/teacher/planner', 'Weekly Planner', 'planner'],
-        ['/teacher/daily-tracker', 'My Tracker', 'tracker'],
         ['/teacher/messages', 'Messages', 'feedback'],
       ],
     },
@@ -157,8 +141,9 @@ const NAV_GROUPS = {
       items: [['/admin', 'Command Center', 'admin']],
     },
     {
-      label: 'ANALYTICS',
+      label: 'MANAGEMENT',
       items: [
+        ['/teacher/tasks', 'Task Hub', 'drills'],
         ['/teacher/students', 'Student Roster', 'students'],
         ['/teacher/grading', 'Grading Studio', 'grading'],
       ],
@@ -176,8 +161,9 @@ function normalizeLegacyPath(path) {
   if (path.startsWith('/t/')) return '/teacher/' + path.slice(3);
   if (path === '/s/plan' || path === '/student' || path === '/student/plan') return '/student/dashboard';
   if (path === '/s/tracker' || path === '/student/daily-tracker') return '/student/daily-todo';
-  if (path === '/student/daily-drills') return '/student/practice-sets';
-  if (path.startsWith('/student/daily-drills/')) return '/student/practice-sets/' + path.slice('/student/daily-drills/'.length);
+  if (path === '/student/daily-drills' || path === '/student/practice-sets') return '/student/daily-todo?tab=practice';
+  if (path.startsWith('/student/daily-drills/')) return '/student/daily-todo?tab=practice&set=' + path.slice('/student/daily-drills/'.length);
+  if (path.startsWith('/student/practice-sets/')) return '/student/daily-todo?tab=practice&set=' + path.slice('/student/practice-sets/'.length);
   if (path === '/student/cdi-exam') return '/student/skills';
   if (path === '/s/mistakes' || path === '/student/error-notebook' || path === '/student/mistakes') return '/student/analytics?tab=mistakes';
   if (path === '/student/progress' || path === '/student/feedback') return '/student/analytics';
