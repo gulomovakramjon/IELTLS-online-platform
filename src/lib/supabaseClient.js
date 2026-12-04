@@ -34,16 +34,21 @@ export async function getMyProfile() {
   const fetchRow = () =>
     supabase
       .from('profiles')
-      .select('id, full_name, role, target_band, exam_type, is_suspended')
+      .select('id, full_name, email, role, target_band, exam_type, is_suspended')
       .eq('id', session.user.id)
       .maybeSingle();
 
   let { data, error } = await fetchRow();
   if (error) throw error;
 
-  // For brand-new Google OAuth users, allow a brief moment for handle_new_user trigger to commit
+  // For brand-new Google OAuth / signup users, upsert idempotently on id so no duplicates ever form
   if (!data) {
-    await new Promise((r) => setTimeout(r, 450));
+    const meta = session.user.user_metadata || {};
+    const fallbackName = meta.full_name || meta.name || session.user.email?.split('@')[0] || 'Candidate';
+    await supabase.from('profiles').upsert(
+      { id: session.user.id, full_name: fallbackName, email: (session.user.email || '').toLowerCase() || null },
+      { onConflict: 'id', ignoreDuplicates: true }
+    );
     const retry = await fetchRow();
     if (retry.error) throw retry.error;
     data = retry.data;
