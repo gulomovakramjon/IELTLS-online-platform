@@ -6,7 +6,7 @@ import { startPracticeSession } from './practice-tracker.js';
 
 const BUCKET = 'course-assets';
 const MAX_BYTES = 50 * 1024 * 1024; // 50 MB Supabase limit
-const ALLOWED_EXT = /\.(zip|html?|pdf|docx?|png|jpe?g|webp)$/i;
+const ALLOWED_EXT = /\.(zip|html?|pdf|docx?|pptx?|txt|rtf|png|jpe?g|webp|gif|mp3|wav|m4a|ogg|mp4|webm)$/i;
 const ASSET_EXT = /\.(mp3|mp4|wav|ogg|m4a|webm|png|jpe?g|gif|webp|svg|css|js|woff2?|ttf|json)$/i;
 
 const MIME_MAP = {
@@ -44,14 +44,26 @@ function cleanFileName(name) {
   return name.replace(/[^a-zA-Z0-9._-]+/g, '_');
 }
 
-function detectContentType(filename) {
-  const ext = (filename.split('.').pop() || '').toLowerCase();
-  if (ext === 'zip') return 'zip';
-  if (ext === 'html' || ext === 'htm') return 'html';
-  if (ext === 'pdf') return 'pdf';
-  if (ext === 'doc' || ext === 'docx') return 'docx';
-  if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) return 'image';
+export function detectContentType(fileOrName) {
+  const name = typeof fileOrName === 'string' ? fileOrName : (fileOrName?.name || '');
+  const mime = typeof fileOrName === 'object' ? (fileOrName?.type || '').toLowerCase() : '';
+  const cleanName = name.trim();
+  const ext = cleanName.includes('.') ? cleanName.split('.').pop().toLowerCase() : '';
+  if (ext === 'zip' || mime.includes('zip')) return 'zip';
+  if (ext === 'html' || ext === 'htm' || mime === 'text/html') return 'html';
+  if (ext === 'pdf' || mime === 'application/pdf') return 'pdf';
+  if (ext === 'doc' || ext === 'docx' || mime.includes('wordprocessingml') || mime === 'application/msword') return 'docx';
+  if (['png', 'jpg', 'jpeg', 'webp', 'gif'].includes(ext) || mime.startsWith('image/')) return 'image';
   return 'file';
+}
+
+export function isSupportedUploadFile(file) {
+  if (!file) return false;
+  const name = (file.name || '').trim();
+  const mime = (file.type || '').toLowerCase();
+  if (ALLOWED_EXT.test(name)) return true;
+  if (/zip|html|pdf|word|image|audio|video|text\/plain/i.test(mime)) return true;
+  return false;
 }
 
 export function parseYouTubeId(url) {
@@ -211,7 +223,7 @@ function rewriteHtmlAssetRefs(html, pathMap, baseMap) {
 
 export async function uploadPackageOrFile({ file, onProgress = () => {} }) {
   const packageId = crypto.randomUUID();
-  const cType = detectContentType(file.name);
+  const cType = detectContentType(file);
 
   if (cType === 'zip') {
     onProgress(10, 'Loading ZIP unpacker…');
@@ -654,8 +666,8 @@ export function mountTeacherDropzone(container, { section, profile, onPublished 
 
   const handleFile = (file) => {
     if (!file) return;
-    if (!ALLOWED_EXT.test(file.name)) {
-      return toast('Unsupported file type. Allowed: .zip, .html, .pdf, .docx, .png, .jpg, .webp', 'error');
+    if (!isSupportedUploadFile(file)) {
+      return toast('Unsupported file type. Allowed: .zip, .html, .pdf, .docx, images, audio/video.', 'error');
     }
     if (file.size > MAX_BYTES) {
       return toast('File exceeds 50 MB limit.', 'error');
