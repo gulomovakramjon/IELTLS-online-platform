@@ -6,7 +6,7 @@ import { loadAndAutoVerifyTodo, toggleTodoCompletion, formatDueLabel } from '../
 import { dailyDrillsView } from './daily-drills.js';
 
 export async function dailyTrackerView(root, { profile, query }) {
-  loading(root);
+  loading(root, 'todo');
   let activeTab = query?.get('tab') === 'practice' ? 'practice' : 'todo';
   let activeSetSlug = query?.get('set') || '';
   let practiceCleanup = null;

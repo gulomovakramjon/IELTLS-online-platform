@@ -6,7 +6,7 @@ import { lineChart, accuracyBar } from '../lib/chart.js';
 let selected = null;
 
 export async function studentsView(root) {
-  loading(root);
+  loading(root, 'students');
   const { data: rawStudents, error } = await supabase.from('profiles')
     .select('id,full_name,email,target_band,exam_type,created_at').eq('role', 'student').order('full_name');
   if (error) { root.innerHTML = errorCard(error); return; }
@@ -81,7 +81,7 @@ export async function studentsView(root) {
 
   async function detail(s) {
     const box = qs('#detail', root);
-    loading(box);
+    loading(box, 'analytics', { embedded: true });
     const [att, asg, mis, trk] = await Promise.all([
       supabase.from('attempts').select('id,band_score,status,completed_at,answers_json,tests(skill,title)').eq('user_id', s.id).order('completed_at'),
       supabase.from('assignments').select('id,status').eq('student_id', s.id),

@@ -22,7 +22,7 @@ const pretty = (s) => { try { return JSON.stringify(JSON.parse(s), null, 2); } c
 export async function testsView(root) {
   let editing = null; // test row or null
   const load = async () => {
-    loading(root);
+    loading(root, 'table');
     const { data, error } = await supabase.from('tests').select('id,title,skill,exam_type,duration_minutes,created_at').order('created_at', { ascending: false });
     if (error) { root.innerHTML = errorCard(error); return; }
     root.innerHTML = pageHeader('Test library', 'Create tests for all four skills. Answer keys are stored separately and never sent to students.') + `

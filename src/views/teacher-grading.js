@@ -7,7 +7,7 @@ import { getMic, makeRecorder, stopStream, extFor, baseType } from '../exam/reco
 export async function gradingListView(root) {
   let tab = 'pending_review';
   const draw = async () => {
-    loading(root);
+    loading(root, 'grading');
     const { data, error } = await supabase.from('attempts')
       .select('id,status,completed_at,band_score,tests(title,skill),profiles(full_name)')
       .in('status', tab === 'pending_review' ? ['pending_review'] : ['graded'])
@@ -29,7 +29,7 @@ export async function gradingListView(root) {
 
 /* ---------- Grader ---------- */
 export async function graderView(root, { params }) {
-  loading(root);
+  loading(root, 'grader');
   const { data: a, error } = await supabase.from('attempts')
     .select('*,tests(title,skill,content_json),profiles(full_name)').eq('id', params[0]).single();
   if (error) { root.innerHTML = errorCard(error); return; }

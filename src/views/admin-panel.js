@@ -122,7 +122,7 @@ export async function adminPanelView(root, { profile }) {
   }
 
   async function renderTab(force = false) {
-    loading(body);
+    loading(body, activeTab === 'overview' ? 'admin' : activeTab === 'tasks' ? 'tasks' : 'table');
     try {
       if (activeTab === 'overview') await renderOverview(force);
       else if (activeTab === 'users') await renderUsers(force);
@@ -473,7 +473,7 @@ export async function adminPanelView(root, { profile }) {
 
     const loadDate = async () => {
       const box = qs('#trk-content', body);
-      loading(box);
+      loading(box, 'list');
       const [studRes, trkRes, asgRes] = await Promise.all([
         supabase.from('profiles').select('id,full_name').eq('role', 'student').order('full_name'),
         supabase.from('daily_tracker_logs').select('*').eq('report_date', date),

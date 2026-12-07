@@ -25,7 +25,7 @@ function getGreeting() {
 
 /* ---------- Student Home (/student/dashboard) — Distraction-Free, Ranking Replaces Streak ---------- */
 export async function planView(root, { profile }) {
-  loading(root);
+  loading(root, 'dashboard');
   let targetBand = Number(profile.target_band || 7.5);
   let editingDate = false;
 
@@ -235,8 +235,8 @@ const SKILL_META = {
 };
 
 export async function skillSectionView(root, { profile, skill = 'listening', query }) {
-  loading(root);
   const meta = SKILL_META[skill] || SKILL_META.listening;
+  loading(root, 'skill', { hasSubTabs: Boolean(meta.subTabs) });
   const subParam = query?.get('sub') || '';
   let activeSub = 'tests';
   if (skill === 'listening' && subParam === 'podcasts') activeSub = 'podcasts';
@@ -428,7 +428,7 @@ export async function skillsHubView(root, { profile, query }) {
 
 /* ---------- IELTS Band Analytics (Embedded in Profile & Accessible at /student/analytics) ---------- */
 export async function analyticsView(root, { profile, query, embedded = false } = {}) {
-  loading(root);
+  loading(root, 'analytics', { embedded });
   let activeTab = (query?.get('sub') === 'mistakes' || query?.get('tab') === 'mistakes') ? 'mistakes' : 'progress';
   let mistakeModule = 'all';
   let mistakeStatus = 'review';

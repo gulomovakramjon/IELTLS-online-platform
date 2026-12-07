@@ -24,7 +24,7 @@ function detectFileContentType(filename) {
 }
 
 export async function teacherTasksView(root, { profile }) {
-  loading(root);
+  loading(root, 'tasks');
   let activeTab = 'global'; // 'global' | 'individual' | 'overview'
   let studentSearch = '';
 

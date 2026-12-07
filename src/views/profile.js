@@ -14,7 +14,7 @@ import {
 import { analyticsView } from './student.js';
 
 export async function profileView(root, { profile, query, initialTab } = {}) {
-  loading(root);
+  loading(root, 'profile');
   const tabParam = initialTab || query?.get('tab') || 'overview';
   let activeTab = ['overview', 'analytics', 'settings'].includes(tabParam) ? tabParam : 'overview';
   let rankData = await fetchLeaderboardAndMyRank(profile);

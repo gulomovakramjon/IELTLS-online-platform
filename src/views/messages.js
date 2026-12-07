@@ -10,7 +10,7 @@ function fmtTime(iso) {
 }
 
 export async function messagesView(root, { profile }) {
-  loading(root);
+  loading(root, 'messages');
   const isStaff = profile.role === 'teacher' || profile.role === 'admin';
 
   async function loadContacts() {

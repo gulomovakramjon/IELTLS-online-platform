@@ -4,7 +4,7 @@ import { esc, qs, qsa, loading, pageHeader, errorCard, emptyCard, fmtDate, toast
 let chosen = null;
 
 export async function plannerView(root) {
-  loading(root);
+  loading(root, 'table');
   const [s, t] = await Promise.all([
     supabase.from('profiles').select('id,full_name').eq('role', 'student').order('full_name'),
     supabase.from('tests').select('id,title,skill,duration_minutes').order('skill').order('title'),
@@ -43,7 +43,7 @@ export async function plannerView(root) {
 
   async function list() {
     const box = qs('#list', root);
-    loading(box);
+    loading(box, 'list');
     const { data, error } = await supabase.from('assignments').select('id,title,due_date,status,tests(skill)')
       .eq('student_id', qs('#st', root).value).order('due_date', { ascending: true, nullsFirst: false });
     if (error) { box.innerHTML = errorCard(error); return; }
