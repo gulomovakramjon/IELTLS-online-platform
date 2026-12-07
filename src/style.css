@@ -389,6 +389,15 @@ mark.evidence { background: rgba(34, 197, 94, 0.28); color: inherit; border-radi
   box-shadow: inset 4px 4px 8px var(--inset-dark), inset -4px -4px 8px var(--inset-light), 0 0 0 4px rgba(126, 211, 33, 0.15);
   transform: translateY(-1px);
 }
+.bp-auth-page input:-webkit-autofill,
+.bp-auth-page input:-webkit-autofill:hover,
+.bp-auth-page input:-webkit-autofill:focus,
+.bp-auth-page input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+  -webkit-text-fill-color: var(--text-main) !important;
+  transition: background-color 9999s ease-in-out 0s;
+  caret-color: var(--text-main);
+}
 .bp-auth-page .neu-checkbox {
   appearance: none;
   width: 20px;
