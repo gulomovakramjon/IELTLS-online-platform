@@ -113,12 +113,29 @@ export async function adminPanelView(root, { profile }) {
   async function ensureUsers(force = false) {
     if (!force && usersCache.length) return usersCache;
     const [uRes, sRes] = await Promise.all([
-      callFn('admin-users', { action: 'list' }),
+      callFn('admin-users', { action: 'list' }).catch(async () => {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('id,full_name,email,role,target_band,exam_type,is_suspended,created_at')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        return { users: (data || []).map((p) => ({ ...p, stats: {} })) };
+      }),
       supabase.from('platform_settings').select('*').eq('id', 1).maybeSingle(),
     ]);
     usersCache = uRes.users || [];
     if (sRes.data) settingsCache = sRes.data;
     return usersCache;
+  }
+
+  async function grantOrRevokeRole(userId, nextRole) {
+    const { error } = await supabase.rpc('admin_set_user_role', {
+      target_user_id: userId,
+      new_role: nextRole,
+    });
+    if (error) {
+      await callFn('admin-users', { action: 'update', user_id: userId, role: nextRole });
+    }
   }
 
   async function renderTab(force = false) {
@@ -242,16 +259,29 @@ export async function adminPanelView(root, { profile }) {
 
       <section class="card mb-6 p-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="font-display text-xl">Add new user</h2>
-          <span class="text-xs text-muted">Email is auto-confirmed immediately — user can log in right away.</span>
+          <div>
+            <h2 class="font-display text-xl">Add User or Teacher</h2>
+            <p id="nu-hint" class="mt-0.5 text-xs text-muted">Email is auto-confirmed immediately — user can log in right away.</p>
+          </div>
+          <div class="neu-inset inline-grid grid-cols-2 gap-1 rounded-2xl p-1" role="tablist" aria-label="New account type">
+            <button type="button" data-add-mode="student" class="neu-lime-pill rounded-xl px-3.5 py-1.5 text-xs font-semibold cursor-pointer">+ Add Student</button>
+            <button type="button" data-add-mode="teacher" class="rounded-xl px-3.5 py-1.5 text-xs font-semibold text-[var(--bp-ink-secondary)] cursor-pointer">+ Add Teacher</button>
+          </div>
+        </div>
+        <div id="nu-teacher-banner" class="hidden neu-inset-sm mt-3 rounded-2xl px-3.5 py-2.5 text-xs text-[var(--bp-ink-secondary)]">
+          <strong class="text-[var(--bp-lime-start)]">Teacher Access Included:</strong> Full Tutor Studio permissions — Task Hub, Grading Studio, Student Roster, Assignments, Handouts &amp; Direct Messages.
         </div>
         <form id="add-user-form" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <input id="nu-name" class="input" placeholder="Full name *" required>
           <input id="nu-email" type="email" class="input" placeholder="Email *" required>
           <input id="nu-pw" type="password" minlength="6" class="input" placeholder="Password (6+ chars) *" required>
-          <select id="nu-role" class="input"><option value="student">Student</option><option value="teacher">Teacher / Admin</option></select>
+          <select id="nu-role" class="input">
+            <option value="student">Student</option>
+            <option value="teacher">Teacher (Tutor Studio)</option>
+            <option value="admin">Admin (Full Access)</option>
+          </select>
           <select id="nu-band" class="input"><option value="">Target band…</option>${Array.from({ length: 11 }, (_, i) => 4 + i * 0.5).map((v) => `<option value="${v}">${v.toFixed(1)}</option>`).join('')}</select>
-          <button class="btn btn-primary" type="submit">+ Add user</button>
+          <button id="nu-submit" class="btn btn-primary" type="submit">+ Add Student</button>
         </form>
       </section>
 
@@ -297,9 +327,24 @@ export async function adminPanelView(root, { profile }) {
       toast('Platform settings saved');
     };
 
+    const syncAddMode = (roleVal) => {
+      const isTeacherRole = roleVal === 'teacher' || roleVal === 'admin';
+      qs('#nu-role', body).value = roleVal;
+      qs('#nu-band', body).classList.toggle('hidden', isTeacherRole);
+      qs('#nu-teacher-banner', body).classList.toggle('hidden', !isTeacherRole);
+      qs('#nu-submit', body).textContent = roleVal === 'admin' ? '+ Add Admin' : isTeacherRole ? '+ Add Teacher' : '+ Add Student';
+      qsa('[data-add-mode]', body).forEach((b) => {
+        const active = (b.dataset.addMode === 'teacher' && isTeacherRole) || (b.dataset.addMode === 'student' && !isTeacherRole);
+        b.className = `rounded-xl px-3.5 py-1.5 text-xs font-semibold cursor-pointer ${active ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}`;
+      });
+    };
+    qsa('[data-add-mode]', body).forEach((b) => { b.onclick = () => syncAddMode(b.dataset.addMode); });
+    qs('#nu-role', body).onchange = (e) => syncAddMode(e.target.value);
+
     qs('#add-user-form', body).onsubmit = async (e) => {
       e.preventDefault();
       const btn = qs('button[type=submit]', e.target);
+      const chosenRole = qs('#nu-role', body).value;
       btn.disabled = true;
       try {
         await callFn('admin-users', {
@@ -307,10 +352,10 @@ export async function adminPanelView(root, { profile }) {
           full_name: qs('#nu-name', body).value.trim(),
           email: qs('#nu-email', body).value.trim(),
           password: qs('#nu-pw', body).value,
-          role: qs('#nu-role', body).value,
-          target_band: qs('#nu-band', body).value || null,
+          role: chosenRole,
+          target_band: chosenRole === 'student' ? (qs('#nu-band', body).value || null) : null,
         });
-        toast('User created successfully');
+        toast(chosenRole === 'student' ? 'Student created successfully' : `${chosenRole === 'admin' ? 'Admin' : 'Teacher'} added with full access!`);
         await renderUsers(true);
       } catch (err) {
         toast(err.message, 'error');
@@ -318,58 +363,127 @@ export async function adminPanelView(root, { profile }) {
       }
     };
 
+    const roleLabel = (r) => (r === 'admin' ? 'Admin' : r === 'teacher' ? 'Teacher' : 'Student');
+    const roleChipCls = (r) => (r === 'admin' || r === 'teacher' ? 'bg-primary-soft text-primary' : 'border border-line text-muted');
+
     const drawTable = () => {
       const q = search.toLowerCase();
       const rows = usersCache.filter((u) => {
         if (q && !`${u.full_name} ${u.email}`.toLowerCase().includes(q)) return false;
         if (filter === 'student' && u.role !== 'student') return false;
-        if (filter === 'teacher' && u.role !== 'teacher') return false;
+        if (filter === 'teacher' && u.role !== 'teacher' && u.role !== 'admin') return false;
         if (filter === 'online' && !online.has(u.id)) return false;
         if (filter === 'suspended' && !u.is_suspended) return false;
         return true;
       });
 
+      const roleActionBtn = (u, isMe) => {
+        if (isMe) return '';
+        const isTeacherOrAdmin = u.role === 'teacher' || u.role === 'admin';
+        const nextRole = isTeacherOrAdmin ? 'student' : 'teacher';
+        const label = isTeacherOrAdmin ? 'Revoke Teacher' : 'Grant Teacher';
+        const cls = isTeacherOrAdmin ? 'btn btn-secondary px-2.5 py-1 text-xs' : 'btn btn-primary px-2.5 py-1 text-xs';
+        return `<button type="button" class="${cls}" data-role-u="${u.id}" data-next-role="${nextRole}">${label}</button>`;
+      };
+
       qs('#u-table', body).innerHTML = rows.length ? `
-        <table class="w-full text-sm">
-          <thead class="text-left text-muted">
-            <tr>
-              <th class="p-2.5 font-medium">User</th>
-              <th class="p-2.5 font-medium">Status</th>
-              <th class="p-2.5 font-medium">Role</th>
-              <th class="p-2.5 font-medium">Progress</th>
-              <th class="p-2.5 font-medium">Last seen</th>
-              <th class="p-2.5 text-right font-medium">Controls</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rows.map((u) => {
-              const isMe = u.id === profile.id;
-              const isOn = online.has(u.id);
-              return `<tr class="border-t border-line">
-                <td class="p-2.5">
-                  <p class="font-medium">${esc(u.full_name || 'Unnamed')}${isMe ? ' <span class="text-xs text-primary">(You)</span>' : ''}</p>
-                  <p class="text-xs text-muted">${esc(u.email)}</p>
-                  ${u.admin_notes ? `<p class="mt-0.5 text-xs italic text-muted">${esc(u.admin_notes)}</p>` : ''}
-                </td>
-                <td class="p-2.5">
-                  <div data-online-uid="${u.id}">${isOn ? '<span class="inline-flex items-center gap-1.5 text-xs font-medium text-success"><span class="h-2 w-2 rounded-full bg-success"></span>Online</span>' : '<span class="text-xs text-muted">Offline</span>'}</div>
-                  ${u.is_suspended ? '<span class="chip mt-1 bg-danger/15 text-danger">Suspended</span>' : ''}
-                </td>
-                <td class="p-2.5"><span class="chip ${u.role === 'teacher' ? 'bg-primary-soft text-primary' : 'border border-line text-muted'}">${u.role === 'teacher' ? 'Admin' : 'Student'}</span></td>
-                <td class="p-2.5 text-xs text-muted">
-                  <p>Band: <strong class="text-ink">${u.stats?.avg_band != null ? Number(u.stats.avg_band).toFixed(1) : '–'}</strong> / Target ${u.target_band != null ? Number(u.target_band).toFixed(1) : '–'}</p>
-                  <p>Tasks: ${u.stats?.assignments_done ?? 0}/${u.stats?.assignments_total ?? 0} · Tests: ${u.stats?.attempts ?? 0}</p>
-                </td>
-                <td class="p-2.5 text-xs text-muted tabular-nums">${fmtTimeAgo(u.last_seen_at)}</td>
-                <td class="p-2.5 text-right whitespace-nowrap">
+        <!-- Desktop Table (>= 768px) -->
+        <div class="hidden md:block">
+          <table class="w-full text-sm">
+            <thead class="text-left text-muted">
+              <tr>
+                <th class="p-2.5 font-medium">User</th>
+                <th class="p-2.5 font-medium">Status</th>
+                <th class="p-2.5 font-medium">Role</th>
+                <th class="p-2.5 font-medium">Progress</th>
+                <th class="p-2.5 font-medium">Last seen</th>
+                <th class="p-2.5 text-right font-medium">Controls</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rows.map((u) => {
+                const isMe = u.id === profile.id;
+                const isOn = online.has(u.id);
+                return `<tr class="border-t border-line">
+                  <td class="p-2.5">
+                    <p class="font-medium">${esc(u.full_name || 'Unnamed')}${isMe ? ' <span class="text-xs text-primary">(You)</span>' : ''}</p>
+                    <p class="text-xs text-muted">${esc(u.email)}</p>
+                    ${u.admin_notes ? `<p class="mt-0.5 text-xs italic text-muted">${esc(u.admin_notes)}</p>` : ''}
+                  </td>
+                  <td class="p-2.5">
+                    <div data-online-uid="${u.id}">${isOn ? '<span class="inline-flex items-center gap-1.5 text-xs font-medium text-success"><span class="h-2 w-2 rounded-full bg-success"></span>Online</span>' : '<span class="text-xs text-muted">Offline</span>'}</div>
+                    ${u.is_suspended ? '<span class="chip mt-1 bg-danger/15 text-danger">Suspended</span>' : ''}
+                  </td>
+                  <td class="p-2.5"><span class="chip ${roleChipCls(u.role)}">${roleLabel(u.role)}</span></td>
+                  <td class="p-2.5 text-xs text-muted">
+                    <p>Band: <strong class="text-ink">${u.stats?.avg_band != null ? Number(u.stats.avg_band).toFixed(1) : '–'}</strong> / Target ${u.target_band != null ? Number(u.target_band).toFixed(1) : '–'}</p>
+                    <p>Tasks: ${u.stats?.assignments_done ?? 0}/${u.stats?.assignments_total ?? 0} · Tests: ${u.stats?.attempts ?? 0}</p>
+                  </td>
+                  <td class="p-2.5 text-xs text-muted tabular-nums">${fmtTimeAgo(u.last_seen_at)}</td>
+                  <td class="p-2.5 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1.5">
+                      ${roleActionBtn(u, isMe)}
+                      <button class="btn btn-secondary px-2.5 py-1 text-xs" data-edit-u="${u.id}">Edit</button>
+                      ${!isMe ? `<button class="btn btn-quiet px-2.5 py-1 text-xs" data-susp-u="${u.id}">${u.is_suspended ? 'Activate' : 'Suspend'}</button>
+                        <button class="btn btn-danger px-2.5 py-1 text-xs" data-del-u="${u.id}">Delete</button>` : ''}
+                    </div>
+                  </td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile User Cards (< 768px) -->
+        <div class="space-y-3 md:hidden">
+          ${rows.map((u) => {
+            const isMe = u.id === profile.id;
+            const isOn = online.has(u.id);
+            return `
+              <article class="neu-inset-sm space-y-3 rounded-2xl p-4">
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate font-bold text-[var(--bp-ink-primary)]">${esc(u.full_name || 'Unnamed')}${isMe ? ' <span class="text-xs text-primary">(You)</span>' : ''}</p>
+                    <p class="truncate text-xs text-muted">${esc(u.email)}</p>
+                  </div>
+                  <span class="chip shrink-0 ${roleChipCls(u.role)}">${roleLabel(u.role)}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
+                  <span data-online-uid="${u.id}">${isOn ? '<span class="inline-flex items-center gap-1 font-medium text-success"><span class="h-2 w-2 rounded-full bg-success"></span>Online</span>' : 'Offline'}</span>
+                  <span>·</span>
+                  <span>Band ${u.stats?.avg_band != null ? Number(u.stats.avg_band).toFixed(1) : '–'}</span>
+                  ${u.is_suspended ? '<span class="chip bg-danger/15 text-danger">Suspended</span>' : ''}
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                  ${roleActionBtn(u, isMe)}
                   <button class="btn btn-secondary px-2.5 py-1 text-xs" data-edit-u="${u.id}">Edit</button>
                   ${!isMe ? `<button class="btn btn-quiet px-2.5 py-1 text-xs" data-susp-u="${u.id}">${u.is_suspended ? 'Activate' : 'Suspend'}</button>
                     <button class="btn btn-danger px-2.5 py-1 text-xs" data-del-u="${u.id}">Delete</button>` : ''}
-                </td>
-              </tr>`;
-            }).join('')}
-          </tbody>
-        </table>` : '<p class="p-4 text-sm text-muted">No matching users.</p>';
+                </div>
+              </article>`;
+          }).join('')}
+        </div>` : '<p class="p-4 text-sm text-muted">No matching users.</p>';
+
+      qsa('[data-role-u]', body).forEach((b) => {
+        b.onclick = async () => {
+          const u = usersCache.find((x) => x.id === b.dataset.roleU);
+          const nextRole = b.dataset.nextRole;
+          if (!u) return;
+          const actionMsg = nextRole === 'teacher'
+            ? `Grant full Teacher (Tutor Studio) access to ${u.full_name || u.email}?`
+            : `Revoke Teacher access for ${u.full_name || u.email} and switch them back to Student?`;
+          if (!confirm(actionMsg)) return;
+          b.disabled = true;
+          try {
+            await grantOrRevokeRole(u.id, nextRole);
+            toast(nextRole === 'teacher' ? `${u.full_name || 'User'} is now a Teacher!` : `Teacher access revoked for ${u.full_name || 'user'}`);
+            await renderUsers(true);
+          } catch (err) {
+            toast(err.message, 'error');
+            b.disabled = false;
+          }
+        };
+      });
 
       qsa('[data-edit-u]', body).forEach((b) => { b.onclick = () => openEditModal(usersCache.find((u) => u.id === b.dataset.editU)); });
       qsa('[data-susp-u]', body).forEach((b) => {
