@@ -192,3 +192,45 @@ end;
 $$;
 
 grant execute on function public.admin_set_user_role(uuid, text) to authenticated;
+
+-- 8. Separate Admin vs. Teacher Roles + Granular Teacher Activity Permissions
+alter table public.profiles drop constraint if exists profiles_role_check;
+alter table public.profiles add constraint profiles_role_check check (role in ('student', 'teacher', 'admin'));
+
+alter table public.profiles
+  add column if not exists teacher_permissions jsonb not null
+  default '{"manage_tasks":true,"grade_submissions":true,"view_students":true,"manage_assignments":true,"message_students":true}'::jsonb;
+
+create or replace function public.admin_set_user_access(
+  target_user_id uuid,
+  new_role text,
+  new_permissions jsonb default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  caller_role text;
+begin
+  select role into caller_role from public.profiles where id = auth.uid();
+  if caller_role <> 'admin' then
+    raise exception 'Only Admins can manage user roles and teacher permissions';
+  end if;
+  if new_role not in ('student', 'teacher', 'admin') then
+    raise exception 'Invalid role: %', new_role;
+  end if;
+  if target_user_id = auth.uid() then
+    raise exception 'You cannot change your own role';
+  end if;
+
+  update public.profiles
+  set
+    role = new_role,
+    teacher_permissions = coalesce(new_permissions, teacher_permissions)
+  where id = target_user_id;
+end;
+$$;
+
+grant execute on function public.admin_set_user_access(uuid, text, jsonb) to authenticated;
