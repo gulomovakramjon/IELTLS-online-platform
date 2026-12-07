@@ -239,21 +239,36 @@ html, body, .neu-raised, .neu-raised-sm, .neu-pressed, .neu-inset, .neu-inset-sm
   animation: none !important;
 }
 
-/* Neumorphic Shimmer Loading Skeletons */
+/* Neumorphic Shimmer Loading Skeletons (Layout-matched across Light, Dark & Contrast) */
 @keyframes bp-shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 .neu-skeleton {
   background: linear-gradient(
-    90deg,
-    var(--bp-surface-pressed) 20%,
-    var(--bp-shadow-light) 50%,
-    var(--bp-surface-pressed) 80%
+    110deg,
+    var(--bp-surface-pressed) 22%,
+    var(--bp-shadow-light) 48%,
+    var(--bp-surface-pressed) 74%
   );
-  background-size: 200% 100%;
-  animation: bp-shimmer 1.6s ease-in-out infinite;
+  background-size: 220% 100%;
+  animation: bp-shimmer 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   border-radius: 12px;
+  box-shadow: inset 1px 1px 2px rgba(15, 23, 42, 0.05);
+}
+[data-theme="dark"] .neu-skeleton {
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.05) 22%,
+    rgba(255, 255, 255, 0.13) 48%,
+    rgba(255, 255, 255, 0.05) 74%
+  );
+  background-size: 220% 100%;
+}
+[data-theme="contrast"] .neu-skeleton {
+  background: rgba(255, 255, 0, 0.16);
+  border: 1px dashed rgba(255, 255, 0, 0.45);
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
