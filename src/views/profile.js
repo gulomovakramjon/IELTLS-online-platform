@@ -27,20 +27,21 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
 
     root.innerHTML = `
       <div class="mx-auto max-w-5xl space-y-6">
-        ${pageHeader('Profile & Performance', 'Your avatar, IELTS student ranking, Band Analytics, and account preferences.')}
+        ${pageHeader('Overall Profile', 'Your avatar, IELTS student ranking, Band Analytics, and account settings in one place.')}
 
-        <!-- Clean 3-Tab Segmented Control: Overview & Rank | Band Analytics | Settings -->
+        <!-- Clean 3-Tab Segmented Control (Mobile-safe short labels, Full labels on sm+) -->
         <div class="bp-enter flex flex-wrap items-center justify-between gap-3">
-          <div class="neu-inset grid w-full grid-cols-3 gap-1 rounded-2xl p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Profile sections">
+          <div class="neu-inset grid w-full grid-cols-3 gap-1 rounded-2xl p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Overall Profile sections">
             ${[
-              ['overview', 'Overview & Rank', 'trophy'],
-              ['analytics', 'Band Analytics', 'progress'],
-              ['settings', 'Settings', 'sliders'],
-            ].map(([id, label, ic]) => `
+              ['overview', 'Overall', 'Overall Profile', 'trophy'],
+              ['analytics', 'Analytics', 'Band Analytics', 'progress'],
+              ['settings', 'Settings', 'Settings', 'sliders'],
+            ].map(([id, shortLabel, fullLabel, ic]) => `
               <button type="button" data-prof-tab="${id}"
-                class="inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all sm:px-4 sm:py-2 cursor-pointer ${activeTab === id ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]'}">
+                class="inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-semibold transition-all sm:px-4 sm:py-2 cursor-pointer ${activeTab === id ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]'}">
                 ${icon(ic, 'h-3.5 w-3.5 shrink-0')}
-                <span class="truncate">${label}</span>
+                <span class="sm:hidden">${shortLabel}</span>
+                <span class="hidden sm:inline">${fullLabel}</span>
               </button>`).join('')}
           </div>
         </div>
