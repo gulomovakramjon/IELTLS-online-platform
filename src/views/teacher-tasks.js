@@ -4,7 +4,7 @@ import { icon } from '../lib/icons.js';
 import { neuProgressHtml } from '../lib/neu.js';
 import { DRILL_MODULES } from '../lib/drillModules.js';
 import { todayIsoDate, formatDueLabel } from '../lib/todo-engine.js';
-import { mountTeacherDropzone, parseYouTubeId, resolveStudentMaterialLink, deleteMaterial } from '../lib/course-materials.js';
+import { mountTeacherDropzone, parseYouTubeId, resolveStudentMaterialLink, deleteMaterial, uploadPackageOrFile } from '../lib/course-materials.js';
 
 function defaultEndOfDayLocal() {
   const d = new Date();
@@ -32,6 +32,8 @@ export async function teacherTasksView(root, { profile }) {
   let uploadDest = 'todo'; // 'todo' | 'skills'
   let uploadSkill = 'listening'; // 'listening' | 'reading' | 'writing' | 'speaking'
   let uploadKind = 'test'; // 'test' | 'podcast' | 'article'
+  let assignScope = 'all'; // 'all' | 'specific'
+  let selectedStudentIds = new Set();
 
   let students = [];
   let tasks = [];
@@ -164,6 +166,34 @@ export async function teacherTasksView(root, { profile }) {
                   </div>` : ''}
               </div>
 
+              <!-- Recipient Targeting (Required): All Students OR Specific Student(s) -->
+              <div class="neu-inset space-y-3 rounded-2xl p-4">
+                <span class="label">Recipient Targeting *</span>
+                <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Target students">
+                  <button type="button" data-up-scope="all"
+                    class="rounded-xl py-2 text-xs font-bold cursor-pointer ${assignScope === 'all' ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'}">
+                    Whole Group / All Students (${students.length})
+                  </button>
+                  <button type="button" data-up-scope="specific"
+                    class="rounded-xl py-2 text-xs font-bold cursor-pointer ${assignScope === 'specific' ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'}">
+                    Specific Student(s) ${selectedStudentIds.size ? `(${selectedStudentIds.size})` : ''}
+                  </button>
+                </div>
+                ${assignScope === 'specific' ? `
+                  <div class="space-y-2 pt-1">
+                    <input id="gt-stu-search" type="search" class="input py-1.5 text-xs" placeholder="Search students to select…">
+                    <div id="gt-stu-list" class="max-h-40 space-y-1 overflow-y-auto rounded-xl bg-[var(--bp-surface)] p-2 text-xs">
+                      ${students.length ? students.map((s) => `
+                        <label data-gt-stu-row="${esc((s.full_name || 'Student').toLowerCase())}" class="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-[var(--bp-bg)]">
+                          <input type="checkbox" value="${s.id}" class="gt-stu-cb accent-[#84cc16]" ${selectedStudentIds.has(s.id) ? 'checked' : ''}>
+                          <span class="font-medium text-[var(--bp-ink-primary)]">${esc(s.full_name || 'Student')}</span>
+                          ${s.email ? `<span class="ml-auto truncate font-mono text-[10px] text-[var(--bp-ink-muted)]">${esc(s.email)}</span>` : ''}
+                        </label>`).join('')
+                        : `<p class="py-2 text-center text-[var(--bp-ink-muted)]">No students registered yet.</p>`}
+                    </div>
+                  </div>` : ''}
+              </div>
+
               <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label class="label" for="gt-title">Title *</label>
@@ -174,30 +204,24 @@ export async function teacherTasksView(root, { profile }) {
                   <input id="gt-due" type="datetime-local" class="input font-mono text-xs" value="${defaultEndOfDayLocal()}">
                 </div>
 
+                <div>
+                  <label class="label" for="gt-link">External Link or YouTube URL (optional)</label>
+                  <input id="gt-link" type="url" class="input text-xs" placeholder="https://... (article, resource, or YouTube URL)">
+                </div>
+                <div>
+                  <label class="label" for="gt-file">Upload File: .zip (Practice Test), .html, .pdf, .docx, Image</label>
+                  <input id="gt-file" type="file" accept=".zip,.html,.htm,.pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" class="input py-1.5 text-xs">
+                </div>
+
                 ${uploadDest === 'todo' ? `
-                  <div>
-                    <label class="label" for="gt-set">Link Practice Set (optional — enables auto-check)</label>
+                  <div class="sm:col-span-2">
+                    <label class="label" for="gt-set">Link Built-in Practice Set (optional — enables auto-check)</label>
                     <select id="gt-set" class="input text-sm">
                       <option value="">None</option>
                       ${DRILL_MODULES.map((m) => `<option value="${esc(m.id)}">${esc(m.title)}</option>`).join('')}
                     </select>
                   </div>
-                  <div>
-                    <label class="label" for="gt-file">Attach File (optional PDF / DOCX / Image)</label>
-                    <input id="gt-file" type="file" class="input py-1.5 text-xs">
-                  </div>
-                ` : `
-                  ${uploadKind === 'podcast' ? `
-                    <div>
-                      <label class="label" for="gt-yt">YouTube Podcast URL (optional)</label>
-                      <input id="gt-yt" type="url" class="input text-xs" placeholder="https://youtube.com/watch?v=... or youtu.be/...">
-                    </div>
-                  ` : ''}
-                  <div class="${uploadKind === 'podcast' ? '' : 'sm:col-span-2'}">
-                    <label class="label" for="gt-file">${uploadKind === 'article' ? 'Upload Article File (PDF / HTML / DOCX / Image)' : 'Upload File (HTML / PDF / DOCX / Image)'}</label>
-                    <input id="gt-file" type="file" accept=".html,.htm,.pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" class="input py-1.5 text-xs">
-                  </div>
-                `}
+                ` : ''}
               </div>
 
               <div>
@@ -211,7 +235,9 @@ export async function teacherTasksView(root, { profile }) {
                     ? 'Daily Tasks'
                     : `${uploadSkill.charAt(0).toUpperCase() + uploadSkill.slice(1)} → ${uploadKind === 'podcast' ? 'Podcasts' : uploadKind === 'article' ? 'Articles' : 'Tests / Practice'}`}
                 </span>
-                <button type="submit" id="gt-submit" class="btn btn-primary px-5 py-2.5 text-xs">Publish to All Students (${students.length})</button>
+                <button type="submit" id="gt-submit" class="btn btn-primary px-5 py-2.5 text-xs">
+                  ${assignScope === 'all' ? `Publish to All Students (${students.length})` : `Publish to Selected (${selectedStudentIds.size})`}
+                </button>
               </div>
             </form>
 
@@ -367,6 +393,25 @@ export async function teacherTasksView(root, { profile }) {
       qsa('[data-up-dest]', root).forEach((b) => {
         b.onclick = () => { uploadDest = b.dataset.upDest; draw(); };
       });
+      qsa('[data-up-scope]', root).forEach((b) => {
+        b.onclick = () => { assignScope = b.dataset.upScope; draw(); };
+      });
+      qs('#gt-stu-search', root)?.addEventListener('input', (e) => {
+        const q2 = e.target.value.trim().toLowerCase();
+        qsa('[data-gt-stu-row]', root).forEach((row) => {
+          row.classList.toggle('hidden', q2 && !row.dataset.gtStuRow.includes(q2));
+        });
+      });
+      qsa('.gt-stu-cb', root).forEach((cb) => {
+        cb.onchange = () => {
+          if (cb.checked) selectedStudentIds.add(cb.value);
+          else selectedStudentIds.delete(cb.value);
+          const submitBtn = qs('#gt-submit', root);
+          if (submitBtn && assignScope === 'specific') {
+            submitBtn.textContent = `Publish to Selected (${selectedStudentIds.size})`;
+          }
+        };
+      });
       qs('#gt-skill', root)?.addEventListener('change', (e) => {
         uploadSkill = e.target.value;
         uploadKind = 'test';
@@ -382,62 +427,51 @@ export async function teacherTasksView(root, { profile }) {
         const dueVal = qs('#gt-due', root).value;
         const desc = qs('#gt-desc', root).value.trim() || null;
         const file = qs('#gt-file', root)?.files?.[0] || null;
+        const linkUrl = qs('#gt-link', root)?.value?.trim() || '';
         if (!title) return;
+
+        const targetIds = assignScope === 'all' ? students.map((s) => s.id) : [...selectedStudentIds];
+        if (assignScope === 'specific' && !targetIds.length) {
+          return toast('Select at least one student or switch to Whole Group.', 'error');
+        }
+        if (linkUrl && !/^https?:\/\/.+/i.test(linkUrl)) {
+          return toast('Please enter a valid https:// URL.', 'error');
+        }
+
         const btn = qs('#gt-submit', root);
         btn.disabled = true;
 
         try {
-          const uploaded = await uploadAttachment(file);
           const dueIso = dueVal ? new Date(dueVal).toISOString() : new Date(defaultEndOfDayLocal()).toISOString();
+          const videoId = linkUrl ? parseYouTubeId(linkUrl) : null;
+          const isInteractivePkg = file && /\.(zip|html?)$/i.test(file.name);
 
-          if (uploadDest === 'todo') {
-            const setId = qs('#gt-set', root)?.value || null;
-            const { error } = await supabase.from('daily_todo_tasks').insert({
-              title,
-              description: desc,
-              task_scope: 'global',
-              task_category: setId ? 'practice_set' : 'tutor_assignment',
-              linked_practice_set_id: setId,
-              attachment_url: uploaded?.url || null,
-              due_at: dueIso,
-              created_by: profile.id,
-            });
-            if (error) throw error;
-            if (students.length) {
-              const dueLbl = formatDueLabel(dueIso, false).text;
-              await supabase.from('notifications').insert(
-                students.map((s) => ({
-                  user_id: s.id,
-                  kind: 'assignment',
-                  title: `New Daily Task: ${title}`,
-                  body: dueLbl,
-                  link: '#/student/daily-todo',
-                }))
-              );
-            }
-            toast('Daily task published to all students!');
-          } else {
-            // Option B: Publish directly to one of the 4 IELTS Skills (+ Podcast/Article sub-tab)
-            const ytUrl = qs('#gt-yt', root)?.value?.trim() || '';
-            const videoId = ytUrl ? parseYouTubeId(ytUrl) : null;
-            if (ytUrl && !videoId) {
-              btn.disabled = false;
-              return toast('Please enter a valid YouTube URL.', 'error');
+          // Route to course_materials whenever Destination = 4 IELTS Skills OR when a .zip/.html/link material is attached
+          if (uploadDest === 'skills' || isInteractivePkg || linkUrl) {
+            let contentType = videoId ? 'youtube' : linkUrl ? 'link' : 'file';
+            let storagePath = null;
+            let entryUrl = linkUrl || null;
+
+            if (file) {
+              btn.textContent = file.name.endsWith('.zip') ? 'Unpacking ZIP…' : 'Uploading…';
+              const pkg = await uploadPackageOrFile({ file, onProgress: () => {} });
+              contentType = pkg.contentType;
+              storagePath = pkg.storagePath;
+              entryUrl = pkg.entryUrl;
             }
 
-            const contentType = videoId ? 'youtube' : file ? detectFileContentType(file.name) : 'file';
             const payload = {
               title,
-              section: 'skills',
-              module: uploadSkill,
+              section: uploadDest,
+              module: uploadDest === 'skills' ? uploadSkill : 'general',
               content_type: contentType,
-              content_kind: uploadKind,
-              storage_path: uploaded?.path || null,
-              entry_url: videoId ? ytUrl : (uploaded?.url || null),
+              content_kind: uploadDest === 'skills' ? uploadKind : 'test',
+              storage_path: storagePath,
+              entry_url: entryUrl,
               youtube_video_id: videoId,
               notes: desc,
-              assigned_to_all: true,
-              assigned_student_ids: [],
+              assigned_to_all: assignScope === 'all',
+              assigned_student_ids: assignScope === 'all' ? [] : targetIds,
               due_at: dueIso,
               created_by: profile.id,
             };
@@ -448,16 +482,18 @@ export async function teacherTasksView(root, { profile }) {
             }
             if (matErr) throw matErr;
 
-            if (students.length) {
-              const link = resolveStudentMaterialLink('skills', uploadSkill, uploadKind);
-              const kindName = uploadKind === 'podcast'
-                ? 'Listening Podcast'
-                : uploadKind === 'article'
-                  ? 'Reading Article'
-                  : `${uploadSkill.charAt(0).toUpperCase() + uploadSkill.slice(1)} Material`;
+            if (targetIds.length) {
+              const link = resolveStudentMaterialLink(uploadDest, payload.module, payload.content_kind);
+              const kindName = uploadDest === 'todo'
+                ? 'Daily Task'
+                : uploadKind === 'podcast'
+                  ? 'Listening Podcast'
+                  : uploadKind === 'article'
+                    ? 'Reading Article'
+                    : `${uploadSkill.charAt(0).toUpperCase() + uploadSkill.slice(1)} Material`;
               await supabase.from('notifications').insert(
-                students.map((s) => ({
-                  user_id: s.id,
+                targetIds.map((uid) => ({
+                  user_id: uid,
                   kind: 'assignment',
                   title: `New ${kindName}: ${title}`,
                   body: formatDueLabel(dueIso, false).text,
@@ -465,8 +501,53 @@ export async function teacherTasksView(root, { profile }) {
                 }))
               );
             }
-            toast(`Published to ${uploadSkill.toUpperCase()} (${uploadKind})!`);
+            toast(`Published "${title}"!`);
+          } else {
+            // Standard Daily To-Do task (global or per selected student)
+            const uploaded = await uploadAttachment(file);
+            const setId = qs('#gt-set', root)?.value || null;
+            if (assignScope === 'all') {
+              const { error } = await supabase.from('daily_todo_tasks').insert({
+                title,
+                description: desc,
+                task_scope: 'global',
+                task_category: setId ? 'practice_set' : 'tutor_assignment',
+                linked_practice_set_id: setId,
+                attachment_url: uploaded?.url || null,
+                due_at: dueIso,
+                created_by: profile.id,
+              });
+              if (error) throw error;
+            } else {
+              const rows = targetIds.map((uid) => ({
+                title,
+                description: desc,
+                task_scope: 'student',
+                task_category: setId ? 'practice_set' : 'tutor_assignment',
+                assigned_to_user_id: uid,
+                linked_practice_set_id: setId,
+                attachment_url: uploaded?.url || null,
+                due_at: dueIso,
+                created_by: profile.id,
+              }));
+              const { error } = await supabase.from('daily_todo_tasks').insert(rows);
+              if (error) throw error;
+            }
+            if (targetIds.length) {
+              const dueLbl = formatDueLabel(dueIso, false).text;
+              await supabase.from('notifications').insert(
+                targetIds.map((uid) => ({
+                  user_id: uid,
+                  kind: 'assignment',
+                  title: `New Daily Task: ${title}`,
+                  body: dueLbl,
+                  link: '#/student/daily-todo',
+                }))
+              );
+            }
+            toast('Daily task published!');
           }
+          selectedStudentIds.clear();
           await loadAll();
         } catch (err) {
           btn.disabled = false;

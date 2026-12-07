@@ -4,6 +4,7 @@ import { neuProgressHtml } from '../lib/neu.js';
 import { fetchSectionMaterials, renderMaterialsSection } from '../lib/course-materials.js';
 import { loadAndAutoVerifyTodo, toggleTodoCompletion, formatDueLabel } from '../lib/todo-engine.js';
 import { dailyDrillsView } from './daily-drills.js';
+import { startPracticeSession } from '../lib/practice-tracker.js';
 
 export async function dailyTrackerView(root, { profile, query }) {
   loading(root, 'todo');
@@ -223,5 +224,9 @@ export async function dailyTrackerView(root, { profile, query }) {
   }
 
   await loadAll();
-  return () => clearPractice();
+  const stopPractice = startPracticeSession(profile);
+  return () => {
+    stopPractice();
+    clearPractice();
+  };
 }

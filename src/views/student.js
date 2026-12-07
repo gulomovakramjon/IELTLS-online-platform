@@ -8,6 +8,7 @@ import { isAppInstalled, triggerAppInstall } from '../lib/pwa.js';
 import { fetchSectionMaterials, renderMaterialsSection } from '../lib/course-materials.js';
 import { loadAndAutoVerifyTodo, formatDueLabel } from '../lib/todo-engine.js';
 import { fetchLeaderboardAndMyRank } from '../lib/profile-utils.js';
+import { formatPracticeHours, startPracticeSession } from '../lib/practice-tracker.js';
 
 function getExamDaysLeft(userId) {
   const saved = localStorage.getItem(`bp-exam-date-${userId}`);
@@ -100,7 +101,7 @@ export async function planView(root, { profile }) {
             </h1>
           </div>
 
-          <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+          <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
             <button type="button" id="bp-step-target" class="neu-raised-sm inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2 text-[11px] font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] sm:px-3.5 sm:text-xs cursor-pointer" title="Click to adjust Target Band (+0.5)">
               ${icon('target', 'h-3.5 w-3.5 shrink-0 text-[var(--bp-lime-start)] sm:h-4 sm:w-4')}
               <span class="hidden text-[var(--bp-ink-secondary)] sm:inline">Band</span>
@@ -118,9 +119,14 @@ export async function planView(root, { profile }) {
                 </button>`
             }
 
+            <div class="neu-raised-sm inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2 text-[11px] font-semibold text-[var(--bp-ink-primary)] sm:px-3.5 sm:text-xs" title="Active Hours Practiced (auto-pauses when idle)">
+              ${icon('clock', 'h-3.5 w-3.5 shrink-0 text-[var(--bp-lime-start)] sm:h-4 sm:w-4')}
+              <span data-practice-hrs class="truncate font-mono font-bold">${esc(formatPracticeHours(myRank.practice_seconds || profile.practice_seconds))}</span>
+            </div>
+
             <a href="#/student/profile" class="neu-raised-sm inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2 text-[11px] font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] sm:px-3.5 sm:text-xs" title="View your ranking & class leaderboard">
               ${icon('trophy', 'h-3.5 w-3.5 shrink-0 text-[var(--bp-lime-start)] sm:h-4 sm:w-4')}
-              <span class="truncate font-mono font-bold">#${myRank.rank} <span class="hidden sm:inline">· ${esc(myRank.tierInfo.tier)}</span></span>
+              <span class="truncate font-mono font-bold">${myRank.points > 0 ? `#${myRank.rank} · ${esc(myRank.tierInfo.tier)}` : 'Unranked'}</span>
             </a>
           </div>
         </section>
@@ -149,22 +155,28 @@ export async function planView(root, { profile }) {
           </div>
         </section>
 
-        <!-- Tier 3: Compact Ranking Snapshot Strip -->
+        <!-- Tier 3: Fair Ranking & Mandatory 100% Completion Gate Card -->
         <section class="bp-enter bp-delay-2 neu-raised flex flex-col gap-4 rounded-[24px] p-5 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex items-center gap-3.5">
-            <span class="neu-raised-sm grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-[var(--bp-lime-start)]">${icon('trophy', 'h-5 w-5')}</span>
+            <span class="neu-raised-sm grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${myRank.tasks_total > 0 && myRank.tasks_completed < myRank.tasks_total ? 'text-[var(--bp-amber)]' : 'text-[var(--bp-lime-start)]'}">
+              ${icon(myRank.tasks_total > 0 && myRank.tasks_completed < myRank.tasks_total ? 'lock' : 'trophy', 'h-5 w-5')}
+            </span>
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
-                <p class="font-display text-lg font-bold uppercase text-[var(--bp-ink-primary)]">${esc(myRank.tierInfo.tier)} Tier</p>
-                <span class="chip neu-inset-sm font-mono text-[11px] font-bold text-[var(--bp-lime-start)]">Rank #${myRank.rank} of ${rankData.totalRanked}</span>
+                <p class="font-display text-lg font-bold uppercase text-[var(--bp-ink-primary)]">${esc(myRank.tierInfo.tier)}</p>
+                ${myRank.tasks_total > 0 && myRank.tasks_completed < myRank.tasks_total
+                  ? `<span class="chip neu-pressed font-mono text-[11px] font-bold text-[var(--bp-amber)]">Rank Points Locked</span>`
+                  : `<span class="chip neu-inset-sm font-mono text-[11px] font-bold text-[var(--bp-lime-start)]">${myRank.points > 0 ? `Rank #${myRank.rank} of ${rankData.totalRanked}` : 'Start Studying to Rank'}</span>`}
               </div>
               <p class="mt-0.5 text-xs text-[var(--bp-ink-secondary)]">
-                ${myRank.points} pts earned${myRank.tierInfo.nextTier ? ` · ${myRank.tierInfo.pointsToNext} pts to ${esc(myRank.tierInfo.nextTier)}` : ' · Top IELTS Club unlocked!'}
+                ${myRank.tasks_total > 0 && myRank.tasks_completed < myRank.tasks_total
+                  ? `${myRank.tasks_completed} of ${myRank.tasks_total} assigned tasks completed — finish all tasks to unlock your rank points.`
+                  : `${myRank.points} verified pts · ${esc(formatPracticeHours(myRank.practice_seconds))} practiced${myRank.tierInfo.nextTier ? ` · ${myRank.tierInfo.pointsToNext} pts to ${esc(myRank.tierInfo.nextTier)}` : ''}`}
               </p>
             </div>
           </div>
           <a href="#/student/profile" class="btn btn-secondary shrink-0 px-4 py-2 text-xs">
-            <span>View Rank &amp; Analytics</span>${icon('arrowRight', 'h-3.5 w-3.5')}
+            <span>View Rank &amp; Leaderboard</span>${icon('arrowRight', 'h-3.5 w-3.5')}
           </a>
         </section>
       </div>`;
@@ -415,6 +427,8 @@ export async function skillSectionView(root, { profile, skill = 'listening', que
   }
 
   draw();
+  const stopPractice = startPracticeSession(profile);
+  return () => stopPractice();
 }
 
 /* ---------- Legacy Unified Skills Hub (/student/skills) ---------- */

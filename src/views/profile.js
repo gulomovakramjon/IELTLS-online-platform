@@ -10,7 +10,9 @@ import {
   removeUserAvatar,
   getRankTier,
   fetchLeaderboardAndMyRank,
+  openProfileInspectorModal,
 } from '../lib/profile-utils.js';
+import { formatPracticeHours } from '../lib/practice-tracker.js';
 import { analyticsView } from './student.js';
 
 export async function profileView(root, { profile, query, initialTab } = {}) {
@@ -68,17 +70,36 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-3 sm:justify-end">
-              <div class="neu-inset rounded-2xl px-4 py-3 text-center">
-                <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Class Rank</p>
-                <p class="mt-0.5 font-display text-3xl font-bold bp-lime-text">#${me.rank}</p>
+            <div class="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-3 sm:justify-end">
+              <div class="neu-inset rounded-2xl px-3 py-2.5 text-center sm:px-4 sm:py-3">
+                <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Rank</p>
+                <p class="mt-0.5 font-display text-2xl font-bold bp-lime-text sm:text-3xl">${me.points > 0 ? `#${me.rank}` : '–'}</p>
               </div>
-              <div class="neu-inset rounded-2xl px-4 py-3 text-center">
-                <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Total Points</p>
-                <p class="mt-0.5 font-display text-3xl font-bold text-[var(--bp-ink-primary)]">${me.points}</p>
+              <div class="neu-inset rounded-2xl px-3 py-2.5 text-center sm:px-4 sm:py-3">
+                <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Points</p>
+                <p class="mt-0.5 font-display text-2xl font-bold text-[var(--bp-ink-primary)] sm:text-3xl">${me.points}</p>
+              </div>
+              <div class="neu-inset rounded-2xl px-3 py-2.5 text-center sm:px-4 sm:py-3">
+                <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Practiced</p>
+                <p class="mt-0.5 font-display text-xl font-bold text-[var(--bp-ink-primary)] sm:text-2xl">${esc(formatPracticeHours(me.practice_seconds || profile.practice_seconds))}</p>
               </div>
             </div>
           </section>
+
+          ${me.tasks_total > 0 && me.tasks_completed < me.tasks_total ? `
+            <!-- Mandatory 100% Completion Gate Banner -->
+            <section class="bp-enter bp-delay-2 neu-raised flex flex-col gap-3 rounded-[24px] border border-[var(--bp-amber)]/45 p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div class="flex items-start gap-3">
+                <span class="neu-raised-sm grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-[var(--bp-amber)]">${icon('lock', 'h-5 w-5')}</span>
+                <div>
+                  <p class="font-display text-base font-bold uppercase text-[var(--bp-ink-primary)]">Rank Points Locked Until All Assigned Tasks Are Done</p>
+                  <p class="mt-0.5 text-xs text-[var(--bp-ink-secondary)]">
+                    <strong>${me.tasks_completed} of ${me.tasks_total}</strong> assigned tasks completed — finish all tasks to unlock your verified cycle points.
+                  </p>
+                </div>
+              </div>
+              <a href="#/student/daily-todo" class="btn btn-primary shrink-0 px-4 py-2 text-xs">Complete Remaining →</a>
+            </section>` : ''}
 
           <!-- Student Ranking Progression Card -->
           <section class="bp-enter bp-delay-2 neu-raised space-y-4 rounded-[24px] p-5 sm:p-6">
@@ -92,7 +113,9 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
                   </div>
                   <p class="text-xs text-[var(--bp-ink-secondary)]">
                     ${tierInfo.nextTier
-                      ? `${tierInfo.pointsToNext} more points to reach ${esc(tierInfo.nextTier)}`
+                      ? (me.points === 0
+                        ? 'Complete 100% of assigned tasks or a graded CDI mock to unlock Bronze tier'
+                        : `${tierInfo.pointsToNext} more verified points to reach ${esc(tierInfo.nextTier)}`)
                       : 'Maximum BandPilot Rank achieved — Band 8+ Club!'}
                   </p>
                 </div>
@@ -104,26 +127,26 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
 
             <div class="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
               <div class="neu-inset-sm rounded-2xl px-3.5 py-2.5">
-                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">Daily Tasks</p>
-                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">+15 pts per task completed</p>
+                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">100% Completion Gate</p>
+                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">+20 on-time · +5 overdue · +25 bonus</p>
               </div>
               <div class="neu-inset-sm rounded-2xl px-3.5 py-2.5">
-                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">Practice Materials</p>
-                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">+25 pts per set, podcast, or article</p>
+                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">Mock Test Quality</p>
+                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">Band score × 15 verified pts</p>
               </div>
               <div class="neu-inset-sm rounded-2xl px-3.5 py-2.5">
-                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">CDI Mock Exams</p>
-                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">+50 pts + Band bonus</p>
+                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">Tie-Breakers</p>
+                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">Avg Band → Hours → On-Time → Speed</p>
               </div>
             </div>
           </section>
 
-          <!-- Class Leaderboard -->
+          <!-- Clickable Class Leaderboard with User Profile Inspector -->
           <section class="bp-enter bp-delay-3 neu-raised space-y-4 rounded-[24px] p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">Class Leaderboard</h3>
-                <p class="text-xs text-[var(--bp-ink-muted)]">Ranked by verified tasks, practice completions, and CDI mock scores</p>
+                <p class="text-xs text-[var(--bp-ink-muted)]">Tap any candidate to inspect their verified stats, tier &amp; Hours Practiced</p>
               </div>
               <span class="chip neu-inset-sm font-mono text-[11px]">${leaderboard.length} candidate${leaderboard.length === 1 ? '' : 's'}</span>
             </div>
@@ -131,28 +154,32 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
             <ul class="space-y-2.5">
               ${leaderboard.map((row) => {
                 const isMe = row.id === profile.id;
-                const t = getRankTier(row.points, row.avg_band);
-                const rankBadgeCls = Number(row.rank) === 1
+                const t = row.tierInfo || getRankTier(row.points, row.avg_band);
+                const rankBadgeCls = row.points > 0 && Number(row.rank) === 1
                   ? 'neu-lime-pill'
-                  : Number(row.rank) <= 3
+                  : row.points > 0 && Number(row.rank) <= 3
                     ? 'neu-pressed text-[var(--bp-amber)]'
                     : 'neu-inset-sm text-[var(--bp-ink-secondary)]';
                 return `
-                  <li class="${isMe ? 'neu-pressed border border-[var(--bp-lime-start)]/45' : 'neu-inset-sm'} flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3">
-                    <div class="flex min-w-0 items-center gap-3">
-                      <span class="${rankBadgeCls} grid h-8 w-8 shrink-0 place-items-center rounded-xl font-mono text-xs font-bold">#${row.rank}</span>
-                      ${avatarHtml(row, 'h-9 w-9', 'text-xs')}
-                      <div class="min-w-0">
-                        <p class="truncate text-sm font-bold text-[var(--bp-ink-primary)]">
-                          ${esc(row.full_name || 'Candidate')}${isMe ? ' <span class="font-mono text-[10px] uppercase text-[var(--bp-lime-start)]">(You)</span>' : ''}
-                        </p>
-                        <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
-                          <span class="font-mono text-[10px] font-semibold text-[var(--bp-ink-muted)]">${esc(t.tier)}</span>
-                          ${row.avg_band != null ? `<span class="font-mono text-[10px] text-[var(--bp-ink-muted)]">· Avg Band ${fmtBand(row.avg_band)}</span>` : ''}
+                  <li>
+                    <button type="button" data-inspect-uid="${row.id}"
+                      class="${isMe ? 'neu-pressed border border-[var(--bp-lime-start)]/45' : 'neu-inset-sm hover:neu-raised-sm'} flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-left transition-all duration-150 active:scale-[0.99] cursor-pointer">
+                      <div class="flex min-w-0 items-center gap-3">
+                        <span class="${rankBadgeCls} grid h-8 w-8 shrink-0 place-items-center rounded-xl font-mono text-xs font-bold">${row.points > 0 ? `#${row.rank}` : '–'}</span>
+                        ${avatarHtml(row, 'h-9 w-9', 'text-xs')}
+                        <div class="min-w-0">
+                          <p class="truncate text-sm font-bold text-[var(--bp-ink-primary)]">
+                            ${esc(row.full_name || 'Candidate')}${isMe ? ' <span class="font-mono text-[10px] uppercase text-[var(--bp-lime-start)]">(You)</span>' : ''}
+                          </p>
+                          <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                            <span class="font-mono text-[10px] font-semibold text-[var(--bp-ink-muted)]">${esc(t.tier)}</span>
+                            <span class="font-mono text-[10px] text-[var(--bp-ink-muted)]">· ${esc(formatPracticeHours(row.practice_seconds))}</span>
+                            ${row.avg_band != null ? `<span class="font-mono text-[10px] text-[var(--bp-ink-muted)]">· Band ${fmtBand(row.avg_band)}</span>` : ''}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    <span class="shrink-0 font-mono text-sm font-bold text-[var(--bp-ink-primary)]">${Number(row.points) || 0} <span class="text-[10px] font-normal text-[var(--bp-ink-muted)]">pts</span></span>
+                      <span class="shrink-0 font-mono text-sm font-bold text-[var(--bp-ink-primary)]">${Number(row.points) || 0} <span class="text-[10px] font-normal text-[var(--bp-ink-muted)]">pts</span></span>
+                    </button>
                   </li>`;
               }).join('')}
             </ul>
@@ -235,6 +262,12 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
       qs('#prof-quick-photo', root)?.addEventListener('click', () => {
         activeTab = 'settings';
         draw();
+      });
+      qsa('[data-inspect-uid]', root).forEach((b) => {
+        b.onclick = () => {
+          const target = leaderboard.find((r) => r.id === b.dataset.inspectUid);
+          if (target) openProfileInspectorModal(target, { isMe: target.id === profile.id });
+        };
       });
     }
 
