@@ -34,10 +34,10 @@ export async function getMyProfile() {
   const fetchRow = async () => {
     const res = await supabase
       .from('profiles')
-      .select('id, full_name, email, role, target_band, exam_type, is_suspended, avatar_url')
+      .select('id, full_name, email, role, target_band, exam_type, is_suspended, avatar_url, teacher_permissions')
       .eq('id', session.user.id)
       .maybeSingle();
-    if (res.error && /avatar_url/i.test(res.error.message || '')) {
+    if (res.error && /(avatar_url|teacher_permissions)/i.test(res.error.message || '')) {
       return supabase
         .from('profiles')
         .select('id, full_name, email, role, target_band, exam_type, is_suspended')
