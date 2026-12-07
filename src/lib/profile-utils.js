@@ -238,17 +238,17 @@ export function openProfileInspectorModal(row, { isMe = false } = {}) {
           </div>
         </div>
 
-        <!-- Verified CDI Rank Points & Progress to Next Tier -->
+        <!-- Verified Rank Points & Progress to Next Tier -->
         <div class="neu-inset space-y-2.5 rounded-2xl p-4">
           <div class="flex items-center justify-between text-xs">
-            <span class="font-mono font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">CDI Test Rank Points</span>
+            <span class="font-mono font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Verified Rank Points</span>
             <span class="font-display text-xl font-bold text-[var(--bp-ink-primary)]">${r.points} pts</span>
           </div>
           ${neuProgressHtml(t.pct, 100)}
           <p class="font-mono text-[11px] text-[var(--bp-ink-secondary)]">
             ${t.nextTier
               ? (r.points === 0
-                ? 'Complete a graded IELTS CDI Test to unlock Bronze tier'
+                ? 'Complete 100% of assigned daily tasks to unlock Bronze tier'
                 : `${t.pointsToNext} pts to reach ${esc(t.nextTier)}`)
               : 'Top IELTS tier unlocked — Band 8+ Club!'}
           </p>
@@ -261,16 +261,16 @@ export function openProfileInspectorModal(row, { isMe = false } = {}) {
             <p class="mt-1 font-display text-2xl font-bold text-[var(--bp-ink-primary)]">${esc(formatPracticeHours(r.practice_seconds))}</p>
           </div>
           <div class="neu-inset-sm rounded-2xl p-3.5">
-            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">CDI Avg / Target</p>
+            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Avg / Target Band</p>
             <p class="mt-1 font-display text-2xl font-bold text-[var(--bp-ink-primary)]">${fmtBand(r.avg_band)} <span class="text-sm font-normal text-[var(--bp-lime-start)]">/ ${fmtBand(r.target_band)}</span></p>
           </div>
           <div class="neu-inset-sm rounded-2xl p-3.5">
-            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">CDI Tests Graded</p>
-            <p class="mt-1 font-display text-2xl font-bold text-[var(--bp-ink-primary)]">${r.tasks_completed}</p>
+            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Tasks Completed</p>
+            <p class="mt-1 font-display text-2xl font-bold text-[var(--bp-ink-primary)]">${r.tasks_completed}${r.tasks_total ? `<span class="text-sm font-normal text-[var(--bp-ink-muted)]"> / ${r.tasks_total}</span>` : ''}</p>
           </div>
           <div class="neu-inset-sm rounded-2xl p-3.5">
-            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Ranking Basis</p>
-            <p class="mt-1 font-display text-lg font-bold text-[var(--bp-lime-start)]">CDI Tests Only</p>
+            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">On-Time Rate</p>
+            <p class="mt-1 font-display text-2xl font-bold text-[var(--bp-lime-start)]">${r.tasks_completed ? `${Math.round(r.ontime_rate)}%` : '–'}</p>
           </div>
         </div>
       </div>

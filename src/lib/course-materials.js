@@ -169,16 +169,18 @@ export async function fetchSectionMaterials(section, profile) {
   }
 }
 
-export async function upsertMaterialStatus(materialId, studentId, status) {
+export async function upsertMaterialStatus(materialId, studentId, status, score = null) {
   try {
+    const payload = {
+      material_id: materialId,
+      student_id: studentId,
+      status,
+      completed_at: status === 'completed' ? new Date().toISOString() : null,
+      updated_at: new Date().toISOString(),
+    };
+    if (score != null) payload.score = score;
     const { error } = await supabase.from('material_submissions').upsert(
-      {
-        material_id: materialId,
-        student_id: studentId,
-        status,
-        completed_at: status === 'completed' ? new Date().toISOString() : null,
-        updated_at: new Date().toISOString(),
-      },
+      payload,
       { onConflict: 'material_id,student_id' }
     );
     return { error };
@@ -721,16 +723,16 @@ export async function openContentViewerModal(material, { status = 'pending', pro
 
   const modal = document.createElement('div');
   modal.id = 'bp-content-viewer';
-  modal.className = 'fixed inset-0 z-50 flex flex-col bg-[var(--bp-bg)]';
+  modal.className = 'fixed inset-0 z-50 flex h-[100dvh] flex-col bg-[var(--bp-bg)]';
 
   let curDone = status === 'completed';
   const deadlineBadge = formatDueBadge(material.due_at, curDone);
 
   modal.innerHTML = `
     <!-- Slim Non-Intrusive BandPilot Runner Bar -->
-    <header class="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--bp-border)] bg-[var(--bp-surface)] px-4">
+    <header class="flex min-h-[56px] shrink-0 items-center justify-between gap-3 border-b border-[var(--bp-border)] bg-[var(--bp-surface)] px-4 pt-[env(safe-area-inset-top)]">
       <div class="flex min-w-0 items-center gap-3">
-        <button type="button" id="cv-back" class="neu-raised-sm inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] cursor-pointer">
+        <button type="button" id="cv-back" class="neu-raised-sm inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] cursor-pointer">
           ${icon('arrowLeft', 'h-4 w-4')}<span>Back</span>
         </button>
         <h2 class="truncate font-display text-base font-bold uppercase text-[var(--bp-ink-primary)]">${esc(material.title)}</h2>
@@ -738,8 +740,8 @@ export async function openContentViewerModal(material, { status = 'pending', pro
 
       <div class="flex shrink-0 items-center gap-2">
         ${deadlineBadge}
-        <button type="button" id="cv-complete" class="btn ${curDone ? 'neu-pressed text-[var(--bp-lime-start)]' : 'btn-primary'} px-3.5 py-1.5 text-xs">
-          ${icon('check', 'h-3.5 w-3.5')}<span>${curDone ? 'Completed' : material.content_type === 'youtube' ? 'Mark Listened' : 'Mark Completed'}</span>
+        <button type="button" id="cv-complete" class="btn ${curDone ? 'neu-pressed text-[var(--bp-lime-start)]' : 'btn-primary'} px-3.5 py-2 text-xs">
+          ${icon('check', 'h-3.5 w-3.5')}<span>${curDone ? 'Completed' : 'Finish & Submit'}</span>
         </button>
       </div>
     </header>
@@ -749,16 +751,48 @@ export async function openContentViewerModal(material, { status = 'pending', pro
     </div>`;
   document.body.appendChild(modal);
 
-  qs('#cv-back', modal).onclick = () => { stopPractice(); modal.remove(); };
+  // Mark as in_progress automatically when student opens a pending material
+  if (status === 'pending' && typeof onStatusChange === 'function') {
+    onStatusChange('in_progress', null);
+  }
+
+  // Listen for interactive HTML / ZIP test submission results via postMessage
+  const onIframeMsg = async (ev) => {
+    const d = ev?.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'ielts-embedded-result' || d.type === 'bandpilot-result' || d.type === 'test-complete') {
+      const scoreVal = d.band_score ?? d.band ?? d.score ?? (d.correct != null && d.total != null ? Math.round((Number(d.correct) / Math.max(1, Number(d.total))) * 100) : null);
+      curDone = true;
+      if (typeof onStatusChange === 'function') {
+        await onStatusChange('completed', scoreVal);
+      }
+      const btn = qs('#cv-complete', modal);
+      if (btn) {
+        btn.className = 'btn neu-pressed text-[var(--bp-lime-start)] px-3.5 py-2 text-xs';
+        btn.querySelector('span').textContent = scoreVal != null ? `Completed · ${scoreVal}` : 'Completed';
+      }
+      toast(scoreVal != null ? `Auto-verified! Score: ${scoreVal}` : 'Activity auto-verified as Completed!');
+    }
+  };
+  window.addEventListener('message', onIframeMsg);
+
+  const closeViewer = () => {
+    window.removeEventListener('message', onIframeMsg);
+    stopPractice();
+    modal.remove();
+  };
+
+  qs('#cv-back', modal).onclick = closeViewer;
   qs('#cv-complete', modal).onclick = async (e) => {
-    const next = curDone ? 'pending' : 'completed';
-    curDone = next === 'completed';
+    if (curDone) return;
+    curDone = true;
     if (typeof onStatusChange === 'function') {
-      await onStatusChange(next);
+      await onStatusChange('completed', null);
     }
     const btn = e.currentTarget;
-    btn.className = `btn ${curDone ? 'neu-pressed text-[var(--bp-lime-start)]' : 'btn-primary'} px-3.5 py-1.5 text-xs`;
-    btn.querySelector('span').textContent = curDone ? 'Completed' : (material.content_type === 'youtube' ? 'Mark Listened' : 'Mark Completed');
+    btn.className = 'btn neu-pressed text-[var(--bp-lime-start)] px-3.5 py-2 text-xs';
+    btn.querySelector('span').textContent = 'Completed';
+    toast('Submitted & verified as Completed!');
   };
 
   const body = qs('#cv-body', modal);
@@ -936,21 +970,30 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
               </div>
 
               <div class="space-y-3 border-t border-[var(--bp-border)] pt-3">
-                <!-- Optimistic Status Toggles -->
-                <div class="grid grid-cols-3 gap-1.5" role="group" aria-label="${esc(m.title)} status">
-                  ${[
-                    ['pending', 'Pending', 'x', st === 'pending' ? 'neu-pressed text-[var(--bp-danger)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
-                    ['in_progress', 'In Progress', 'clock', st === 'in_progress' ? 'neu-pressed text-[var(--bp-amber)]' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
-                    ['completed', 'Completed', 'check', st === 'completed' ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'],
-                  ].map(([val, lbl, bIc, cls]) => `<button type="button" data-mat-id="${m.id}" data-mat-st="${val}" class="${cls} inline-flex min-h-[36px] items-center justify-center gap-1 rounded-xl px-2 py-1 text-[11px] font-semibold cursor-pointer transition-all duration-150 active:scale-[0.98]">${icon(bIc, 'h-3 w-3 shrink-0')}<span class="truncate">${lbl}</span></button>`).join('')}
-                </div>
-
-                <div class="flex items-center justify-between gap-2">
-                  <button type="button" data-mat-open="${m.id}" class="btn btn-primary flex-1 py-2 text-xs">
-                    ${icon(m.content_type === 'youtube' ? 'play' : 'arrowRight', 'h-3.5 w-3.5')}
-                    <span>${m.content_type === 'youtube' ? 'Watch / Notes' : m.content_kind === 'article' ? 'Read Article' : m.content_type === 'docx' ? 'Open & Download' : 'Open Material'}</span>
-                  </button>
-                  ${isStaff ? `<button type="button" data-mat-del="${m.id}" class="neu-raised-sm grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[var(--bp-danger)] cursor-pointer" title="Delete material">${icon('trash', 'h-4 w-4')}</button>` : ''}
+                <!-- Read-Only System Status Badge (No manual student status toggling) -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  ${(() => {
+                    const subRec = submissions.get(m.id);
+                    const scoreTxt = subRec?.score != null ? ` · Score ${subRec.score}` : '';
+                    const isOverdue = !isDone && m.due_at && new Date(m.due_at).getTime() < Date.now();
+                    if (isDone) {
+                      return `<span class="chip neu-lime-pill font-mono text-[10px]">${icon('check', 'h-3 w-3')}Completed${esc(scoreTxt)}</span>`;
+                    }
+                    if (isOverdue) {
+                      return `<span class="chip neu-pressed font-mono text-[10px] font-bold text-[var(--bp-danger)]">Overdue</span>`;
+                    }
+                    if (st === 'in_progress') {
+                      return `<span class="chip neu-pressed font-mono text-[10px] font-bold text-[var(--bp-amber)]">${icon('clock', 'h-3 w-3')}In Progress</span>`;
+                    }
+                    return `<span class="chip neu-inset-sm font-mono text-[10px] text-[var(--bp-ink-muted)]">Pending</span>`;
+                  })()}
+                  <div class="flex items-center gap-2">
+                    <button type="button" data-mat-open="${m.id}" class="btn btn-primary min-h-[44px] px-4 py-2 text-xs">
+                      ${icon(m.content_type === 'youtube' ? 'play' : m.content_type === 'link' ? 'link' : 'arrowRight', 'h-3.5 w-3.5')}
+                      <span>${m.content_type === 'youtube' ? 'Watch / Listen' : m.content_kind === 'article' ? 'Read Article' : m.content_type === 'zip' ? 'Start Test' : 'Open Material'}</span>
+                    </button>
+                    ${isStaff ? `<button type="button" data-mat-del="${m.id}" class="neu-raised-sm grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--bp-danger)] cursor-pointer" title="Delete material">${icon('trash', 'h-4 w-4')}</button>` : ''}
+                  </div>
                 </div>
               </div>
             </article>`;
@@ -966,29 +1009,14 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
       openContentViewerModal(m, {
         status: curSt,
         profile,
-        onStatusChange: async (next) => {
-          submissions.set(m.id, { material_id: m.id, status: next });
+        onStatusChange: async (next, score = null) => {
+          submissions.set(m.id, { material_id: m.id, status: next, score });
           renderMaterialsSection(container, { section, moduleFilter, customHeading, embedYouTubeInline, profile, materials, submissions, onRefresh });
-          const { error } = await upsertMaterialStatus(m.id, profile.id, next);
+          const { error } = await upsertMaterialStatus(m.id, profile.id, next, score);
           if (error) toast(error.message, 'error');
+          if (next === 'completed' && typeof onRefresh === 'function') await onRefresh();
         },
       });
-    };
-  });
-
-  qsa('[data-mat-id]', container).forEach((b) => {
-    b.onclick = async () => {
-      const id = b.dataset.matId;
-      const next = b.dataset.matSt;
-      const prev = submissions.get(id);
-      submissions.set(id, { material_id: id, status: next });
-      renderMaterialsSection(container, { section, moduleFilter, customHeading, embedYouTubeInline, profile, materials, submissions, onRefresh });
-      const { error } = await upsertMaterialStatus(id, profile.id, next);
-      if (error) {
-        if (prev) submissions.set(id, prev); else submissions.delete(id);
-        toast(error.message, 'error');
-        renderMaterialsSection(container, { section, moduleFilter, customHeading, embedYouTubeInline, profile, materials, submissions, onRefresh });
-      }
     };
   });
 

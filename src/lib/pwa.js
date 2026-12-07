@@ -1,6 +1,7 @@
 import { icon } from './icons.js';
 import { toast } from './ui.js';
 
+const APP_URL = 'https://gulomovakramjon.github.io/IELTLS-online-platform/';
 let deferredPrompt = null;
 
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -10,8 +11,9 @@ window.addEventListener('beforeinstallprompt', (e) => {
 
 window.addEventListener('appinstalled', () => {
   deferredPrompt = null;
-  document.getElementById('bp-install-popup')?.remove();
+  document.getElementById('bp-install-modal')?.remove();
   document.getElementById('bp-top-install')?.classList.add('hidden');
+  document.getElementById('bp-app-banner')?.remove();
   toast('BandPilot App installed!');
 });
 
@@ -23,41 +25,106 @@ export function isAppInstalled() {
 }
 
 export function isIosDevice() {
-  return /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+  const ua = navigator.userAgent || '';
+  return /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+export function isSamsungBrowser() {
+  return /SamsungBrowser/i.test(navigator.userAgent || '');
+}
+
+export function isMiBrowser() {
+  return /MiuiBrowser|XiaoMi/i.test(navigator.userAgent || '');
+}
+
+export function isMobileDevice() {
+  const ua = navigator.userAgent || '';
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || isIosDevice();
+}
+
+function isMacOs() {
+  const ua = navigator.userAgent || '';
+  return /Mac/i.test(navigator.platform || ua) && !isIosDevice();
+}
+
+function downloadDesktopShortcut() {
+  const mac = isMacOs();
+  const filename = mac ? 'BandPilot.webloc' : 'BandPilot.url';
+  const content = mac
+    ? `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>URL</key><string>${APP_URL}</string></dict></plist>`
+    : `[InternetShortcut]\r\nURL=${APP_URL}\r\n`;
+  const blob = new Blob([content], { type: 'application/octet-stream' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(a.href);
+    a.remove();
+  }, 500);
+  toast(`Downloaded ${filename} — open it anytime to launch BandPilot!`);
 }
 
 export function showInstallGuideModal() {
   document.getElementById('bp-install-modal')?.remove();
   const ios = isIosDevice();
+  const samsung = isSamsungBrowser();
+  const mi = isMiBrowser();
+
+  let badgeTitle = 'Install BandPilot App';
+  let stepsHtml = '';
+
+  if (ios) {
+    badgeTitle = 'Install on iPhone / iPad';
+    stepsHtml = `
+      <li><strong>1.</strong> Tap the <strong>Share</strong> icon (<span class="font-mono font-bold">↑</span>) at the bottom of Safari.</li>
+      <li><strong>2.</strong> Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+      <li><strong>3.</strong> Tap <strong>Add</strong> in the top-right corner to launch BandPilot full-screen.</li>`;
+  } else if (samsung) {
+    badgeTitle = 'Install in Samsung Internet';
+    stepsHtml = `
+      <li><strong>1.</strong> Tap the <strong>Menu</strong> icon (<span class="font-mono font-bold">≡</span>) at the bottom-right of Samsung Internet.</li>
+      <li><strong>2.</strong> Tap <strong>Add page to</strong> → <strong>Home screen</strong> (or <strong>Install</strong>).</li>
+      <li><strong>3.</strong> Confirm <strong>Add</strong> to place BandPilot on your home screen.</li>`;
+  } else if (mi) {
+    badgeTitle = 'Install in Mi Browser';
+    stepsHtml = `
+      <li><strong>1.</strong> Tap the <strong>Menu</strong> icon (<span class="font-mono font-bold">≡</span>) at the bottom bar of Mi Browser.</li>
+      <li><strong>2.</strong> Tap <strong>Add to Home screen</strong> (or <strong>Shortcut</strong>).</li>
+      <li><strong>3.</strong> Confirm <strong>Add</strong> — BandPilot will open directly like an app.</li>`;
+  } else {
+    badgeTitle = 'Install BandPilot App';
+    stepsHtml = `
+      <li><strong>1.</strong> Tap your browser menu (<strong>⋮</strong> on Android or <strong>⊕</strong> in Chrome/Edge address bar).</li>
+      <li><strong>2.</strong> Select <strong>Install App</strong> or <strong>Add to Home Screen</strong>.</li>
+      <li><strong>3.</strong> Launch BandPilot anytime straight from your home screen.</li>`;
+  }
+
   const modal = document.createElement('div');
   modal.id = 'bp-install-modal';
-  modal.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]';
+  modal.className = 'fixed inset-0 z-[80] flex items-end justify-center bg-black/50 backdrop-blur-[2px] md:items-center md:p-4';
   modal.innerHTML = `
-    <div class="bp-enter neu-raised w-full max-w-sm space-y-4 rounded-[26px] p-6" role="dialog" aria-modal="true" aria-label="Install BandPilot App">
+    <div class="bp-enter neu-raised w-full space-y-4 rounded-t-3xl border-t border-[var(--bp-border)] p-5 pb-safe md:max-w-sm md:rounded-[26px] md:border md:p-6" role="dialog" aria-modal="true" aria-label="${badgeTitle}">
+      <div class="flex justify-center pb-1 md:hidden">
+        <span class="h-1.5 w-10 rounded-full bg-[var(--bp-border)]"></span>
+      </div>
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-3">
-          <span class="neu-raised-sm grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-[var(--bp-lime-start)]">${icon('smartphone', 'h-5 w-5')}</span>
+          <span class="neu-raised-sm grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-[var(--bp-lime-start)]">${icon('smartphone', 'h-5 w-5')}</span>
           <div>
-            <h3 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">Download BandPilot</h3>
-            <p class="text-xs text-[var(--bp-ink-secondary)]">1-tap full-screen app on your home screen</p>
+            <h3 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">${badgeTitle}</h3>
+            <p class="text-xs text-[var(--bp-ink-secondary)]">1-tap full-screen IELTS CDI access</p>
           </div>
         </div>
-        <button type="button" id="bp-im-close" class="neu-raised-sm grid h-8 w-8 place-items-center rounded-xl text-[var(--bp-ink-secondary)] cursor-pointer">${icon('x', 'h-4 w-4')}</button>
+        <button type="button" id="bp-im-close" class="neu-raised-sm grid h-9 w-9 place-items-center rounded-xl text-[var(--bp-ink-secondary)] cursor-pointer" aria-label="Close">${icon('x', 'h-4 w-4')}</button>
       </div>
 
       <ol class="neu-inset space-y-2.5 rounded-2xl p-4 text-xs leading-relaxed text-[var(--bp-ink-primary)]">
-        ${ios ? `
-          <li><strong>1.</strong> Tap the <strong>Share</strong> button (<span class="font-mono">↑</span>) at the bottom of Safari.</li>
-          <li><strong>2.</strong> Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-          <li><strong>3.</strong> Tap <strong>Add</strong> — BandPilot will open like a native app.</li>
-        ` : `
-          <li><strong>1.</strong> Tap your browser menu (<strong>⋮</strong> on Android or <strong>⊕</strong> in Chrome/Edge address bar).</li>
-          <li><strong>2.</strong> Choose <strong>Install App</strong> or <strong>Add to Home Screen</strong>.</li>
-          <li><strong>3.</strong> Launch BandPilot anytime straight from your home screen.</li>
-        `}
+        ${stepsHtml}
       </ol>
 
-      <button type="button" id="bp-im-ok" class="btn btn-primary w-full py-2.5 text-xs">Got it</button>
+      <button type="button" id="bp-im-ok" class="btn btn-primary min-h-[44px] w-full py-2.5 text-xs">Got it</button>
     </div>`;
   document.body.appendChild(modal);
   const close = () => modal.remove();
@@ -71,57 +138,27 @@ export async function triggerAppInstall() {
     toast('BandPilot is already installed!');
     return;
   }
+  // 1. Native Chrome / Edge / Samsung Internet install prompt
   if (deferredPrompt) {
     deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
     deferredPrompt = null;
     if (outcome === 'accepted') {
-      document.getElementById('bp-install-popup')?.remove();
       document.getElementById('bp-top-install')?.classList.add('hidden');
+      document.getElementById('bp-app-banner')?.remove();
     }
     return;
   }
-  showInstallGuideModal();
+  // 2. iOS Safari, Samsung Internet, Mi Browser, or Mobile fallback -> tailored visual bottom sheet
+  if (isMobileDevice()) {
+    showInstallGuideModal();
+    return;
+  }
+  // 3. Desktop fallback when beforeinstallprompt is unavailable -> instant .url / .webloc shortcut download
+  downloadDesktopShortcut();
 }
 
-/**
- * Prominent Download App pop-up when a user opens the platform and hasn't installed the app.
- * Standalone notice (not inside Notification Center).
- */
+// Keep export for backward compatibility (deduplicated — no floating corner popup spam)
 export function mountInstallCornerPopup() {
-  if (isAppInstalled()) return;
-  if (sessionStorage.getItem('bp-install-popup-dismissed') === '1') return;
-  if (document.getElementById('bp-install-popup')) return;
-
-  const pop = document.createElement('div');
-  pop.id = 'bp-install-popup';
-  pop.className = 'bp-enter neu-raised fixed right-3 top-[4.75rem] z-40 w-80 max-w-[calc(100vw-1.5rem)] rounded-[24px] border border-[var(--bp-lime-start)]/40 p-4 sm:right-6';
-  pop.innerHTML = `
-    <div class="flex items-start gap-3">
-      <span class="neu-raised-sm grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-[var(--bp-lime-start)]">
-        ${icon('smartphone', 'h-5 w-5')}
-      </span>
-      <div class="min-w-0 flex-1">
-        <div class="flex items-start justify-between gap-2">
-          <p class="font-display text-sm font-bold uppercase tracking-wide text-[var(--bp-ink-primary)]">Download BandPilot App</p>
-          <button type="button" id="bp-ip-close" class="text-[var(--bp-ink-muted)] hover:text-[var(--bp-ink-primary)] cursor-pointer" aria-label="Dismiss install popup">${icon('x', 'h-4 w-4')}</button>
-        </div>
-        <p class="mt-1 text-xs leading-snug text-[var(--bp-ink-secondary)]">Install BandPilot directly to your device in one click — no need to search Chrome menus.</p>
-        <div class="mt-3 flex items-center gap-2">
-          <button type="button" id="bp-ip-install" class="btn btn-primary px-3.5 py-2 text-xs">
-            ${icon('download', 'h-3.5 w-3.5')}<span>Download App</span>
-          </button>
-          <button type="button" id="bp-ip-later" class="btn btn-quiet px-2 py-1.5 text-xs">Later</button>
-        </div>
-      </div>
-    </div>`;
-  document.body.appendChild(pop);
-
-  const dismiss = () => {
-    sessionStorage.setItem('bp-install-popup-dismissed', '1');
-    pop.remove();
-  };
-  pop.querySelector('#bp-ip-close').onclick = dismiss;
-  pop.querySelector('#bp-ip-later').onclick = dismiss;
-  pop.querySelector('#bp-ip-install').onclick = () => triggerAppInstall();
+  /* Deduplicated: single clean Download App button in Desktop header & Mobile Home/Settings */
 }

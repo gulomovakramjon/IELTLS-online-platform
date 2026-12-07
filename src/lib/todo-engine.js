@@ -33,9 +33,6 @@ export function formatDueLabel(dueAt, isDailyReminder = false) {
   };
 }
 
-/**
- * Resolve/clear unread student notifications matching a completed task title.
- */
 export async function clearTaskNotifications(userId, taskTitle) {
   try {
     if (!userId || !taskTitle) return;
@@ -48,9 +45,6 @@ export async function clearTaskNotifications(userId, taskTitle) {
   } catch { /* non-blocking */ }
 }
 
-/**
- * Sync today's completion count into daily_tracker_logs so streak stays accurate.
- */
 export async function syncTodayStreakCount(userId, completedCount, totalCount) {
   try {
     const today = todayIsoDate();
@@ -67,10 +61,44 @@ export async function syncTodayStreakCount(userId, completedCount, totalCount) {
   } catch { /* non-blocking */ }
 }
 
+function summarizeAttemptResult(att) {
+  if (!att) return null;
+  const skill = att.tests?.skill || '';
+  const aj = att.answers_json || {};
+  const band = att.band_score != null ? Number(att.band_score).toFixed(1) : null;
+
+  if (skill === 'reading' || skill === 'listening') {
+    const correct = aj.correct ?? att.raw_score ?? null;
+    const total = aj.total ?? null;
+    const scorePart = correct != null && total != null ? `${correct}/${total}` : null;
+    const parts = ['Completed', scorePart, band ? `Band ${band}` : null].filter(Boolean);
+    return { status: 'completed', badge: parts.join(' · '), band };
+  }
+
+  if (skill === 'writing') {
+    const text = [aj.task1, aj.task2, aj.essay, aj.text].filter((v) => typeof v === 'string').join(' ').trim();
+    const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
+    if (band) {
+      return { status: 'completed', badge: `Completed · ${words ? `${words} words · ` : ''}Band ${band}`, band };
+    }
+    return { status: 'submitted', badge: `Submitted${words ? ` · ${words} words` : ''} · Awaiting Band`, band: null };
+  }
+
+  if (skill === 'speaking') {
+    const recCount = aj.paths ? Object.keys(aj.paths).length : 0;
+    if (band) {
+      return { status: 'completed', badge: `Completed · ${recCount ? `${recCount} rec · ` : ''}Band ${band}`, band };
+    }
+    return { status: 'submitted', badge: `Submitted${recCount ? ` · ${recCount} recording${recCount === 1 ? '' : 's'}` : ''} · Awaiting Band`, band: null };
+  }
+
+  return { status: 'completed', badge: band ? `Completed · Band ${band}` : 'Completed', band };
+}
+
 /**
- * Automatic completion check-up:
- * Scans today's completed skill attempts in `attempts` and auto-verifies
- * matching `daily_skill_reminder` tasks for today (`verified_by = 'auto'`).
+ * System-Verified Automatic Completion Check-Up:
+ * Scans today's submitted CDI attempts and auto-verifies matching daily skill tasks
+ * (`verified_by = 'auto'`), returning exact score/Band/word-count summaries.
  */
 export async function loadAndAutoVerifyTodo(profile) {
   const today = todayIsoDate();
@@ -81,29 +109,44 @@ export async function loadAndAutoVerifyTodo(profile) {
     const [tasksRes, compRes, attRes] = await Promise.all([
       supabase.from('daily_todo_tasks').select('*').order('created_at', { ascending: false }),
       supabase.from('daily_todo_completions').select('*').eq('student_id', profile.id).eq('task_date', today),
-      supabase.from('attempts').select('id,completed_at,tests(skill)').eq('user_id', profile.id).gte('completed_at', startOfDay.toISOString()),
+      supabase
+        .from('attempts')
+        .select('id,status,band_score,raw_score,answers_json,completed_at,tests(skill,title)')
+        .eq('user_id', profile.id)
+        .gte('completed_at', startOfDay.toISOString())
+        .order('completed_at', { ascending: false }),
     ]);
 
     if (tasksRes.error) {
-      return { tasks: [], completions: new Map(), error: tasksRes.error };
+      return { tasks: [], completions: new Map(), skillResults: new Map(), error: tasksRes.error };
     }
 
     const isStaff = profile?.role === 'teacher' || profile?.role === 'admin';
     const tasks = (tasksRes.data || []).filter((t) =>
       isStaff || t.task_scope === 'global' || t.assigned_to_user_id === profile.id
     );
-    const compMap = new Map();
-    (compRes.data || []).forEach((c) => compMap.set(c.task_id, c));
 
-    const completedSkillsToday = new Set(
-      (attRes.data || []).map((a) => a.tests?.skill).filter(Boolean)
-    );
+    const compMap = new Map();
+    (compRes.data || []).forEach((c) => {
+      // Only trust system-verified completions (`verified_by === 'auto'`)
+      if (c.completed && c.verified_by === 'auto') {
+        compMap.set(c.task_id, c);
+      }
+    });
+
+    const skillResults = new Map();
+    (attRes.data || []).forEach((a) => {
+      const sk = a.tests?.skill;
+      if (sk && !skillResults.has(sk)) {
+        skillResults.set(sk, summarizeAttemptResult(a));
+      }
+    });
 
     const autoUpserts = [];
     for (const t of tasks) {
       const existing = compMap.get(t.id);
       if (existing?.completed) continue;
-      if (t.task_category === 'daily_skill_reminder' && t.linked_skill && completedSkillsToday.has(t.linked_skill)) {
+      if (t.task_category === 'daily_skill_reminder' && t.linked_skill && skillResults.has(t.linked_skill)) {
         const rec = {
           task_id: t.id,
           student_id: profile.id,
@@ -124,15 +167,12 @@ export async function loadAndAutoVerifyTodo(profile) {
       await syncTodayStreakCount(profile.id, doneTotal, tasks.length);
     }
 
-    return { tasks, completions: compMap, error: null };
+    return { tasks, completions: compMap, skillResults, error: null };
   } catch (e) {
-    return { tasks: [], completions: new Map(), error: e };
+    return { tasks: [], completions: new Map(), skillResults: new Map(), error: e };
   }
 }
 
-/**
- * Mark a linked Practice Set task as auto-verified when the student completes it.
- */
 export async function autoVerifyPracticeSet(profile, practiceSetId) {
   if (!profile?.id || !practiceSetId) return;
   try {
@@ -153,27 +193,4 @@ export async function autoVerifyPracticeSet(profile, practiceSetId) {
     await supabase.from('daily_todo_completions').upsert(rows, { onConflict: 'task_id,student_id,task_date' });
     for (const t of tasks) await clearTaskNotifications(profile.id, t.title);
   } catch { /* non-blocking */ }
-}
-
-export async function toggleTodoCompletion(profile, task, completed, totalTasks, currentDoneCount) {
-  const today = todayIsoDate();
-  const payload = {
-    task_id: task.id,
-    student_id: profile.id,
-    task_date: today,
-    completed,
-    verified_by: 'manual',
-    completed_at: completed ? new Date().toISOString() : null,
-  };
-  const { error } = await supabase
-    .from('daily_todo_completions')
-    .upsert(payload, { onConflict: 'task_id,student_id,task_date' });
-  if (!error && completed) {
-    await clearTaskNotifications(profile.id, task.title);
-  }
-  if (!error) {
-    const nextDone = completed ? currentDoneCount + 1 : Math.max(0, currentDoneCount - 1);
-    await syncTodayStreakCount(profile.id, nextDone, totalTasks);
-  }
-  return { error, record: payload };
 }
