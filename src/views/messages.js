@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabaseClient.js';
 import { esc, qs, qsa, loading, pageHeader, errorCard, emptyCard, toast } from '../lib/ui.js';
 import { icon } from '../lib/icons.js';
+import { avatarHtml } from '../lib/profile-utils.js';
 
 function fmtTime(iso) {
   if (!iso) return '';
@@ -12,13 +13,21 @@ export async function messagesView(root, { profile }) {
   loading(root);
   const isStaff = profile.role === 'teacher' || profile.role === 'admin';
 
-  // Teachers see all students; students see teachers/admins
-  const contactQuery = isStaff
-    ? supabase.from('profiles').select('id,full_name,role,target_band').eq('role', 'student').order('full_name')
-    : supabase.from('profiles').select('id,full_name,role').in('role', ['teacher', 'admin']).order('full_name');
+  async function loadContacts() {
+    const q = isStaff
+      ? supabase.from('profiles').select('id,full_name,role,target_band,avatar_url').eq('role', 'student').order('full_name')
+      : supabase.from('profiles').select('id,full_name,role,avatar_url').in('role', ['teacher', 'admin']).order('full_name');
+    const res = await q;
+    if (res.error && /avatar_url/i.test(res.error.message || '')) {
+      return isStaff
+        ? supabase.from('profiles').select('id,full_name,role,target_band').eq('role', 'student').order('full_name')
+        : supabase.from('profiles').select('id,full_name,role').in('role', ['teacher', 'admin']).order('full_name');
+    }
+    return res;
+  }
 
   const [cRes, mRes] = await Promise.all([
-    contactQuery,
+    loadContacts(),
     supabase.from('messages')
       .select('id,sender_id,recipient_id,body,is_read,created_at')
       .or(`sender_id.eq.${profile.id},recipient_id.eq.${profile.id}`)
@@ -38,7 +47,12 @@ export async function messagesView(root, { profile }) {
       .map((m) => m.id);
     if (!unreadIds.length) return;
     messages.forEach((m) => { if (unreadIds.includes(m.id)) m.is_read = true; });
-    await supabase.from('messages').update({ is_read: true }).in('id', unreadIds);
+    const nowIso = new Date().toISOString();
+    const { error } = await supabase.from('messages').update({ is_read: true, read_at: nowIso }).in('id', unreadIds);
+    if (error && /read_at/i.test(error.message || '')) {
+      await supabase.from('messages').update({ is_read: true }).in('id', unreadIds);
+    }
+    window.dispatchEvent(new CustomEvent('bp:messages-read'));
   }
 
   function draw() {
@@ -58,11 +72,11 @@ export async function messagesView(root, { profile }) {
 
     root.innerHTML = `
       <div class="mx-auto max-w-5xl space-y-5">
-        ${pageHeader('Messages', isStaff ? 'Direct messages with your students. Every new message notifies the student automatically.' : 'Message your IELTS instructor directly for help, feedback, or questions.')}
+        ${pageHeader('Messages', isStaff ? 'Direct messages with your students. Unread messages appear on their header Messages badge.' : 'Message your IELTS instructor directly for help, feedback, or questions.')}
 
         ${!contacts.length ? emptyCard(isStaff ? 'No students registered yet.' : 'No instructor profile found yet.') : `
         <div class="bp-enter grid grid-cols-1 gap-4 lg:grid-cols-12">
-          <!-- Contact List (hidden on mobile when chat thread is open) -->
+          <!-- Contact List -->
           <aside class="${mobileChatOpen ? 'hidden lg:block' : 'block'} neu-raised rounded-[24px] p-4 lg:col-span-4">
             <p class="mb-3 px-1 font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">
               ${isStaff ? `Students (${contacts.length})` : 'Your Instructor'}
@@ -76,9 +90,12 @@ export async function messagesView(root, { profile }) {
                   <li>
                     <button type="button" data-contact="${c.id}"
                       class="${active ? 'neu-pressed' : 'neu-raised-sm'} flex w-full items-center justify-between gap-3 rounded-2xl p-3 text-left transition-transform duration-150 active:scale-[0.98] cursor-pointer">
-                      <div class="min-w-0 flex-1">
-                        <p class="truncate text-sm font-bold text-[var(--bp-ink-primary)]">${esc(c.full_name || 'User')}</p>
-                        <p class="mt-0.5 truncate text-xs text-[var(--bp-ink-muted)]">${last ? esc(last.body) : 'Start a conversation'}</p>
+                      <div class="flex min-w-0 flex-1 items-center gap-2.5">
+                        ${avatarHtml(c, 'h-9 w-9', 'text-xs')}
+                        <div class="min-w-0 flex-1">
+                          <p class="truncate text-sm font-bold text-[var(--bp-ink-primary)]">${esc(c.full_name || 'User')}</p>
+                          <p class="mt-0.5 truncate text-xs text-[var(--bp-ink-muted)]">${last ? esc(last.body) : 'Start a conversation'}</p>
+                        </div>
                       </div>
                       ${u ? `<span class="chip neu-lime-pill shrink-0 font-mono text-[10px]">${u}</span>` : ''}
                     </button>
@@ -96,6 +113,7 @@ export async function messagesView(root, { profile }) {
                   <button type="button" id="msg-back" class="neu-raised-sm grid h-9 w-9 place-items-center rounded-xl text-[var(--bp-ink-primary)] lg:hidden cursor-pointer" aria-label="Back to contacts">
                     ${icon('arrowLeft', 'h-4 w-4')}
                   </button>
+                  ${avatarHtml(activeContact, 'h-10 w-10', 'text-xs')}
                   <div>
                     <h2 class="font-display text-lg font-bold uppercase text-[var(--bp-ink-primary)]">${esc(activeContact.full_name || 'User')}</h2>
                     <p class="font-mono text-[10px] uppercase tracking-wider text-[var(--bp-ink-muted)]">${esc(activeContact.role)}</p>

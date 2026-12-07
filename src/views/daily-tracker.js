@@ -23,7 +23,11 @@ export async function dailyTrackerView(root, { profile, query }) {
     ]);
     tasks = todoRes.tasks || [];
     completions = todoRes.completions || new Map();
-    todoMaterials = matRes.materials || [];
+    // Podcasts live inside Listening -> Podcasts and Articles live inside Reading -> Articles
+    todoMaterials = (matRes.materials || []).filter((m) => {
+      const ck = m.content_kind || (m.content_type === 'youtube' ? 'podcast' : 'test');
+      return ck === 'test';
+    });
     todoSubmissions = matRes.submissions || new Map();
     draw();
   }

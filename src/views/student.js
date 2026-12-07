@@ -7,17 +7,7 @@ import { lineChart } from '../lib/chart.js';
 import { isAppInstalled, triggerAppInstall } from '../lib/pwa.js';
 import { fetchSectionMaterials, renderMaterialsSection } from '../lib/course-materials.js';
 import { loadAndAutoVerifyTodo, formatDueLabel } from '../lib/todo-engine.js';
-
-function calcStreak(dates) {
-  if (!dates.length) return 0;
-  const set = new Set(dates);
-  let streak = 0;
-  const d = new Date();
-  const iso = (dt) => dt.toISOString().slice(0, 10);
-  if (!set.has(iso(d))) d.setDate(d.getDate() - 1);
-  while (set.has(iso(d))) { streak += 1; d.setDate(d.getDate() - 1); }
-  return streak;
-}
+import { fetchLeaderboardAndMyRank } from '../lib/profile-utils.js';
 
 function getExamDaysLeft(userId) {
   const saved = localStorage.getItem(`bp-exam-date-${userId}`);
@@ -33,7 +23,7 @@ function getGreeting() {
   return 'Good evening';
 }
 
-/* ---------- Student Home (/student/dashboard) — Minimal, Zero Skill Cards, Nav-Bar-Only Routing ---------- */
+/* ---------- Student Home (/student/dashboard) — Distraction-Free, Ranking Replaces Streak ---------- */
 export async function planView(root, { profile }) {
   loading(root);
   let targetBand = Number(profile.target_band || 7.5);
@@ -41,11 +31,9 @@ export async function planView(root, { profile }) {
 
   async function draw() {
     const today = new Date().toISOString().slice(0, 10);
-    const [todoRes, hist, att] = await Promise.all([
+    const [todoRes, rankData, att] = await Promise.all([
       loadAndAutoVerifyTodo(profile),
-      supabase.from('daily_tracker_logs')
-        .select('report_date').eq('user_id', profile.id).gt('completed_count', 0)
-        .order('report_date', { ascending: false }).limit(60),
+      fetchLeaderboardAndMyRank(profile),
       supabase.from('attempts')
         .select('band_score,tests(skill)').eq('user_id', profile.id)
         .not('band_score', 'is', null).order('completed_at'),
@@ -55,7 +43,7 @@ export async function planView(root, { profile }) {
     const bySkill = Object.fromEntries(SKILLS.map((s) => [s, (att.data || []).filter((x) => x.tests?.skill === s).map((x) => Number(x.band_score))]));
     const avgs = Object.fromEntries(SKILLS.map((s) => [s, average(bySkill[s])]));
     const estOverall = overallBand(avgs);
-    const streak = calcStreak((hist.data || []).map((x) => x.report_date));
+    const myRank = rankData.me;
     const exam = getExamDaysLeft(profile.id);
     const firstName = (profile.full_name || 'Candidate').split(' ')[0];
 
@@ -93,7 +81,6 @@ export async function planView(root, { profile }) {
           </section>` : ''}
 
         ${pendingTasks.length ? `
-          <!-- Non-Intrusive Pending Due-Today Reminder -->
           <section class="bp-enter neu-raised flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-[var(--bp-amber)]/35 px-4 py-3 text-xs">
             <div class="flex items-center gap-2.5">
               <span class="text-[var(--bp-amber)]">${icon('clock', 'h-4 w-4')}</span>
@@ -101,10 +88,10 @@ export async function planView(root, { profile }) {
                 ${pendingTasks.length} daily task${pendingTasks.length === 1 ? '' : 's'} remaining before 11:59 PM today.
               </span>
             </div>
-            <span class="font-mono text-[11px] text-[var(--bp-ink-muted)]">Open To-Do &amp; Practice in the nav bar</span>
+            <a href="#/student/daily-todo" class="font-mono text-[11px] font-bold text-[var(--bp-lime-start)] hover:underline">Open Daily Tasks →</a>
           </section>` : ''}
 
-        <!-- Tier 1: Compact Header & 3-Stat Strip -->
+        <!-- Tier 1: Compact Header & 3-Stat Strip (Band · Exam Date · Student Rank) -->
         <section class="bp-enter flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p class="font-mono text-xs uppercase tracking-widest text-[var(--bp-ink-muted)]">${today}</p>
@@ -131,14 +118,14 @@ export async function planView(root, { profile }) {
                 </button>`
             }
 
-            <div class="neu-raised-sm inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2 text-[11px] font-semibold text-[var(--bp-ink-primary)] sm:px-3.5 sm:text-xs">
-              ${icon('flame', 'h-3.5 w-3.5 shrink-0 text-[var(--bp-amber)] sm:h-4 sm:w-4')}
-              <span class="truncate font-mono font-bold">${streak}d<span class="hidden sm:inline"> Streak</span></span>
-            </div>
+            <a href="#/student/profile" class="neu-raised-sm inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2 text-[11px] font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] sm:px-3.5 sm:text-xs" title="View your ranking & class leaderboard">
+              ${icon('trophy', 'h-3.5 w-3.5 shrink-0 text-[var(--bp-lime-start)] sm:h-4 sm:w-4')}
+              <span class="truncate font-mono font-bold">#${myRank.rank} <span class="hidden sm:inline">· ${esc(myRank.tierInfo.tier)}</span></span>
+            </a>
           </div>
         </section>
 
-        <!-- Tier 2: Clean Daily Progress Summary (Nav-Bar-Only Routing) -->
+        <!-- Tier 2: Clean Daily Progress Summary -->
         <section class="bp-enter bp-delay-1 neu-raised rounded-[24px] p-5 sm:rounded-[28px] sm:p-8">
           <div class="space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
@@ -160,6 +147,25 @@ export async function planView(root, { profile }) {
               ${nextDue ? `<span class="font-mono text-xs font-semibold ${nextDue.overdue ? 'text-[var(--bp-danger)]' : 'text-[var(--bp-amber)]'}">${esc(nextDue.text)}</span>` : ''}
             </div>
           </div>
+        </section>
+
+        <!-- Tier 3: Compact Ranking Snapshot Strip -->
+        <section class="bp-enter bp-delay-2 neu-raised flex flex-col gap-4 rounded-[24px] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex items-center gap-3.5">
+            <span class="neu-raised-sm grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-[var(--bp-lime-start)]">${icon('trophy', 'h-5 w-5')}</span>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="font-display text-lg font-bold uppercase text-[var(--bp-ink-primary)]">${esc(myRank.tierInfo.tier)} Tier</p>
+                <span class="chip neu-inset-sm font-mono text-[11px] font-bold text-[var(--bp-lime-start)]">Rank #${myRank.rank} of ${rankData.totalRanked}</span>
+              </div>
+              <p class="mt-0.5 text-xs text-[var(--bp-ink-secondary)]">
+                ${myRank.points} pts earned${myRank.tierInfo.nextTier ? ` · ${myRank.tierInfo.pointsToNext} pts to ${esc(myRank.tierInfo.nextTier)}` : ' · Top IELTS Club unlocked!'}
+              </p>
+            </div>
+          </div>
+          <a href="#/student/profile" class="btn btn-secondary shrink-0 px-4 py-2 text-xs">
+            <span>View Rank &amp; Analytics</span>${icon('arrowRight', 'h-3.5 w-3.5')}
+          </a>
         </section>
       </div>`;
 
@@ -198,134 +204,232 @@ export async function planView(root, { profile }) {
   await draw();
 }
 
-/* ---------- IELTS Skills (/student/skills) — EXCLUSIVE Home of Listening, Reading, Writing, Speaking ---------- */
-export async function skillsHubView(root, { profile, query }) {
-  loading(root);
-  const initialSkill = query?.get('skill') || 'all';
-  let skill = ['all', ...SKILLS].includes(initialSkill) ? initialSkill : 'all';
+/* ---------- Dedicated CDI Skill Section View (/student/listening | /reading | /writing | /speaking) ---------- */
+const SKILL_META = {
+  listening: {
+    title: 'Listening',
+    subtitle: 'Computer-Delivered IELTS Listening tests, audio packages, and curated Podcasts.',
+    subTabs: [
+      { id: 'tests', label: 'Listening Tests', icon: 'listening' },
+      { id: 'podcasts', label: 'Podcasts', icon: 'podcast' },
+    ],
+  },
+  reading: {
+    title: 'Reading',
+    subtitle: 'Computer-Delivered IELTS Reading passages, timed tests, and curated Articles.',
+    subTabs: [
+      { id: 'tests', label: 'Reading Tests', icon: 'reading' },
+      { id: 'articles', label: 'Articles', icon: 'article' },
+    ],
+  },
+  writing: {
+    title: 'Writing',
+    subtitle: 'Task 1 & Task 2 Computer-Delivered Writing practice tests and tutor handouts.',
+    subTabs: null,
+  },
+  speaking: {
+    title: 'Speaking',
+    subtitle: 'Parts 1, 2, and 3 Speaking cue cards, mock interviews, and practice materials.',
+    subTabs: null,
+  },
+};
 
-  const [tRes, aRes, attRes, matRes] = await Promise.all([
-    supabase.from('tests').select('id,title,skill,duration_minutes,exam_type').order('created_at', { ascending: false }),
+export async function skillSectionView(root, { profile, skill = 'listening', query }) {
+  loading(root);
+  const meta = SKILL_META[skill] || SKILL_META.listening;
+  const subParam = query?.get('sub') || '';
+  let activeSub = 'tests';
+  if (skill === 'listening' && subParam === 'podcasts') activeSub = 'podcasts';
+  if (skill === 'reading' && subParam === 'articles') activeSub = 'articles';
+
+  const [tRes, aRes, attRes, skillMatRes, todoMatRes] = await Promise.all([
+    supabase.from('tests').select('id,title,skill,duration_minutes,exam_type').eq('skill', skill).order('created_at', { ascending: false }),
     supabase.from('assignments').select('id,title,due_date,status,test_id,tests(skill,duration_minutes)')
       .eq('student_id', profile.id).in('status', ['pending', 'in_progress']).order('due_date', { ascending: true, nullsFirst: false }),
     supabase.from('attempts').select('id,test_id,status,band_score,completed_at')
       .eq('user_id', profile.id).order('completed_at', { ascending: false }),
     fetchSectionMaterials('skills', profile),
+    // Also fetch legacy youtube podcasts previously uploaded to 'todo' so nothing disappears!
+    skill === 'listening' ? fetchSectionMaterials('todo', profile) : Promise.resolve({ materials: [], submissions: new Map() }),
   ]);
   if (tRes.error) { root.innerHTML = errorCard(tRes.error); return; }
 
   const tests = tRes.data || [];
-  const assignments = aRes.data || [];
-  let sectionMaterials = matRes.materials;
-  let sectionSubmissions = matRes.submissions;
+  const assignments = (aRes.data || []).filter((a) => a.tests?.skill === skill);
+
+  let sectionMaterials = [];
+  let sectionSubmissions = new Map();
+
+  function mergeMaterials(skMat, tdMat) {
+    const map = new Map();
+    (skMat.materials || []).forEach((m) => {
+      if (m.module === skill) map.set(m.id, m);
+    });
+    if (skill === 'listening') {
+      (tdMat.materials || []).forEach((m) => {
+        if ((m.content_kind === 'podcast' || m.content_type === 'youtube') && !map.has(m.id)) {
+          map.set(m.id, { ...m, module: 'listening', content_kind: 'podcast' });
+        }
+      });
+    }
+    sectionMaterials = Array.from(map.values()).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    sectionSubmissions = new Map([...(tdMat.submissions || []), ...(skMat.submissions || [])]);
+  }
+  mergeMaterials(skillMatRes, todoMatRes);
+
   const latestByTest = new Map();
   (attRes.data || []).forEach((x) => {
     if (x.test_id && !latestByTest.has(x.test_id)) latestByTest.set(x.test_id, x);
   });
 
   async function refreshMaterials() {
-    const next = await fetchSectionMaterials('skills', profile);
-    sectionMaterials = next.materials;
-    sectionSubmissions = next.submissions;
+    const [nextSk, nextTd] = await Promise.all([
+      fetchSectionMaterials('skills', profile),
+      skill === 'listening' ? fetchSectionMaterials('todo', profile) : Promise.resolve({ materials: [], submissions: new Map() }),
+    ]);
+    mergeMaterials(nextSk, nextTd);
     draw();
   }
 
   function draw() {
-    const filtered = skill === 'all' ? tests : tests.filter((t) => t.skill === skill);
-    const filteredAssign = skill === 'all' ? assignments : assignments.filter((a) => a.tests?.skill === skill);
+    const isPodcastsTab = skill === 'listening' && activeSub === 'podcasts';
+    const isArticlesTab = skill === 'reading' && activeSub === 'articles';
+    const isTestsTab = !isPodcastsTab && !isArticlesTab;
+
+    const testMaterials = sectionMaterials.filter((m) => {
+      const ck = m.content_kind || (m.content_type === 'youtube' ? 'podcast' : 'test');
+      return ck === 'test';
+    });
+    const podcastMaterials = sectionMaterials.filter((m) => {
+      const ck = m.content_kind || (m.content_type === 'youtube' ? 'podcast' : 'test');
+      return ck === 'podcast';
+    });
+    const articleMaterials = sectionMaterials.filter((m) => m.content_kind === 'article');
+
+    const activeMaterials = isPodcastsTab ? podcastMaterials : isArticlesTab ? articleMaterials : testMaterials;
+
+    const tabCount = (id) => {
+      if (id === 'podcasts') return podcastMaterials.length;
+      if (id === 'articles') return articleMaterials.length;
+      return tests.length + testMaterials.length;
+    };
 
     root.innerHTML = `
       <div class="mx-auto max-w-5xl space-y-6">
-        ${pageHeader('IELTS Skills', 'Listening, Reading, Writing, and Speaking CDI modules in one dedicated workspace.')}
+        ${pageHeader(meta.title, meta.subtitle)}
 
-        <!-- Unified 4-Skill Filter Bar -->
-        <div class="bp-enter no-scrollbar flex flex-nowrap gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:pb-0" role="tablist" aria-label="Filter by IELTS skill">
-          ${['all', ...SKILLS].map((s) => `
-            <button type="button" data-exam-skill="${s}" class="btn shrink-0 ${s === skill ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-3.5 py-2 text-xs sm:px-4">
-              ${s === 'all' ? 'All Skills' : SKILL_LABEL[s]}
-            </button>`).join('')}
-        </div>
-
-        <!-- Published Skill Materials (.zip audio tests, .html, .pdf) -->
-        <div id="bp-materials-skills"></div>
-
-        ${filteredAssign.length ? `
-          <section class="bp-enter bp-delay-1 space-y-3">
-            <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[var(--bp-ink-secondary)]">Assigned Skill Exams (${filteredAssign.length})</h2>
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-              ${filteredAssign.map((a) => `
-                <article class="neu-raised flex items-center justify-between gap-4 rounded-[24px] p-5">
-                  <div class="min-w-0 flex-1 space-y-1.5">
-                    <p class="truncate font-semibold text-[var(--bp-ink-primary)]">${esc(a.title)}</p>
-                    <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--bp-ink-secondary)]">
-                      ${a.tests?.skill ? skillChip(a.tests.skill) : ''}
-                      ${a.due_date ? `<span class="font-mono">Due ${fmtDate(a.due_date)}</span>` : ''}
-                    </div>
-                  </div>
-                  ${a.test_id
-                    ? `<a href="#/student/cdi-exam/${a.id}" class="btn btn-primary shrink-0 px-4 py-2 text-xs">${a.status === 'in_progress' ? 'Resume' : 'Start'}</a>`
-                    : statusChip(a.status)}
-                </article>`).join('')}
+        ${meta.subTabs ? `
+          <div class="bp-enter flex flex-wrap items-center justify-between gap-3">
+            <div class="neu-inset grid w-full grid-cols-2 gap-1 rounded-2xl p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="${esc(meta.title)} sections">
+              ${meta.subTabs.map((t) => `
+                <button type="button" data-skill-sub="${t.id}"
+                  class="inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition-all sm:py-2 cursor-pointer ${activeSub === t.id ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]'}">
+                  ${icon(t.icon, 'h-3.5 w-3.5')}
+                  <span>${t.label} (${tabCount(t.id)})</span>
+                </button>`).join('')}
             </div>
-          </section>` : ''}
+          </div>` : ''}
 
-        <section class="bp-enter bp-delay-2 space-y-3">
-          <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[var(--bp-ink-secondary)]">CDI Mock Tests (${filtered.length})</h2>
-          ${filtered.length ? `
-            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              ${filtered.map((t) => {
-                const att = latestByTest.get(t.id);
-                let badgeHtml = `<span class="chip neu-inset-sm text-[11px] text-[var(--bp-ink-muted)]">Not Started</span>`;
-                if (att?.band_score != null) {
-                  badgeHtml = `<span class="chip neu-pressed font-mono text-[11px] font-bold text-[var(--bp-lime-start)]">Band ${fmtBand(att.band_score)}</span>`;
-                } else if (att?.status === 'pending_review') {
-                  badgeHtml = `<span class="chip neu-inset-sm text-[11px] text-[var(--bp-amber)]">In Review</span>`;
-                } else if (att) {
-                  badgeHtml = `<span class="chip neu-inset-sm text-[11px] text-[var(--bp-amber)]">In Progress</span>`;
-                }
-                return `
-                  <article class="neu-raised flex flex-col justify-between gap-4 rounded-[24px] p-5">
-                    <div class="space-y-2.5">
-                      <div class="flex items-center justify-between gap-2">
-                        ${skillChip(t.skill)}
-                        <span class="font-mono text-xs text-[var(--bp-ink-muted)]">${t.duration_minutes}m</span>
-                      </div>
-                      <h3 class="font-semibold leading-snug text-[var(--bp-ink-primary)]">${esc(t.title)}</h3>
-                    </div>
-                    <div class="flex items-center justify-between gap-2 border-t border-[var(--bp-border)] pt-3.5">
-                      ${badgeHtml}
-                      <div class="flex items-center gap-2">
-                        ${att && ['reading', 'listening'].includes(t.skill) ? `<a href="#/student/review/${att.id}" class="btn btn-quiet px-2 py-1 text-xs">Review</a>` : ''}
-                        <a href="#/student/test/${t.id}" class="btn btn-secondary px-3.5 py-1.5 text-xs">${att ? 'Retake' : 'Start'}</a>
+        <!-- Published Materials for Active Sub-Tab -->
+        <div id="bp-skill-materials"></div>
+
+        ${isTestsTab ? `
+          ${assignments.length ? `
+            <section class="bp-enter bp-delay-1 space-y-3">
+              <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[var(--bp-ink-secondary)]">Assigned ${esc(meta.title)} Exams (${assignments.length})</h2>
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                ${assignments.map((a) => `
+                  <article class="neu-raised flex items-center justify-between gap-4 rounded-[24px] p-5">
+                    <div class="min-w-0 flex-1 space-y-1.5">
+                      <p class="truncate font-semibold text-[var(--bp-ink-primary)]">${esc(a.title)}</p>
+                      <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--bp-ink-secondary)]">
+                        ${a.tests?.skill ? skillChip(a.tests.skill) : ''}
+                        ${a.due_date ? `<span class="font-mono">Due ${fmtDate(a.due_date)}</span>` : ''}
                       </div>
                     </div>
-                  </article>`;
-              }).join('')}
-            </div>` : emptyCard('No CDI tests available for this skill yet.')}
-        </section>
+                    ${a.test_id
+                      ? `<a href="#/student/cdi-exam/${a.id}" class="btn btn-primary shrink-0 px-4 py-2 text-xs">${a.status === 'in_progress' ? 'Resume' : 'Start'}</a>`
+                      : statusChip(a.status)}
+                  </article>`).join('')}
+              </div>
+            </section>` : ''}
+
+          <section class="bp-enter bp-delay-2 space-y-3">
+            <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[var(--bp-ink-secondary)]">CDI ${esc(meta.title)} Tests (${tests.length})</h2>
+            ${tests.length ? `
+              <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                ${tests.map((t) => {
+                  const att = latestByTest.get(t.id);
+                  let badgeHtml = `<span class="chip neu-inset-sm text-[11px] text-[var(--bp-ink-muted)]">Not Started</span>`;
+                  if (att?.band_score != null) {
+                    badgeHtml = `<span class="chip neu-pressed font-mono text-[11px] font-bold text-[var(--bp-lime-start)]">Band ${fmtBand(att.band_score)}</span>`;
+                  } else if (att?.status === 'pending_review') {
+                    badgeHtml = `<span class="chip neu-inset-sm text-[11px] text-[var(--bp-amber)]">In Review</span>`;
+                  } else if (att) {
+                    badgeHtml = `<span class="chip neu-inset-sm text-[11px] text-[var(--bp-amber)]">In Progress</span>`;
+                  }
+                  return `
+                    <article class="neu-raised flex flex-col justify-between gap-4 rounded-[24px] p-5">
+                      <div class="space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                          ${skillChip(t.skill)}
+                          <span class="font-mono text-xs text-[var(--bp-ink-muted)]">${t.duration_minutes}m</span>
+                        </div>
+                        <h3 class="font-semibold leading-snug text-[var(--bp-ink-primary)]">${esc(t.title)}</h3>
+                      </div>
+                      <div class="flex items-center justify-between gap-2 border-t border-[var(--bp-border)] pt-3.5">
+                        ${badgeHtml}
+                        <div class="flex items-center gap-2">
+                          ${att && ['reading', 'listening'].includes(t.skill) ? `<a href="#/student/review/${att.id}" class="btn btn-quiet px-2 py-1 text-xs">Review</a>` : ''}
+                          <a href="#/student/test/${t.id}" class="btn btn-secondary px-3.5 py-1.5 text-xs">${att ? 'Retake' : 'Start'}</a>
+                        </div>
+                      </div>
+                    </article>`;
+                }).join('')}
+              </div>` : (!testMaterials.length ? emptyCard(`No ${meta.title} tests published yet.`) : '')}
+          </section>
+        ` : ''}
+
+        ${isPodcastsTab && !podcastMaterials.length ? emptyCard('No Podcasts uploaded yet. When your tutor publishes a Listening Podcast, it will appear right here.') : ''}
+        ${isArticlesTab && !articleMaterials.length ? emptyCard('No Articles uploaded yet. When your tutor publishes a Reading Article, it will appear right here.') : ''}
       </div>`;
 
-    renderMaterialsSection(qs('#bp-materials-skills', root), {
+    renderMaterialsSection(qs('#bp-skill-materials', root), {
       section: 'skills',
       moduleFilter: skill,
+      customHeading: isPodcastsTab
+        ? `Listening Podcasts (${activeMaterials.length})`
+        : isArticlesTab
+          ? `Reading Articles (${activeMaterials.length})`
+          : `Uploaded ${meta.title} Practice Packages (${activeMaterials.length})`,
+      embedYouTubeInline: isPodcastsTab,
       profile,
-      materials: sectionMaterials,
+      materials: activeMaterials,
       submissions: sectionSubmissions,
       onRefresh: refreshMaterials,
     });
 
-    qsa('[data-exam-skill]', root).forEach((b) => {
-      b.onclick = () => { skill = b.dataset.examSkill; draw(); };
+    qsa('[data-skill-sub]', root).forEach((b) => {
+      b.onclick = () => { activeSub = b.dataset.skillSub; draw(); };
     });
   }
 
   draw();
 }
 
-/* ---------- IELTS Analytics (/student/analytics) — Band Trajectory + Feedback + Mistake Review (No 4-Skill Cards) ---------- */
-export async function analyticsView(root, { profile, query }) {
+/* ---------- Legacy Unified Skills Hub (/student/skills) ---------- */
+export async function skillsHubView(root, { profile, query }) {
+  const s = query?.get('skill');
+  if (s && SKILLS.includes(s)) {
+    return skillSectionView(root, { profile, skill: s, query });
+  }
+  return skillSectionView(root, { profile, skill: 'listening', query });
+}
+
+/* ---------- IELTS Band Analytics (Embedded in Profile & Accessible at /student/analytics) ---------- */
+export async function analyticsView(root, { profile, query, embedded = false } = {}) {
   loading(root);
-  let activeTab = query?.get('tab') === 'mistakes' ? 'mistakes' : 'progress';
+  let activeTab = (query?.get('sub') === 'mistakes' || query?.get('tab') === 'mistakes') ? 'mistakes' : 'progress';
   let mistakeModule = 'all';
   let mistakeStatus = 'review';
 
@@ -387,16 +491,16 @@ export async function analyticsView(root, { profile, query }) {
     });
 
     root.innerHTML = `
-      <div class="mx-auto max-w-5xl space-y-6">
-        ${pageHeader('IELTS Analytics', 'Track overall band progression, tutor feedback, and Mistake Review.')}
+      <div class="${embedded ? 'space-y-6' : 'mx-auto max-w-5xl space-y-6'}">
+        ${embedded ? '' : pageHeader('Band Analytics', 'Track overall band progression, tutor feedback, and Mistake Review.')}
 
-        <!-- Primary Analytics Tabs: Band Progress | Mistake Review -->
+        <!-- Sub-Tabs: Band Progress | Mistake Review -->
         <div class="bp-enter flex flex-wrap items-center justify-between gap-3">
           <div class="neu-inset grid w-full grid-cols-2 gap-1 rounded-2xl p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Analytics sections">
-            <button type="button" data-an-tab="progress" class="rounded-xl px-4 py-2.5 text-xs font-semibold transition-all sm:py-2 cursor-pointer ${activeTab === 'progress' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
+            <button type="button" data-an-tab="progress" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === 'progress' ? 'neu-pressed text-[var(--bp-ink-primary)]' : 'text-[var(--bp-ink-secondary)]'}">
               Band Progress
             </button>
-            <button type="button" data-an-tab="mistakes" class="rounded-xl px-4 py-2.5 text-xs font-semibold transition-all sm:py-2 cursor-pointer ${activeTab === 'mistakes' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
+            <button type="button" data-an-tab="mistakes" class="rounded-xl px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${activeTab === 'mistakes' ? 'neu-pressed text-[var(--bp-ink-primary)]' : 'text-[var(--bp-ink-secondary)]'}">
               Mistake Review (${reviewMistakes.length})
             </button>
           </div>

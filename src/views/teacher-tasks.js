@@ -1,10 +1,10 @@
 import { supabase } from '../lib/supabaseClient.js';
-import { esc, qs, qsa, loading, pageHeader, errorCard, emptyCard, toast } from '../lib/ui.js';
+import { esc, qs, qsa, loading, pageHeader, errorCard, emptyCard, skillChip, toast } from '../lib/ui.js';
 import { icon } from '../lib/icons.js';
 import { neuProgressHtml } from '../lib/neu.js';
 import { DRILL_MODULES } from '../lib/drillModules.js';
 import { todayIsoDate, formatDueLabel } from '../lib/todo-engine.js';
-import { mountTeacherDropzone } from '../lib/course-materials.js';
+import { mountTeacherDropzone, parseYouTubeId, resolveStudentMaterialLink, deleteMaterial } from '../lib/course-materials.js';
 
 function defaultEndOfDayLocal() {
   const d = new Date();
@@ -13,28 +13,44 @@ function defaultEndOfDayLocal() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T23:59`;
 }
 
+function detectFileContentType(filename) {
+  const ext = (filename.split('.').pop() || '').toLowerCase();
+  if (ext === 'zip') return 'zip';
+  if (ext === 'html' || ext === 'htm') return 'html';
+  if (ext === 'pdf') return 'pdf';
+  if (ext === 'doc' || ext === 'docx') return 'docx';
+  if (['png', 'jpg', 'jpeg', 'webp'].includes(ext)) return 'image';
+  return 'file';
+}
+
 export async function teacherTasksView(root, { profile }) {
   loading(root);
   let activeTab = 'global'; // 'global' | 'individual' | 'overview'
   let studentSearch = '';
 
+  // Mandatory Phase 4 destination routing state for Upload New Task form
+  let uploadDest = 'todo'; // 'todo' | 'skills'
+  let uploadSkill = 'listening'; // 'listening' | 'reading' | 'writing' | 'speaking'
+  let uploadKind = 'test'; // 'test' | 'podcast' | 'article'
+
   let students = [];
   let tasks = [];
+  let skillMaterials = [];
   let todayCompletions = [];
 
   async function loadAll() {
     const today = todayIsoDate();
-    const [stuRes, taskRes, compRes] = await Promise.all([
+    const [stuRes, taskRes, compRes, matRes] = await Promise.all([
       supabase.from('profiles').select('id,full_name,email,exam_type').eq('role', 'student').order('full_name'),
       supabase.from('daily_todo_tasks').select('*').order('created_at', { ascending: false }),
       supabase.from('daily_todo_completions').select('*').eq('task_date', today),
+      supabase.from('course_materials').select('*').order('created_at', { ascending: false }).limit(50),
     ]);
     if (stuRes.error || taskRes.error) {
       root.innerHTML = errorCard(stuRes.error || taskRes.error);
       return;
     }
 
-    // Deduplicate student roster defensively by id and lowercased email
     const seenIds = new Set();
     const seenEmails = new Set();
     students = (stuRes.data || []).filter((s) => {
@@ -45,6 +61,7 @@ export async function teacherTasksView(root, { profile }) {
       return true;
     });
     tasks = taskRes.data || [];
+    skillMaterials = matRes.error ? [] : (matRes.data || []);
     todayCompletions = compRes.data || [];
     draw();
   }
@@ -55,7 +72,7 @@ export async function teacherTasksView(root, { profile }) {
     const { error } = await supabase.storage.from('course-assets').upload(path, file, { upsert: true });
     if (error) throw error;
     const { data } = supabase.storage.from('course-assets').getPublicUrl(path);
-    return data?.publicUrl || null;
+    return { path, url: data?.publicUrl || null };
   }
 
   function draw() {
@@ -70,14 +87,24 @@ export async function teacherTasksView(root, { profile }) {
 
     const nowMs = Date.now();
 
+    const kindOptions = uploadSkill === 'listening'
+      ? [['test', 'Test / Practice Set'], ['podcast', 'Podcast']]
+      : uploadSkill === 'reading'
+        ? [['test', 'Test / Practice Set'], ['article', 'Article']]
+        : null;
+
+    if (uploadSkill === 'listening' && !['test', 'podcast'].includes(uploadKind)) uploadKind = 'test';
+    if (uploadSkill === 'reading' && !['test', 'article'].includes(uploadKind)) uploadKind = 'test';
+    if (!kindOptions) uploadKind = 'test';
+
     root.innerHTML = `
       <div class="mx-auto max-w-6xl space-y-6">
-        ${pageHeader('Staff Task Hub', 'Dedicated Admin & Teacher workspace for publishing global daily tasks, individual student assignments, and monitoring completion.')}
+        ${pageHeader('Staff Task Hub', 'Publish Daily Tasks or route content directly to Listening (Tests/Podcasts), Reading (Tests/Articles), Writing, and Speaking.')}
 
         <!-- 3 Staff Tabs -->
         <div class="bp-enter neu-inset grid grid-cols-3 gap-1 rounded-2xl p-1 sm:inline-flex" role="tablist">
           <button type="button" data-st-tab="global" class="rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer ${activeTab === 'global' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
-            Global Tasks (${globalTasks.length})
+            Upload New Task (${globalTasks.length + skillMaterials.length})
           </button>
           <button type="button" data-st-tab="individual" class="rounded-xl px-4 py-2 text-xs font-semibold cursor-pointer ${activeTab === 'individual' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">
             Individual Student (${studentTasks.length})
@@ -89,45 +116,129 @@ export async function teacherTasksView(root, { profile }) {
 
         ${activeTab === 'global' ? `
           <div class="bp-enter bp-delay-1 space-y-6">
-            <!-- Quick Global Daily Task Creator -->
+            <!-- Upload New Task Form with Mandatory Phase 4 Destination Routing -->
             <form id="global-task-form" class="neu-raised space-y-4 rounded-[24px] p-5 sm:p-6">
-              <h2 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">Create Global Daily Task (All Students)</h2>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">Upload New Task</h2>
+                <span class="chip neu-inset-sm font-mono text-[10px] uppercase text-[var(--bp-lime-start)]">Step 1: Choose Destination</span>
+              </div>
+
+              <!-- Mandatory Two-Option Destination Selector -->
+              <div class="neu-inset space-y-3 rounded-2xl p-4">
+                <span class="label">Destination Section *</span>
+                <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Task destination">
+                  <button type="button" data-up-dest="todo"
+                    class="rounded-2xl px-4 py-3 text-left transition-all cursor-pointer ${uploadDest === 'todo' ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'}">
+                    <span class="block text-sm font-bold">Option A — Daily Tasks</span>
+                    <span class="mt-0.5 block font-mono text-[11px] opacity-80">Appears in students' Daily To-Do &amp; Practice queue</span>
+                  </button>
+                  <button type="button" data-up-dest="skills"
+                    class="rounded-2xl px-4 py-3 text-left transition-all cursor-pointer ${uploadDest === 'skills' ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'}">
+                    <span class="block text-sm font-bold">Option B — One of the 4 IELTS Skills</span>
+                    <span class="mt-0.5 block font-mono text-[11px] opacity-80">Routes directly to Listening, Reading, Writing, or Speaking</span>
+                  </button>
+                </div>
+
+                ${uploadDest === 'skills' ? `
+                  <div class="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2">
+                    <div>
+                      <label class="label" for="gt-skill">IELTS Skill Section *</label>
+                      <select id="gt-skill" class="input text-sm">
+                        <option value="listening" ${uploadSkill === 'listening' ? 'selected' : ''}>Listening</option>
+                        <option value="reading" ${uploadSkill === 'reading' ? 'selected' : ''}>Reading</option>
+                        <option value="writing" ${uploadSkill === 'writing' ? 'selected' : ''}>Writing</option>
+                        <option value="speaking" ${uploadSkill === 'speaking' ? 'selected' : ''}>Speaking</option>
+                      </select>
+                    </div>
+                    ${kindOptions ? `
+                      <div>
+                        <span class="label">${uploadSkill === 'listening' ? 'Listening Content Type *' : 'Reading Content Type *'}</span>
+                        <div class="grid grid-cols-2 gap-2">
+                          ${kindOptions.map(([k, lbl]) => `
+                            <button type="button" data-up-kind="${k}"
+                              class="rounded-xl py-2.5 text-xs font-bold cursor-pointer ${uploadKind === k ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'}">
+                              ${lbl}
+                            </button>`).join('')}
+                        </div>
+                      </div>` : ''}
+                  </div>` : ''}
+              </div>
+
               <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label class="label" for="gt-title">Task Title *</label>
-                  <input id="gt-title" class="input text-sm" placeholder="e.g. Complete Reading Passage 2 & Shadow Audio" required>
+                  <label class="label" for="gt-title">Title *</label>
+                  <input id="gt-title" class="input text-sm" placeholder="${uploadDest === 'skills' && uploadKind === 'podcast' ? 'e.g. BBC 6-Minute English — Urban Futures' : uploadDest === 'skills' && uploadKind === 'article' ? 'e.g. Economist Reading: Climate Economics' : 'e.g. Complete Reading Passage 2 & Shadow Audio'}" required>
                 </div>
                 <div>
                   <label class="label" for="gt-due">Due Date &amp; Time (Defaults to Today 23:59)</label>
                   <input id="gt-due" type="datetime-local" class="input font-mono text-xs" value="${defaultEndOfDayLocal()}">
                 </div>
-                <div>
-                  <label class="label" for="gt-set">Link Practice Set (optional — enables auto-check)</label>
-                  <select id="gt-set" class="input text-sm">
-                    <option value="">None</option>
-                    ${DRILL_MODULES.map((m) => `<option value="${esc(m.id)}">${esc(m.title)}</option>`).join('')}
-                  </select>
-                </div>
-                <div>
-                  <label class="label" for="gt-file">Attach File (optional PDF / DOCX / Image)</label>
-                  <input id="gt-file" type="file" class="input py-1.5 text-xs">
-                </div>
+
+                ${uploadDest === 'todo' ? `
+                  <div>
+                    <label class="label" for="gt-set">Link Practice Set (optional — enables auto-check)</label>
+                    <select id="gt-set" class="input text-sm">
+                      <option value="">None</option>
+                      ${DRILL_MODULES.map((m) => `<option value="${esc(m.id)}">${esc(m.title)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="label" for="gt-file">Attach File (optional PDF / DOCX / Image)</label>
+                    <input id="gt-file" type="file" class="input py-1.5 text-xs">
+                  </div>
+                ` : `
+                  ${uploadKind === 'podcast' ? `
+                    <div>
+                      <label class="label" for="gt-yt">YouTube Podcast URL (optional)</label>
+                      <input id="gt-yt" type="url" class="input text-xs" placeholder="https://youtube.com/watch?v=... or youtu.be/...">
+                    </div>
+                  ` : ''}
+                  <div class="${uploadKind === 'podcast' ? '' : 'sm:col-span-2'}">
+                    <label class="label" for="gt-file">${uploadKind === 'article' ? 'Upload Article File (PDF / HTML / DOCX / Image)' : 'Upload File (HTML / PDF / DOCX / Image)'}</label>
+                    <input id="gt-file" type="file" accept=".html,.htm,.pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" class="input py-1.5 text-xs">
+                  </div>
+                `}
               </div>
+
               <div>
-                <label class="label" for="gt-desc">Instructions (optional)</label>
-                <textarea id="gt-desc" class="input text-xs" rows="2" placeholder="Add brief instructions for all students…"></textarea>
+                <label class="label" for="gt-desc">Instructions / Notes (optional)</label>
+                <textarea id="gt-desc" class="input text-xs" rows="2" placeholder="Add brief instructions or focus points for students…"></textarea>
               </div>
-              <div class="flex justify-end">
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <span class="font-mono text-[11px] text-[var(--bp-ink-muted)]">
+                  Target: ${uploadDest === 'todo'
+                    ? 'Daily Tasks'
+                    : `${uploadSkill.charAt(0).toUpperCase() + uploadSkill.slice(1)} → ${uploadKind === 'podcast' ? 'Podcasts' : uploadKind === 'article' ? 'Articles' : 'Tests / Practice'}`}
+                </span>
                 <button type="submit" id="gt-submit" class="btn btn-primary px-5 py-2.5 text-xs">Publish to All Students (${students.length})</button>
               </div>
             </form>
 
-            <!-- Drag-and-Drop .zip / .html / YouTube Publisher -->
+            <!-- Drag-and-Drop .zip / .html / YouTube Publisher (also includes mandatory Destination Selector) -->
             <div id="staff-dropzone-todo"></div>
 
-            <!-- Active Global Tasks List -->
+            <!-- Published Skill Content (Listening Tests/Podcasts, Reading Tests/Articles, Writing, Speaking) -->
             <section class="neu-raised space-y-3 rounded-[24px] p-5 sm:p-6">
-              <h3 class="font-display text-lg font-bold uppercase text-[var(--bp-ink-secondary)]">Active Global Tasks (${globalTasks.length})</h3>
+              <h3 class="font-display text-lg font-bold uppercase text-[var(--bp-ink-secondary)]">Published Skill Materials &amp; Podcasts / Articles (${skillMaterials.length})</h3>
+              ${skillMaterials.length ? `<ul class="space-y-2.5">${skillMaterials.map((m) => {
+                const kindLbl = m.content_kind === 'podcast' ? 'Podcast' : m.content_kind === 'article' ? 'Article' : 'Test / Practice';
+                return `<li class="neu-inset-sm flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
+                  <div class="min-w-0 flex-1 space-y-1">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      ${m.section === 'todo' ? '<span class="chip neu-raised-sm font-mono text-[10px]">Daily Tasks</span>' : skillChip(m.module || 'listening')}
+                      <span class="chip neu-raised-sm font-mono text-[10px] text-[var(--bp-lime-start)]">${esc(kindLbl)}</span>
+                    </div>
+                    <p class="font-semibold text-[var(--bp-ink-primary)]">${esc(m.title)}</p>
+                  </div>
+                  <button type="button" data-del-mat="${m.id}" class="neu-raised-sm grid h-9 w-9 place-items-center rounded-xl text-[var(--bp-danger)] cursor-pointer" title="Delete material">${icon('trash', 'h-4 w-4')}</button>
+                </li>`;
+              }).join('')}</ul>` : emptyCard('No skill materials published yet.')}
+            </section>
+
+            <!-- Active Global Daily Tasks List -->
+            <section class="neu-raised space-y-3 rounded-[24px] p-5 sm:p-6">
+              <h3 class="font-display text-lg font-bold uppercase text-[var(--bp-ink-secondary)]">Active Global Daily Tasks (${globalTasks.length})</h3>
               ${globalTasks.length ? `<ul class="space-y-2.5">${globalTasks.map((t) => {
                 const due = formatDueLabel(t.due_at, false);
                 return `<li class="neu-inset-sm flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
@@ -137,7 +248,7 @@ export async function teacherTasksView(root, { profile }) {
                   </div>
                   <button type="button" data-del-task="${t.id}" class="neu-raised-sm grid h-9 w-9 place-items-center rounded-xl text-[var(--bp-danger)] cursor-pointer" title="Delete task">${icon('trash', 'h-4 w-4')}</button>
                 </li>`;
-              }).join('')}</ul>` : emptyCard('No global tutor tasks yet.')}
+              }).join('')}</ul>` : emptyCard('No global daily tasks yet.')}
             </section>
           </div>
         ` : activeTab === 'individual' ? `
@@ -251,50 +362,126 @@ export async function teacherTasksView(root, { profile }) {
     qsa('[data-st-tab]', root).forEach((b) => { b.onclick = () => { activeTab = b.dataset.stTab; draw(); }; });
 
     if (activeTab === 'global') {
-      mountTeacherDropzone(qs('#staff-dropzone-todo', root), { section: 'todo', profile, onPublished: loadAll });
+      mountTeacherDropzone(qs('#staff-dropzone-todo', root), { section: uploadDest, profile, onPublished: loadAll });
+
+      qsa('[data-up-dest]', root).forEach((b) => {
+        b.onclick = () => { uploadDest = b.dataset.upDest; draw(); };
+      });
+      qs('#gt-skill', root)?.addEventListener('change', (e) => {
+        uploadSkill = e.target.value;
+        uploadKind = 'test';
+        draw();
+      });
+      qsa('[data-up-kind]', root).forEach((b) => {
+        b.onclick = () => { uploadKind = b.dataset.upKind; draw(); };
+      });
+
       qs('#global-task-form', root).onsubmit = async (e) => {
         e.preventDefault();
         const title = qs('#gt-title', root).value.trim();
         const dueVal = qs('#gt-due', root).value;
-        const setId = qs('#gt-set', root).value || null;
         const desc = qs('#gt-desc', root).value.trim() || null;
-        const file = qs('#gt-file', root).files?.[0] || null;
+        const file = qs('#gt-file', root)?.files?.[0] || null;
         if (!title) return;
         const btn = qs('#gt-submit', root);
         btn.disabled = true;
+
         try {
-          const attachmentUrl = await uploadAttachment(file);
+          const uploaded = await uploadAttachment(file);
           const dueIso = dueVal ? new Date(dueVal).toISOString() : new Date(defaultEndOfDayLocal()).toISOString();
-          const { error } = await supabase.from('daily_todo_tasks').insert({
-            title,
-            description: desc,
-            task_scope: 'global',
-            task_category: setId ? 'practice_set' : 'tutor_assignment',
-            linked_practice_set_id: setId,
-            attachment_url: attachmentUrl,
-            due_at: dueIso,
-            created_by: profile.id,
-          });
-          if (error) throw error;
-          if (students.length) {
-            const dueLbl = formatDueLabel(dueIso, false).text;
-            await supabase.from('notifications').insert(
-              students.map((s) => ({
-                user_id: s.id,
-                kind: 'assignment',
-                title: `New Global Task: ${title}`,
-                body: dueLbl,
-                link: '#/student/daily-todo',
-              }))
-            );
+
+          if (uploadDest === 'todo') {
+            const setId = qs('#gt-set', root)?.value || null;
+            const { error } = await supabase.from('daily_todo_tasks').insert({
+              title,
+              description: desc,
+              task_scope: 'global',
+              task_category: setId ? 'practice_set' : 'tutor_assignment',
+              linked_practice_set_id: setId,
+              attachment_url: uploaded?.url || null,
+              due_at: dueIso,
+              created_by: profile.id,
+            });
+            if (error) throw error;
+            if (students.length) {
+              const dueLbl = formatDueLabel(dueIso, false).text;
+              await supabase.from('notifications').insert(
+                students.map((s) => ({
+                  user_id: s.id,
+                  kind: 'assignment',
+                  title: `New Daily Task: ${title}`,
+                  body: dueLbl,
+                  link: '#/student/daily-todo',
+                }))
+              );
+            }
+            toast('Daily task published to all students!');
+          } else {
+            // Option B: Publish directly to one of the 4 IELTS Skills (+ Podcast/Article sub-tab)
+            const ytUrl = qs('#gt-yt', root)?.value?.trim() || '';
+            const videoId = ytUrl ? parseYouTubeId(ytUrl) : null;
+            if (ytUrl && !videoId) {
+              btn.disabled = false;
+              return toast('Please enter a valid YouTube URL.', 'error');
+            }
+
+            const contentType = videoId ? 'youtube' : file ? detectFileContentType(file.name) : 'file';
+            const payload = {
+              title,
+              section: 'skills',
+              module: uploadSkill,
+              content_type: contentType,
+              content_kind: uploadKind,
+              storage_path: uploaded?.path || null,
+              entry_url: videoId ? ytUrl : (uploaded?.url || null),
+              youtube_video_id: videoId,
+              notes: desc,
+              assigned_to_all: true,
+              assigned_student_ids: [],
+              due_at: dueIso,
+              created_by: profile.id,
+            };
+            let { error: matErr } = await supabase.from('course_materials').insert(payload);
+            if (matErr && /content_kind/i.test(matErr.message || '')) {
+              delete payload.content_kind;
+              ({ error: matErr } = await supabase.from('course_materials').insert(payload));
+            }
+            if (matErr) throw matErr;
+
+            if (students.length) {
+              const link = resolveStudentMaterialLink('skills', uploadSkill, uploadKind);
+              const kindName = uploadKind === 'podcast'
+                ? 'Listening Podcast'
+                : uploadKind === 'article'
+                  ? 'Reading Article'
+                  : `${uploadSkill.charAt(0).toUpperCase() + uploadSkill.slice(1)} Material`;
+              await supabase.from('notifications').insert(
+                students.map((s) => ({
+                  user_id: s.id,
+                  kind: 'assignment',
+                  title: `New ${kindName}: ${title}`,
+                  body: formatDueLabel(dueIso, false).text,
+                  link,
+                }))
+              );
+            }
+            toast(`Published to ${uploadSkill.toUpperCase()} (${uploadKind})!`);
           }
-          toast('Global daily task published to all students!');
           await loadAll();
         } catch (err) {
           btn.disabled = false;
           toast(err?.message || 'Failed to publish task', 'error');
         }
       };
+
+      qsa('[data-del-mat]', root).forEach((b) => {
+        b.onclick = async () => {
+          const { error } = await deleteMaterial(b.dataset.delMat);
+          if (error) return toast(error.message, 'error');
+          toast('Material removed');
+          await loadAll();
+        };
+      });
     }
 
     if (activeTab === 'individual') {
@@ -318,7 +505,7 @@ export async function teacherTasksView(root, { profile }) {
         const btn = qs('#it-submit', root);
         btn.disabled = true;
         try {
-          const attachmentUrl = await uploadAttachment(file);
+          const uploaded = await uploadAttachment(file);
           const dueIso = dueVal ? new Date(dueVal).toISOString() : new Date(defaultEndOfDayLocal()).toISOString();
           const { error } = await supabase.from('daily_todo_tasks').insert({
             title,
@@ -327,7 +514,7 @@ export async function teacherTasksView(root, { profile }) {
             task_category: setId ? 'practice_set' : 'tutor_assignment',
             assigned_to_user_id: studentId,
             linked_practice_set_id: setId,
-            attachment_url: attachmentUrl,
+            attachment_url: uploaded?.url || null,
             due_at: dueIso,
             created_by: profile.id,
           });

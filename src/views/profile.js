@@ -1,0 +1,309 @@
+import { supabase } from '../lib/supabaseClient.js';
+import { esc, qs, qsa, loading, pageHeader, toast } from '../lib/ui.js';
+import { icon } from '../lib/icons.js';
+import { neuProgressHtml } from '../lib/neu.js';
+import { fmtBand } from '../lib/bands.js';
+import { isAppInstalled, triggerAppInstall } from '../lib/pwa.js';
+import {
+  avatarHtml,
+  uploadUserAvatar,
+  removeUserAvatar,
+  getRankTier,
+  fetchLeaderboardAndMyRank,
+} from '../lib/profile-utils.js';
+import { analyticsView } from './student.js';
+
+export async function profileView(root, { profile, query, initialTab } = {}) {
+  loading(root);
+  const tabParam = initialTab || query?.get('tab') || 'overview';
+  let activeTab = ['overview', 'analytics', 'settings'].includes(tabParam) ? tabParam : 'overview';
+  let rankData = await fetchLeaderboardAndMyRank(profile);
+  let uploadingAvatar = false;
+
+  async function draw() {
+    const me = rankData.me;
+    const tierInfo = me.tierInfo;
+    const leaderboard = rankData.leaderboard || [];
+
+    root.innerHTML = `
+      <div class="mx-auto max-w-5xl space-y-6">
+        ${pageHeader('Profile & Performance', 'Your avatar, IELTS student ranking, Band Analytics, and account preferences.')}
+
+        <!-- Clean 3-Tab Segmented Control: Overview & Rank | Band Analytics | Settings -->
+        <div class="bp-enter flex flex-wrap items-center justify-between gap-3">
+          <div class="neu-inset grid w-full grid-cols-3 gap-1 rounded-2xl p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Profile sections">
+            ${[
+              ['overview', 'Overview & Rank', 'trophy'],
+              ['analytics', 'Band Analytics', 'progress'],
+              ['settings', 'Settings', 'sliders'],
+            ].map(([id, label, ic]) => `
+              <button type="button" data-prof-tab="${id}"
+                class="inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all sm:px-4 sm:py-2 cursor-pointer ${activeTab === id ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]'}">
+                ${icon(ic, 'h-3.5 w-3.5 shrink-0')}
+                <span class="truncate">${label}</span>
+              </button>`).join('')}
+          </div>
+        </div>
+
+        ${activeTab === 'overview' ? `
+          <!-- Identity & Rank Summary Hero -->
+          <section class="bp-enter bp-delay-1 neu-raised flex flex-col gap-5 rounded-[28px] p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+            <div class="flex items-center gap-4">
+              <div class="relative">
+                ${avatarHtml(profile, 'h-20 w-20', 'text-2xl')}
+                <button type="button" id="prof-quick-photo"
+                  class="neu-raised-sm absolute -bottom-1 -right-1 grid h-8 w-8 place-items-center rounded-full text-[var(--bp-lime-start)] cursor-pointer"
+                  title="Change profile photo" aria-label="Change profile photo">
+                  ${icon('camera', 'h-3.5 w-3.5')}
+                </button>
+              </div>
+              <div class="min-w-0 space-y-1">
+                <h2 class="truncate font-display text-2xl font-bold uppercase tracking-tight text-[var(--bp-ink-primary)]">${esc(profile.full_name || 'Candidate')}</h2>
+                <p class="truncate font-mono text-xs text-[var(--bp-ink-muted)]">${esc(profile.email || '')}</p>
+                <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                  <span class="chip neu-inset-sm font-mono text-[10px] uppercase">${esc(profile.exam_type || 'academic')}</span>
+                  <span class="chip neu-pressed font-mono text-[10px] font-bold text-[var(--bp-lime-start)]">Target ${fmtBand(profile.target_band)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 sm:justify-end">
+              <div class="neu-inset rounded-2xl px-4 py-3 text-center">
+                <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Class Rank</p>
+                <p class="mt-0.5 font-display text-3xl font-bold bp-lime-text">#${me.rank}</p>
+              </div>
+              <div class="neu-inset rounded-2xl px-4 py-3 text-center">
+                <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Total Points</p>
+                <p class="mt-0.5 font-display text-3xl font-bold text-[var(--bp-ink-primary)]">${me.points}</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Student Ranking Progression Card -->
+          <section class="bp-enter bp-delay-2 neu-raised space-y-4 rounded-[24px] p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <span class="neu-raised-sm grid h-10 w-10 place-items-center rounded-2xl text-[var(--bp-lime-start)]">${icon('trophy', 'h-5 w-5')}</span>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <h3 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">${esc(tierInfo.tier)}</h3>
+                    <span class="chip ${tierInfo.badgeBg} font-mono text-[10px] font-bold uppercase">Current Tier</span>
+                  </div>
+                  <p class="text-xs text-[var(--bp-ink-secondary)]">
+                    ${tierInfo.nextTier
+                      ? `${tierInfo.pointsToNext} more points to reach ${esc(tierInfo.nextTier)}`
+                      : 'Maximum BandPilot Rank achieved — Band 8+ Club!'}
+                  </p>
+                </div>
+              </div>
+              <span class="font-mono text-sm font-bold text-[var(--bp-lime-start)]">${tierInfo.pct}%</span>
+            </div>
+
+            ${neuProgressHtml(tierInfo.pct, 100)}
+
+            <div class="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+              <div class="neu-inset-sm rounded-2xl px-3.5 py-2.5">
+                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">Daily Tasks</p>
+                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">+15 pts per task completed</p>
+              </div>
+              <div class="neu-inset-sm rounded-2xl px-3.5 py-2.5">
+                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">Practice Materials</p>
+                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">+25 pts per set, podcast, or article</p>
+              </div>
+              <div class="neu-inset-sm rounded-2xl px-3.5 py-2.5">
+                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">CDI Mock Exams</p>
+                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">+50 pts + Band bonus</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Class Leaderboard -->
+          <section class="bp-enter bp-delay-3 neu-raised space-y-4 rounded-[24px] p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">Class Leaderboard</h3>
+                <p class="text-xs text-[var(--bp-ink-muted)]">Ranked by verified tasks, practice completions, and CDI mock scores</p>
+              </div>
+              <span class="chip neu-inset-sm font-mono text-[11px]">${leaderboard.length} candidate${leaderboard.length === 1 ? '' : 's'}</span>
+            </div>
+
+            <ul class="space-y-2.5">
+              ${leaderboard.map((row) => {
+                const isMe = row.id === profile.id;
+                const t = getRankTier(row.points, row.avg_band);
+                const rankBadgeCls = Number(row.rank) === 1
+                  ? 'neu-lime-pill'
+                  : Number(row.rank) <= 3
+                    ? 'neu-pressed text-[var(--bp-amber)]'
+                    : 'neu-inset-sm text-[var(--bp-ink-secondary)]';
+                return `
+                  <li class="${isMe ? 'neu-pressed border border-[var(--bp-lime-start)]/45' : 'neu-inset-sm'} flex items-center justify-between gap-3 rounded-2xl px-3.5 py-3">
+                    <div class="flex min-w-0 items-center gap-3">
+                      <span class="${rankBadgeCls} grid h-8 w-8 shrink-0 place-items-center rounded-xl font-mono text-xs font-bold">#${row.rank}</span>
+                      ${avatarHtml(row, 'h-9 w-9', 'text-xs')}
+                      <div class="min-w-0">
+                        <p class="truncate text-sm font-bold text-[var(--bp-ink-primary)]">
+                          ${esc(row.full_name || 'Candidate')}${isMe ? ' <span class="font-mono text-[10px] uppercase text-[var(--bp-lime-start)]">(You)</span>' : ''}
+                        </p>
+                        <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
+                          <span class="font-mono text-[10px] font-semibold text-[var(--bp-ink-muted)]">${esc(t.tier)}</span>
+                          ${row.avg_band != null ? `<span class="font-mono text-[10px] text-[var(--bp-ink-muted)]">· Avg Band ${fmtBand(row.avg_band)}</span>` : ''}
+                        </div>
+                      </div>
+                    </div>
+                    <span class="shrink-0 font-mono text-sm font-bold text-[var(--bp-ink-primary)]">${Number(row.points) || 0} <span class="text-[10px] font-normal text-[var(--bp-ink-muted)]">pts</span></span>
+                  </li>`;
+              }).join('')}
+            </ul>
+          </section>
+        ` : activeTab === 'analytics' ? `
+          <div id="prof-analytics-slot"></div>
+        ` : `
+          <!-- Settings Tab: Profile Picture Uploader + Account Preferences + PWA Install -->
+          <div class="bp-enter bp-delay-1 grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <!-- Profile Picture Card -->
+            <section class="neu-raised flex flex-col items-center gap-4 rounded-[24px] p-6 text-center lg:col-span-5">
+              <div id="prof-settings-avatar">${avatarHtml(profile, 'h-28 w-28', 'text-3xl')}</div>
+              <div>
+                <h3 class="font-display text-lg font-bold uppercase text-[var(--bp-ink-primary)]">Profile Picture</h3>
+                <p class="mt-1 text-xs text-[var(--bp-ink-secondary)]">Automatically square-cropped &amp; compressed under 250 KB.</p>
+              </div>
+              <input id="prof-avatar-input" type="file" accept="image/jpeg,image/png,image/webp" class="hidden">
+              <div class="flex w-full flex-col gap-2">
+                <button type="button" id="prof-upload-btn" class="btn btn-primary w-full py-2.5 text-xs" ${uploadingAvatar ? 'disabled' : ''}>
+                  ${icon('camera', 'h-4 w-4')}<span>${uploadingAvatar ? 'Compressing & Uploading…' : 'Upload New Photo'}</span>
+                </button>
+                ${profile.avatar_url ? `
+                  <button type="button" id="prof-remove-btn" class="btn btn-secondary w-full py-2 text-xs text-[var(--bp-danger)]" ${uploadingAvatar ? 'disabled' : ''}>
+                    ${icon('trash', 'h-3.5 w-3.5')}<span>Remove Photo / Use Default</span>
+                  </button>` : ''}
+              </div>
+            </section>
+
+            <!-- Account Preferences Form -->
+            <section class="neu-raised space-y-4 rounded-[24px] p-6 lg:col-span-7">
+              <h3 class="font-display text-lg font-bold uppercase text-[var(--bp-ink-primary)]">Candidate Details</h3>
+              <form id="prof-details-form" class="space-y-4">
+                <div>
+                  <label class="label" for="prof-name">Display Name</label>
+                  <input id="prof-name" class="input text-sm" value="${esc(profile.full_name || '')}" required maxlength="80">
+                </div>
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label class="label" for="prof-band">Target Band</label>
+                    <select id="prof-band" class="input text-sm">
+                      ${[5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0].map((b) => `<option value="${b.toFixed(1)}" ${Number(profile.target_band || 7.5) === b ? 'selected' : ''}>Band ${b.toFixed(1)}</option>`).join('')}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="label" for="prof-exam-type">IELTS Module</label>
+                    <select id="prof-exam-type" class="input text-sm">
+                      <option value="academic" ${(profile.exam_type || 'academic') === 'academic' ? 'selected' : ''}>Academic</option>
+                      <option value="general" ${profile.exam_type === 'general' ? 'selected' : ''}>General Training</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="flex justify-end pt-1">
+                  <button type="submit" id="prof-save-btn" class="btn btn-primary px-5 py-2 text-xs">Save Changes</button>
+                </div>
+              </form>
+
+              ${!isAppInstalled() ? `
+                <div class="neu-inset-sm mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
+                  <div>
+                    <p class="text-xs font-bold text-[var(--bp-ink-primary)]">Install BandPilot App</p>
+                    <p class="text-[11px] text-[var(--bp-ink-secondary)]">Launch full-screen directly from your home screen.</p>
+                  </div>
+                  <button type="button" id="prof-install-btn" class="btn btn-secondary px-3.5 py-2 text-xs">
+                    ${icon('download', 'h-3.5 w-3.5')}<span>Install App</span>
+                  </button>
+                </div>` : ''}
+            </section>
+          </div>
+        `}
+      </div>`;
+
+    qsa('[data-prof-tab]', root).forEach((b) => {
+      b.onclick = () => {
+        activeTab = b.dataset.profTab;
+        draw();
+      };
+    });
+
+    if (activeTab === 'overview') {
+      qs('#prof-quick-photo', root)?.addEventListener('click', () => {
+        activeTab = 'settings';
+        draw();
+      });
+    }
+
+    if (activeTab === 'analytics') {
+      const slot = qs('#prof-analytics-slot', root);
+      if (slot) await analyticsView(slot, { profile, query, embedded: true });
+    }
+
+    if (activeTab === 'settings') {
+      const fileInput = qs('#prof-avatar-input', root);
+      qs('#prof-upload-btn', root)?.addEventListener('click', () => fileInput?.click());
+      fileInput?.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        fileInput.value = '';
+        if (!file) return;
+        uploadingAvatar = true;
+        draw();
+        try {
+          await uploadUserAvatar(profile, file);
+          rankData = await fetchLeaderboardAndMyRank(profile);
+          toast('Profile photo updated!');
+        } catch (err) {
+          toast(err?.message || 'Failed to upload photo', 'error');
+        } finally {
+          uploadingAvatar = false;
+          draw();
+        }
+      });
+
+      qs('#prof-remove-btn', root)?.addEventListener('click', async () => {
+        uploadingAvatar = true;
+        draw();
+        try {
+          await removeUserAvatar(profile);
+          rankData = await fetchLeaderboardAndMyRank(profile);
+          toast('Reverted to default avatar');
+        } catch (err) {
+          toast(err?.message || 'Could not remove photo', 'error');
+        } finally {
+          uploadingAvatar = false;
+          draw();
+        }
+      });
+
+      qs('#prof-details-form', root)?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fullName = qs('#prof-name', root).value.trim();
+        const targetBand = Number(qs('#prof-band', root).value);
+        const examType = qs('#prof-exam-type', root).value;
+        if (!fullName) return;
+        const btn = qs('#prof-save-btn', root);
+        btn.disabled = true;
+        const { error } = await supabase
+          .from('profiles')
+          .update({ full_name: fullName, target_band: targetBand, exam_type: examType })
+          .eq('id', profile.id);
+        btn.disabled = false;
+        if (error) return toast(error.message, 'error');
+        profile.full_name = fullName;
+        profile.target_band = targetBand;
+        profile.exam_type = examType;
+        window.dispatchEvent(new CustomEvent('bp:profile-updated', { detail: { profile } }));
+        rankData = await fetchLeaderboardAndMyRank(profile);
+        toast('Profile settings saved!');
+        draw();
+      });
+
+      qs('#prof-install-btn', root)?.addEventListener('click', () => triggerAppInstall());
+    }
+  }
+
+  await draw();
+}
