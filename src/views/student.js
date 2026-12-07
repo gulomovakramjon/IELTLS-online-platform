@@ -155,23 +155,21 @@ export async function planView(root, { profile }) {
           </div>
         </section>
 
-        <!-- Tier 3: Fair Ranking & Mandatory 100% Completion Gate Card -->
+        <!-- Tier 3: IELTS CDI Test Ranking Snapshot Card -->
         <section class="bp-enter bp-delay-2 neu-raised flex flex-col gap-4 rounded-[24px] p-5 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex items-center gap-3.5">
-            <span class="neu-raised-sm grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${myRank.tasks_total > 0 && myRank.tasks_completed < myRank.tasks_total ? 'text-[var(--bp-amber)]' : 'text-[var(--bp-lime-start)]'}">
-              ${icon(myRank.tasks_total > 0 && myRank.tasks_completed < myRank.tasks_total ? 'lock' : 'trophy', 'h-5 w-5')}
+            <span class="neu-raised-sm grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-[var(--bp-lime-start)]">
+              ${icon('trophy', 'h-5 w-5')}
             </span>
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <p class="font-display text-lg font-bold uppercase text-[var(--bp-ink-primary)]">${esc(myRank.tierInfo.tier)}</p>
-                ${myRank.tasks_total > 0 && myRank.tasks_completed < myRank.tasks_total
-                  ? `<span class="chip neu-pressed font-mono text-[11px] font-bold text-[var(--bp-amber)]">Rank Points Locked</span>`
-                  : `<span class="chip neu-inset-sm font-mono text-[11px] font-bold text-[var(--bp-lime-start)]">${myRank.points > 0 ? `Rank #${myRank.rank} of ${rankData.totalRanked}` : 'Start Studying to Rank'}</span>`}
+                <span class="chip neu-inset-sm font-mono text-[11px] font-bold text-[var(--bp-lime-start)]">${myRank.points > 0 ? `Rank #${myRank.rank} of ${rankData.totalRanked}` : 'CDI Test Ranking'}</span>
               </div>
               <p class="mt-0.5 text-xs text-[var(--bp-ink-secondary)]">
-                ${myRank.tasks_total > 0 && myRank.tasks_completed < myRank.tasks_total
-                  ? `${myRank.tasks_completed} of ${myRank.tasks_total} assigned tasks completed — finish all tasks to unlock your rank points.`
-                  : `${myRank.points} verified pts · ${esc(formatPracticeHours(myRank.practice_seconds))} practiced${myRank.tierInfo.nextTier ? ` · ${myRank.tierInfo.pointsToNext} pts to ${esc(myRank.tierInfo.nextTier)}` : ''}`}
+                ${myRank.points > 0
+                  ? `${myRank.points} CDI pts (${myRank.tasks_completed} graded CDI test${myRank.tasks_completed === 1 ? '' : 's'}) · ${esc(formatPracticeHours(myRank.practice_seconds))} practiced`
+                  : 'Complete a graded IELTS CDI Test to earn your rank — Daily Tasks & Practice do not affect ranking.'}
               </p>
             </div>
           </div>

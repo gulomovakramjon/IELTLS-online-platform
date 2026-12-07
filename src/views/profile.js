@@ -86,22 +86,7 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
             </div>
           </section>
 
-          ${me.tasks_total > 0 && me.tasks_completed < me.tasks_total ? `
-            <!-- Mandatory 100% Completion Gate Banner -->
-            <section class="bp-enter bp-delay-2 neu-raised flex flex-col gap-3 rounded-[24px] border border-[var(--bp-amber)]/45 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div class="flex items-start gap-3">
-                <span class="neu-raised-sm grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-[var(--bp-amber)]">${icon('lock', 'h-5 w-5')}</span>
-                <div>
-                  <p class="font-display text-base font-bold uppercase text-[var(--bp-ink-primary)]">Rank Points Locked Until All Assigned Tasks Are Done</p>
-                  <p class="mt-0.5 text-xs text-[var(--bp-ink-secondary)]">
-                    <strong>${me.tasks_completed} of ${me.tasks_total}</strong> assigned tasks completed — finish all tasks to unlock your verified cycle points.
-                  </p>
-                </div>
-              </div>
-              <a href="#/student/daily-todo" class="btn btn-primary shrink-0 px-4 py-2 text-xs">Complete Remaining →</a>
-            </section>` : ''}
-
-          <!-- Student Ranking Progression Card -->
+          <!-- Student Ranking Progression Card (Strictly IELTS CDI Tests Only) -->
           <section class="bp-enter bp-delay-2 neu-raised space-y-4 rounded-[24px] p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2.5">
@@ -109,13 +94,13 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
                 <div>
                   <div class="flex items-center gap-2">
                     <h3 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">${esc(tierInfo.tier)}</h3>
-                    <span class="chip ${tierInfo.badgeBg} font-mono text-[10px] font-bold uppercase">Current Tier</span>
+                    <span class="chip ${tierInfo.badgeBg} font-mono text-[10px] font-bold uppercase">CDI Test Tier</span>
                   </div>
                   <p class="text-xs text-[var(--bp-ink-secondary)]">
                     ${tierInfo.nextTier
                       ? (me.points === 0
-                        ? 'Complete 100% of assigned tasks or a graded CDI mock to unlock Bronze tier'
-                        : `${tierInfo.pointsToNext} more verified points to reach ${esc(tierInfo.nextTier)}`)
+                        ? 'Complete a graded IELTS CDI Test to unlock Bronze tier'
+                        : `${tierInfo.pointsToNext} more CDI test points to reach ${esc(tierInfo.nextTier)}`)
                       : 'Maximum BandPilot Rank achieved — Band 8+ Club!'}
                   </p>
                 </div>
@@ -127,16 +112,16 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
 
             <div class="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
               <div class="neu-inset-sm rounded-2xl px-3.5 py-2.5">
-                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">100% Completion Gate</p>
-                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">+20 on-time · +5 overdue · +25 bonus</p>
+                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">IELTS CDI Tests Only</p>
+                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">Band score × 20 pts per graded CDI test</p>
               </div>
               <div class="neu-inset-sm rounded-2xl px-3.5 py-2.5">
-                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">Mock Test Quality</p>
-                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">Band score × 15 verified pts</p>
+                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">Daily Tasks &amp; Practice</p>
+                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">Study habit only — 0 rank points</p>
               </div>
               <div class="neu-inset-sm rounded-2xl px-3.5 py-2.5">
                 <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">Tie-Breakers</p>
-                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">Avg Band → Hours → On-Time → Speed</p>
+                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">Avg CDI Band → CDI Tests → Hours</p>
               </div>
             </div>
           </section>
@@ -146,7 +131,7 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h3 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">Class Leaderboard</h3>
-                <p class="text-xs text-[var(--bp-ink-muted)]">Tap any candidate to inspect their verified stats, tier &amp; Hours Practiced</p>
+                <p class="text-xs text-[var(--bp-ink-muted)]">Ranked strictly by graded IELTS CDI Test results · Tap any candidate to inspect</p>
               </div>
               <span class="chip neu-inset-sm font-mono text-[11px]">${leaderboard.length} candidate${leaderboard.length === 1 ? '' : 's'}</span>
             </div>
