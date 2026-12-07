@@ -546,3 +546,166 @@ as $$
 $$;
 
 grant execute on function public.get_leaderboard() to authenticated;
+
+-- 12. System-Verified 100% Daily Tasks Gate + CDI Test Quality Leaderboard (Zero-Base Reset)
+update public.platform_settings set rank_epoch_at = now() where id = 1;
+update public.profiles set verified_points = 0, rank_tier = 'Unranked', practice_seconds = 0;
+
+drop function if exists public.get_leaderboard();
+
+create or replace function public.get_leaderboard()
+returns table (
+  rank bigint,
+  id uuid,
+  full_name text,
+  avatar_url text,
+  target_band numeric,
+  exam_type text,
+  points bigint,
+  avg_band numeric,
+  practice_seconds bigint,
+  tasks_completed bigint,
+  tasks_total bigint,
+  ontime_rate numeric,
+  cycle_unlocked boolean,
+  last_completed_at timestamptz
+)
+language sql
+security definer
+set search_path = public
+as $$
+  with cfg as (
+    select coalesce((select rank_epoch_at from public.platform_settings where id = 1), now()) as epoch_at
+  ),
+  students as (
+    select
+      p.id,
+      coalesce(nullif(trim(p.full_name), ''), 'Candidate') as full_name,
+      p.avatar_url,
+      p.target_band,
+      coalesce(p.exam_type, 'academic') as exam_type,
+      coalesce(p.practice_seconds, 0)::bigint as practice_seconds
+    from public.profiles p
+    where p.role = 'student' and coalesce(p.is_suspended, false) = false
+  ),
+  stu_todo as (
+    select
+      s.id as uid,
+      count(distinct t.id)::bigint as total_cnt,
+      count(distinct case when c.completed = true and c.verified_by = 'auto' then t.id end)::bigint as done_cnt,
+      count(distinct case when c.completed = true and c.verified_by = 'auto' and (t.due_at is null or c.completed_at <= t.due_at) then t.id end)::bigint as ontime_cnt,
+      max(case when c.completed = true and c.verified_by = 'auto' then c.completed_at end) as last_done_at
+    from students s
+    cross join cfg
+    left join public.daily_todo_tasks t
+      on (t.task_scope = 'global' or t.assigned_to_user_id = s.id)
+     and t.created_at >= cfg.epoch_at
+    left join public.daily_todo_completions c
+      on c.task_id = t.id
+     and c.student_id = s.id
+     and c.completed = true
+     and c.verified_by = 'auto'
+     and c.completed_at >= cfg.epoch_at
+    group by s.id
+  ),
+  stu_mat as (
+    select
+      s.id as uid,
+      count(distinct m.id)::bigint as total_cnt,
+      count(distinct case when ms.status = 'completed' then m.id end)::bigint as done_cnt,
+      count(distinct case when ms.status = 'completed' and (m.due_at is null or ms.completed_at <= m.due_at) then m.id end)::bigint as ontime_cnt,
+      max(case when ms.status = 'completed' then ms.completed_at end) as last_done_at
+    from students s
+    cross join cfg
+    left join public.course_materials m
+      on m.section = 'todo'
+     and (m.assigned_to_all = true or s.id = any(coalesce(m.assigned_student_ids, '{}'::uuid[])))
+     and m.created_at >= cfg.epoch_at
+    left join public.material_submissions ms
+      on ms.material_id = m.id
+     and ms.student_id = s.id
+     and ms.status = 'completed'
+     and ms.completed_at >= cfg.epoch_at
+    group by s.id
+  ),
+  stu_att as (
+    select
+      a.user_id as uid,
+      sum(round(a.band_score * 15))::bigint as quality_pts,
+      round(avg(a.band_score)::numeric, 1) as avg_band,
+      max(a.completed_at) as last_att_at
+    from public.attempts a
+    cross join cfg
+    where a.band_score is not null
+      and a.completed_at >= cfg.epoch_at
+    group by a.user_id
+  ),
+  combined as (
+    select
+      s.id,
+      s.full_name,
+      s.avatar_url,
+      s.target_band,
+      s.exam_type,
+      s.practice_seconds,
+      (coalesce(t.total_cnt, 0) + coalesce(m.total_cnt, 0))::bigint as tasks_total,
+      (coalesce(t.done_cnt, 0) + coalesce(m.done_cnt, 0))::bigint as tasks_completed,
+      (coalesce(t.ontime_cnt, 0) + coalesce(m.ontime_cnt, 0))::bigint as tasks_ontime,
+      a.avg_band,
+      coalesce(a.quality_pts, 0)::bigint as quality_pts,
+      greatest(t.last_done_at, m.last_done_at, a.last_att_at) as last_completed_at
+    from students s
+    left join stu_todo t on t.uid = s.id
+    left join stu_mat m on m.uid = s.id
+    left join stu_att a on a.uid = s.id
+  ),
+  scored as (
+    select
+      c.*,
+      case
+        when c.tasks_total = 0 then (c.quality_pts > 0)
+        else (c.tasks_completed >= c.tasks_total)
+      end as cycle_unlocked,
+      case
+        when c.tasks_completed = 0 then 0::numeric
+        else round((c.tasks_ontime::numeric / c.tasks_completed::numeric) * 100, 1)
+      end as ontime_rate,
+      case
+        when c.tasks_total > 0 and c.tasks_completed < c.tasks_total then 0::bigint
+        else (
+          (c.tasks_ontime * 20)
+          + (greatest(0, c.tasks_completed - c.tasks_ontime) * 5)
+          + (case when c.tasks_total > 0 and c.tasks_completed >= c.tasks_total then 25 else 0 end)
+          + c.quality_pts
+        )::bigint
+      end as points
+    from combined c
+  )
+  select
+    dense_rank() over (
+      order by
+        points desc,
+        coalesce(avg_band, 0) desc,
+        practice_seconds desc,
+        ontime_rate desc,
+        last_completed_at asc nulls last,
+        full_name asc
+    ) as rank,
+    id,
+    full_name,
+    avatar_url,
+    target_band,
+    exam_type,
+    points,
+    avg_band,
+    practice_seconds,
+    tasks_completed,
+    tasks_total,
+    ontime_rate,
+    cycle_unlocked,
+    last_completed_at
+  from scored
+  order by rank asc, full_name asc;
+$$;
+
+grant execute on function public.get_leaderboard() to authenticated;
