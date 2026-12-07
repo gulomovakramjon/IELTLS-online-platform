@@ -7,12 +7,13 @@ export function brandLogoImg(sizeCls = 'h-10 w-10') {
   </span>`;
 }
 
-export function brandWordmark(sizeCls = 'text-xl') {
-  return `<span class="inline-flex items-center gap-2.5 select-none">
-    ${brandLogoImg('h-10 w-10')}
-    <span class="font-display ${sizeCls} font-bold uppercase tracking-wide leading-none">
-      <span class="text-[var(--bp-ink-primary)]">Band</span><span class="bp-lime-text">Pilot</span>
-      <span class="ml-1.5 align-middle font-mono text-[10px] font-bold tracking-widest text-[var(--bp-ink-muted)]">CDI</span>
+export function brandWordmark(sizeCls = 'text-xl', { compact = false } = {}) {
+  const logoSize = compact ? 'h-8 w-8' : 'h-10 w-10';
+  const gapCls = compact ? 'gap-2' : 'gap-2.5';
+  return `<span class="inline-flex shrink-0 items-center ${gapCls} whitespace-nowrap select-none">
+    ${brandLogoImg(logoSize)}
+    <span class="font-display ${sizeCls} font-bold uppercase tracking-wide leading-none whitespace-nowrap">
+      <span class="text-[var(--bp-ink-primary)]">Band</span><span class="bp-lime-text">Pilot</span>${compact ? '' : `<span class="ml-1.5 align-middle font-mono text-[10px] font-bold tracking-widest text-[var(--bp-ink-muted)]">CDI</span>`}
     </span>
   </span>`;
 }
