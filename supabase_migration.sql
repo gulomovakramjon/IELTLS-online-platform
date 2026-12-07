@@ -163,3 +163,32 @@ as $$
 $$;
 
 grant execute on function public.get_leaderboard() to authenticated;
+
+-- 7. Grant / Revoke Teacher Access RPC (SECURITY DEFINER)
+create or replace function public.admin_set_user_role(target_user_id uuid, new_role text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  caller_role text;
+begin
+  select role into caller_role from public.profiles where id = auth.uid();
+  if caller_role not in ('teacher', 'admin') then
+    raise exception 'Only teachers or admins can change user roles';
+  end if;
+  if new_role not in ('student', 'teacher', 'admin') then
+    raise exception 'Invalid role: %', new_role;
+  end if;
+  if target_user_id = auth.uid() then
+    raise exception 'You cannot change your own role';
+  end if;
+
+  update public.profiles
+  set role = new_role
+  where id = target_user_id;
+end;
+$$;
+
+grant execute on function public.admin_set_user_role(uuid, text) to authenticated;
