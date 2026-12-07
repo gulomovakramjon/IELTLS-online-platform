@@ -14,7 +14,7 @@ import { testsView } from './views/teacher-tests.js';
 import { plannerView } from './views/teacher-planner.js';
 import { teacherTasksView } from './views/teacher-tasks.js';
 import { examView, reviewView } from './exam/start.js';
-import { getTheme, applyTheme, getFontSize, applyFontSize, isStaff, home } from './shells/shared-shell.js';
+import { getTheme, applyTheme, getFontSize, applyFontSize, isStaff, hasTeacherPerm, home } from './shells/shared-shell.js';
 import { mountDesktopShell } from './shells/desktop-shell.js';
 import { mountMobileShell } from './shells/mobile-shell.js';
 
@@ -35,20 +35,20 @@ const getDeviceMode = () => (desktopMedia.matches ? 'desktop' : 'mobile');
 const routes = [
   { re: /^\/login$/, view: loginView, roles: null, portal: 'student', shell: false },
 
-  // Command Center (/admin) — Deep Slate Indigo (#4f46e5)
-  { re: /^\/admin$/, view: adminPanelView, roles: ['admin', 'teacher'], portal: 'admin', shell: true },
+  // Command Center (/admin) — Strictly Admin Only (separate from Teachers)
+  { re: /^\/admin$/, view: adminPanelView, roles: ['admin'], portal: 'admin', shell: true },
 
-  // Tutor Studio (/teacher/*) — Emerald Teal (#0d9488)
-  { re: /^\/teacher$/, view: studentsView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
-  { re: /^\/teacher\/students$/, view: studentsView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
-  { re: /^\/teacher\/grading$/, view: gradingListView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
-  { re: /^\/teacher\/grading\/([\w-]+)$/, view: graderView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
-  { re: /^\/teacher\/tests$/, view: testsView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
-  { re: /^\/teacher\/handouts$/, view: testsView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
-  { re: /^\/teacher\/planner$/, view: plannerView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
-  { re: /^\/teacher\/tasks$/, view: teacherTasksView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
-  { re: /^\/teacher\/daily-tracker$/, view: dailyTrackerView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
-  { re: /^\/teacher\/messages$/, view: messagesView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
+  // Tutor Studio (/teacher/*) — Emerald Teal (#0d9488), permission-gated for Teachers
+  { re: /^\/teacher$/, view: studentsView, roles: ['admin', 'teacher'], perm: 'view_students', portal: 'teacher', shell: true },
+  { re: /^\/teacher\/students$/, view: studentsView, roles: ['admin', 'teacher'], perm: 'view_students', portal: 'teacher', shell: true },
+  { re: /^\/teacher\/grading$/, view: gradingListView, roles: ['admin', 'teacher'], perm: 'grade_submissions', portal: 'teacher', shell: true },
+  { re: /^\/teacher\/grading\/([\w-]+)$/, view: graderView, roles: ['admin', 'teacher'], perm: 'grade_submissions', portal: 'teacher', shell: true },
+  { re: /^\/teacher\/tests$/, view: testsView, roles: ['admin', 'teacher'], perm: 'manage_assignments', portal: 'teacher', shell: true },
+  { re: /^\/teacher\/handouts$/, view: testsView, roles: ['admin', 'teacher'], perm: 'manage_assignments', portal: 'teacher', shell: true },
+  { re: /^\/teacher\/planner$/, view: plannerView, roles: ['admin', 'teacher'], perm: 'manage_assignments', portal: 'teacher', shell: true },
+  { re: /^\/teacher\/tasks$/, view: teacherTasksView, roles: ['admin', 'teacher'], perm: 'manage_tasks', portal: 'teacher', shell: true },
+  { re: /^\/teacher\/daily-tracker$/, view: dailyTrackerView, roles: ['admin', 'teacher'], perm: 'manage_tasks', portal: 'teacher', shell: true },
+  { re: /^\/teacher\/messages$/, view: messagesView, roles: ['admin', 'teacher'], perm: 'message_students', portal: 'teacher', shell: true },
 
   // Candidate Hub (/student/*) — Direct 4 CDI Skill Sections + Home + Daily Tasks + Profile + Messages
   { re: /^\/student\/dashboard$/, view: planView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
@@ -164,8 +164,9 @@ async function route() {
 
   let params = [];
   const r = routes.find((x) => { const m = x.re.exec(path); if (m) params = m.slice(1); return !!m; });
-  if (!r) return nav(session ? home(profile.role) : '/login');
-  if (r.roles && !r.roles.includes(profile?.role)) return nav(home(profile.role));
+  if (!r) return nav(session ? home(profile) : '/login');
+  if (r.roles && !r.roles.includes(profile?.role)) return nav(home(profile));
+  if (r.perm && !hasTeacherPerm(profile, r.perm)) return nav(home(profile));
 
   document.documentElement.dataset.portal = r.portal || 'student';
 
