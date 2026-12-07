@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabaseClient.js';
 import { esc, toast } from '../lib/ui.js';
 import { logActivity } from '../lib/presence.js';
+import { startPracticeSession } from '../lib/practice-tracker.js';
 import { markInProgress } from './common.js';
 import { runReading, reviewReading } from './reading.js';
 import { runListening, reviewListening } from './listening.js';
@@ -63,12 +64,18 @@ export async function examView(root, { profile, params, byTest }) {
     await markInProgress(a.id);
   }
   logActivity('test_started', { test_id: test.id, title: test.title, skill: test.skill });
+  const stopPractice = startPracticeSession(profile);
+  const wrapCleanup = (innerCleanup) => () => {
+    stopPractice();
+    if (typeof innerCleanup === 'function') innerCleanup();
+  };
   if (test.content_json?.embed_url) {
-    return runEmbedded(root, { test, profile, assignmentId });
+    return wrapCleanup(runEmbedded(root, { test, profile, assignmentId }));
   }
   const run = RUN[test.skill];
-  if (!run) throw new Error('Unknown test type: ' + test.skill);
-  return run(root, { test, profile, assignmentId });
+  if (!run) { stopPractice(); throw new Error('Unknown test type: ' + test.skill); }
+  const resCleanup = await run(root, { test, profile, assignmentId });
+  return wrapCleanup(resCleanup);
 }
 
 /** /s/review/:attemptId — Reading / Listening review from a saved attempt. */
