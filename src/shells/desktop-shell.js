@@ -55,9 +55,6 @@ export function mountDesktopShell(app, { profile, portal, studentFocus = false }
           ${messagesButtonHtml(portal)}
           ${notificationBellHtml()}
           ${studentFocus ? inlineDisplayControlsHtml() : displayPopoverHtml({ compact: false })}
-          <a href="#/student/profile" id="bp-header-avatar" class="bp-nav-icon-btn inline-flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-150 active:scale-[0.96]" title="${esc(profile.full_name || 'Profile')}" aria-label="Profile">
-            ${avatarHtml(profile, 'h-9 w-9', 'text-xs')}
-          </a>
           <button type="button" id="signout" class="bp-nav-icon-btn neu-raised-sm inline-flex h-10 items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer" title="Sign out" aria-label="Sign out">
             ${icon('logout', 'h-4 w-4')}<span class="bp-nav-label">Exit</span>
           </button>
@@ -73,14 +70,18 @@ export function mountDesktopShell(app, { profile, portal, studentFocus = false }
           ${sidebarSwitcher}
           <nav class="flex flex-col gap-2" aria-label="Desktop portal navigation">
             ${groupedNavHtml}
-          </nav>
-          <a href="#/student/profile" id="bp-sidebar-profile" class="neu-inset mt-5 flex items-center gap-2.5 rounded-2xl px-3 py-2.5 transition-transform duration-150 hover:scale-[1.01]">
-            <span id="bp-sidebar-avatar">${avatarHtml(profile, 'h-9 w-9', 'text-xs')}</span>
-            <div class="min-w-0 flex-1">
-              <p id="bp-sidebar-name" class="truncate text-xs font-bold text-[var(--bp-ink-primary)]">${esc(profile.full_name || 'Candidate')}</p>
-              <p class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--bp-ink-muted)]">${esc(profile.exam_type || 'academic')}</p>
+            <div class="mt-2 flex flex-col gap-1 border-t border-[var(--bp-border)] pt-3">
+              <p class="nav-section-label">OVERALL PROFILE</p>
+              <a href="#/student/profile" data-nav="/student/profile" id="bp-sidebar-profile"
+                class="nav-profile-card neu-raised-sm flex items-center gap-2.5 rounded-2xl px-3 py-2.5 transition-all duration-150 active:scale-[0.98]">
+                <span id="bp-sidebar-avatar" class="shrink-0">${avatarHtml(profile, 'h-9 w-9', 'text-xs')}</span>
+                <div class="min-w-0 flex-1">
+                  <p id="bp-sidebar-name" class="truncate text-xs font-bold text-[var(--bp-ink-primary)]">${esc(profile.full_name || 'Candidate')}</p>
+                  <p class="mt-0.5 truncate font-mono text-[10px] uppercase tracking-wider text-[var(--bp-ink-muted)]">${esc(profile.exam_type || 'academic')} · Rank &amp; Stats</p>
+                </div>
+              </a>
             </div>
-          </a>
+          </nav>
         </div>
       </aside>`}
 

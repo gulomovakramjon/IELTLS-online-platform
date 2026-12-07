@@ -69,12 +69,6 @@ export const NAV_GROUPS = {
         ['/student/speaking', 'Speaking', 'speaking'],
       ],
     },
-    {
-      label: 'ACCOUNT',
-      items: [
-        ['/student/profile', 'Profile & Rank', 'user'],
-      ],
-    },
   ],
   teacher: [
     {
