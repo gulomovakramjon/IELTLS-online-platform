@@ -14,7 +14,7 @@ function runEmbedded(root, { test, profile, assignmentId }) {
   const url = test.content_json.embed_url;
   const back = profile?.role === 'teacher' ? '#/t/tests' : '#/s/plan';
   root.innerHTML = `
-    <div class="flex h-screen flex-col bg-bg">
+    <div class="flex h-[100dvh] flex-col bg-bg">
       <header class="flex items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2">
         <a class="btn btn-secondary px-3 py-1.5" href="${back}">← Back to platform</a>
         <h1 class="min-w-0 flex-1 truncate text-center font-display text-base">${esc(test.title)}</h1>
