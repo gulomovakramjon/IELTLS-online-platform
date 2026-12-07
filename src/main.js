@@ -105,13 +105,17 @@ function ensureShell(portal, focusMode = false) {
 
 function setActive(path, queryStr = '') {
   const full = queryStr ? `${path}?${queryStr}` : path;
+  const isLeaderboard = path === '/student/profile' && queryStr.includes('section=leaderboard');
   qsa('[data-nav]').forEach((a) => {
     const target = a.dataset.nav;
     const match = target.includes('?')
       ? full === target
-      : path === target
-        || (target === '/student/profile' && path === '/student/analytics')
-        || (target !== '/student/dashboard' && target !== '/admin' && path.startsWith(target + '/'));
+      : (target === '/student/profile'
+          ? (path === '/student/profile' && !isLeaderboard) || path === '/student/analytics'
+          : target === '/student/skills'
+            ? path === '/student/skills' || /^\/student\/(listening|reading|writing|speaking)$/.test(path)
+            : path === target
+              || (target !== '/student/dashboard' && target !== '/admin' && path.startsWith(target + '/')));
     if (match) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
