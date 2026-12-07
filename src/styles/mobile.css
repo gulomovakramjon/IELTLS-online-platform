@@ -1,0 +1,128 @@
+/* ==========================================================================
+   BANDPILOT MOBILE & TABLET LAYOUT STYLES (.bp-mobile-shell, < 1024px)
+   Dedicated mobile rules — changes here never affect desktop layouts.
+   ========================================================================== */
+
+/* Spacious Mobile Top Bar: keeps brand wordmark clear and unobstructed */
+.bp-mobile-header {
+  transition:
+    background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: background-color;
+}
+
+.bp-mobile-header #bp-msg-btn,
+.bp-mobile-header #bp-notif-btn {
+  width: 2.25rem;  /* 36px */
+  height: 2.25rem;
+}
+
+.bp-mobile-header[data-scrolled="true"][data-nav-compact="false"] {
+  box-shadow: 0 10px 26px -10px rgba(15, 23, 42, 0.16);
+  border-color: rgba(132, 204, 22, 0.32);
+}
+
+[data-theme="dark"] .bp-mobile-header[data-scrolled="true"][data-nav-compact="false"] {
+  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.55);
+}
+
+.bp-mobile-header[data-nav-compact="true"] {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  pointer-events: none;
+}
+
+.bp-mobile-header[data-nav-compact="true"] a,
+.bp-mobile-header[data-nav-compact="true"] button {
+  pointer-events: auto;
+}
+
+.bp-mobile-header .bp-nav-label {
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.bp-mobile-header[data-nav-compact="true"] .bp-nav-label {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.92);
+  pointer-events: none;
+}
+
+.bp-mobile-header[data-nav-compact="true"] .bp-nav-icon-btn {
+  background-color: rgba(232, 237, 242, 0.84) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.68) !important;
+  border-radius: 9999px !important;
+}
+
+[data-theme="dark"] .bp-mobile-header[data-nav-compact="true"] .bp-nav-icon-btn {
+  background-color: rgba(24, 32, 42, 0.84) !important;
+  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Mobile Bottom Navigation Dock — Scroll-Adaptive Icons-Only Halo Mode & Live Profile Avatar */
+.bp-mobile-dock {
+  transition:
+    background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: background-color;
+}
+
+.bp-mobile-dock .bp-dock-label {
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.bp-mobile-dock .bp-dock-icon {
+  transition:
+    background-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, background-color;
+}
+
+.bp-mobile-dock a[aria-current='page'] .bp-dock-avatar [data-avatar-box] {
+  box-shadow: 0 0 0 2px var(--bp-lime-start);
+}
+
+.bp-mobile-dock[data-nav-compact="true"] {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.bp-mobile-dock[data-nav-compact="true"] a {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.bp-mobile-dock[data-nav-compact="true"] .bp-dock-label {
+  opacity: 0;
+  transform: translateY(6px) scale(0.85);
+  pointer-events: none;
+}
+
+.bp-mobile-dock[data-nav-compact="true"] .bp-dock-icon {
+  background-color: rgba(232, 237, 242, 0.86);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(255, 255, 255, 0.72);
+  transform: translateY(6px);
+}
+
+.bp-mobile-dock[data-nav-compact="true"] a[aria-current='page'] .bp-dock-icon {
+  box-shadow: 0 8px 20px -4px rgba(132, 204, 22, 0.48), 0 0 0 1.5px rgba(132, 204, 22, 0.88);
+}
+
+[data-theme="dark"] .bp-mobile-dock[data-nav-compact="true"] .bp-dock-icon {
+  background-color: rgba(24, 32, 42, 0.86);
+  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
