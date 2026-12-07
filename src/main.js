@@ -5,10 +5,13 @@ import { icon } from './lib/icons.js';
 import { brandWordmark } from './lib/neu.js';
 import { initPresence, trackPath, stopPresence } from './lib/presence.js';
 import { loginView } from './views/login.js';
-import { planView, skillsHubView, analyticsView } from './views/student.js';
+import { planView, skillsHubView, skillSectionView } from './views/student.js';
+import { profileView } from './views/profile.js';
 import { dailyTrackerView } from './views/daily-tracker.js';
 import { messagesView } from './views/messages.js';
 import { notificationBellHtml, initNotificationCenter } from './lib/notifications.js';
+import { messagesButtonHtml, initHeaderMessages } from './lib/header-messages.js';
+import { avatarHtml } from './lib/profile-utils.js';
 import { mountInstallCornerPopup, isAppInstalled, triggerAppInstall } from './lib/pwa.js';
 import { adminPanelView } from './views/admin-panel.js';
 import { studentsView } from './views/teacher-students.js';
@@ -86,11 +89,16 @@ const routes = [
   { re: /^\/teacher\/daily-tracker$/, view: dailyTrackerView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
   { re: /^\/teacher\/messages$/, view: messagesView, roles: ['admin', 'teacher'], portal: 'teacher', shell: true },
 
-  // Candidate Hub (/student/*) — Strict Nav-Bar-Only 5 Sections (To-Do & Practice unified)
+  // Candidate Hub (/student/*) — Direct 4 CDI Skill Sections + Home + Daily Tasks + Profile + Messages
   { re: /^\/student\/dashboard$/, view: planView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
-  { re: /^\/student\/skills$/, view: skillsHubView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
-  { re: /^\/student\/analytics$/, view: analyticsView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
   { re: /^\/student\/daily-todo$/, view: dailyTrackerView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
+  { re: /^\/student\/listening$/, view: (r, c) => skillSectionView(r, { ...c, skill: 'listening' }), roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
+  { re: /^\/student\/reading$/, view: (r, c) => skillSectionView(r, { ...c, skill: 'reading' }), roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
+  { re: /^\/student\/writing$/, view: (r, c) => skillSectionView(r, { ...c, skill: 'writing' }), roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
+  { re: /^\/student\/speaking$/, view: (r, c) => skillSectionView(r, { ...c, skill: 'speaking' }), roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
+  { re: /^\/student\/skills$/, view: skillsHubView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
+  { re: /^\/student\/profile$/, view: profileView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
+  { re: /^\/student\/analytics$/, view: (r, c) => profileView(r, { ...c, initialTab: 'analytics' }), roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
   { re: /^\/student\/messages$/, view: messagesView, roles: ['student', 'teacher', 'admin'], portal: 'student', shell: true },
 
   // Fullscreen CDI Exam & Review Shells
@@ -101,16 +109,27 @@ const routes = [
 ];
 
 const NAV_GROUPS = {
-  // Minimal 5-Item Nav-Bar-Only Student Navigation
   student: [
     {
-      label: '',
+      label: 'DAILY STUDY',
       items: [
         ['/student/dashboard', 'Home', 'home'],
-        ['/student/skills', 'Skills', 'tests'],
-        ['/student/analytics', 'Analytics', 'progress'],
-        ['/student/daily-todo', 'To-Do & Practice', 'tracker'],
-        ['/student/messages', 'Messages', 'feedback'],
+        ['/student/daily-todo', 'Daily Tasks', 'tracker'],
+      ],
+    },
+    {
+      label: 'IELTS CDI SKILLS',
+      items: [
+        ['/student/listening', 'Listening', 'listening'],
+        ['/student/reading', 'Reading', 'reading'],
+        ['/student/writing', 'Writing', 'writing'],
+        ['/student/speaking', 'Speaking', 'speaking'],
+      ],
+    },
+    {
+      label: 'ACCOUNT',
+      items: [
+        ['/student/profile', 'Profile & Rank', 'user'],
       ],
     },
   ],
@@ -164,30 +183,30 @@ function normalizeLegacyPath(path) {
   if (path === '/student/daily-drills' || path === '/student/practice-sets') return '/student/daily-todo?tab=practice';
   if (path.startsWith('/student/daily-drills/')) return '/student/daily-todo?tab=practice&set=' + path.slice('/student/daily-drills/'.length);
   if (path.startsWith('/student/practice-sets/')) return '/student/daily-todo?tab=practice&set=' + path.slice('/student/practice-sets/'.length);
-  if (path === '/student/cdi-exam') return '/student/skills';
-  if (path === '/s/mistakes' || path === '/student/error-notebook' || path === '/student/mistakes') return '/student/analytics?tab=mistakes';
-  if (path === '/student/progress' || path === '/student/feedback') return '/student/analytics';
+  if (path === '/student/cdi-exam') return '/student/listening';
+  if (path === '/s/mistakes' || path === '/student/error-notebook' || path === '/student/mistakes') return '/student/profile?tab=analytics&sub=mistakes';
+  if (path === '/student/progress' || path === '/student/feedback') return '/student/profile?tab=analytics';
   if (path.startsWith('/s/')) return '/student/' + path.slice(3);
   return path;
 }
 
 function inlineDisplayControlsHtml() {
   return `
-    <div class="neu-inset flex items-center gap-0.5 rounded-2xl p-1" role="group" aria-label="Reading font size">
+    <div class="neu-inset hidden items-center gap-0.5 rounded-2xl p-1 sm:flex" role="group" aria-label="Reading font size">
       <button type="button" data-fs="dec" class="rounded-xl px-2 py-1 font-mono text-xs font-bold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] cursor-pointer" aria-label="Decrease reading font size">A-</button>
       <button type="button" data-fs="reset" class="rounded-xl px-2 py-1 font-mono text-xs font-bold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] cursor-pointer" aria-label="Reset reading font size">A</button>
       <button type="button" data-fs="inc" class="rounded-xl px-2 py-1 font-mono text-xs font-bold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] cursor-pointer" aria-label="Increase reading font size">A+</button>
     </div>
-    <div class="neu-inset flex items-center gap-0.5 rounded-2xl p-1" role="group" aria-label="Theme mode">
-      ${THEMES.map(([id, lbl, ic]) => `<button type="button" data-set-theme="${id}" title="${lbl} mode">${icon(ic, 'h-3.5 w-3.5')}<span class="hidden sm:inline">${lbl}</span></button>`).join('')}
+    <div class="neu-inset hidden items-center gap-0.5 rounded-2xl p-1 md:flex" role="group" aria-label="Theme mode">
+      ${THEMES.map(([id, lbl, ic]) => `<button type="button" data-set-theme="${id}" title="${lbl} mode">${icon(ic, 'h-3.5 w-3.5')}<span class="hidden lg:inline">${lbl}</span></button>`).join('')}
     </div>`;
 }
 
 function displayPopoverHtml() {
   return `
     <div class="relative" id="bp-display-wrap">
-      <button type="button" id="bp-display-btn" class="neu-raised-sm inline-flex items-center gap-1.5 rounded-2xl px-3 py-2 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] cursor-pointer" aria-haspopup="true" aria-expanded="false" title="Display settings">
-        ${icon('sliders', 'h-4 w-4')}<span class="hidden sm:inline">Display</span>
+      <button type="button" id="bp-display-btn" class="bp-nav-icon-btn neu-raised-sm inline-flex h-10 w-10 items-center justify-center gap-1.5 rounded-2xl text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] sm:w-auto sm:px-3 cursor-pointer" aria-haspopup="true" aria-expanded="false" title="Display settings" aria-label="Display settings">
+        ${icon('sliders', 'h-4 w-4')}<span class="bp-nav-label hidden sm:inline">Display</span>
       </button>
       <div id="bp-display-pop" class="neu-raised hidden absolute right-0 top-12 z-40 w-64 max-w-[calc(100vw-2rem)] space-y-4 rounded-[22px] p-4" role="dialog" aria-label="Display settings">
         <div>
@@ -236,42 +255,48 @@ function ensureShell(portal, focusMode = false) {
       </div>`).join('');
 
     const dockItems = portal === 'admin'
-      ? [['/admin', 'Command', 'admin'], ['/teacher/students', 'Roster', 'students'], ['/teacher/grading', 'Grading', 'grading'], ['/teacher/tests', 'Tests', 'tests']]
+      ? [['/admin', 'Command', 'admin'], ['/teacher/tasks', 'Tasks', 'drills'], ['/teacher/students', 'Roster', 'students'], ['/teacher/grading', 'Grading', 'grading']]
       : portal === 'student'
         ? [
             ['/student/dashboard', 'Home', 'home'],
-            ['/student/skills', 'Skills', 'tests'],
-            ['/student/analytics', 'Analytics', 'progress'],
-            ['/student/daily-todo', 'To-Do', 'tracker'],
-            ['/student/messages', 'Messages', 'feedback'],
+            ['/student/daily-todo', 'Tasks', 'tracker'],
+            ['/student/listening', 'Listen', 'listening'],
+            ['/student/reading', 'Read', 'reading'],
+            ['/student/writing', 'Write', 'writing'],
+            ['/student/speaking', 'Speak', 'speaking'],
+            ['/student/profile', 'Profile', 'user'],
           ]
         : NAV[portal].slice(0, 5);
 
-    const usePopoverControls = isStudentPortal && !studentFocus;
+    const usePopoverControls = !studentFocus;
     const showTopInstall = !isAppInstalled() && !studentFocus;
 
     app.innerHTML = `
     <div class="min-h-screen w-full overflow-x-clip">
-      <!-- Locked Top Utility Bar with Scroll Animation (Desktop + Mobile) -->
-      <header id="bp-top-header" data-scrolled="false" class="fixed inset-x-0 top-0 z-30 h-16 border-b border-[var(--bp-border)] bg-bg/90 backdrop-blur-md">
+      <!-- Scroll-Adaptive Fixed Top Utility Bar (Desktop + Mobile) -->
+      <header id="bp-top-header" data-scrolled="false" data-nav-compact="false" class="fixed inset-x-0 top-0 z-30 h-16 border-b border-[var(--bp-border)] bg-bg/90 backdrop-blur-md">
         <div class="mx-auto flex h-full max-w-[1400px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6 lg:px-8">
           <div class="flex min-w-0 items-center gap-2 sm:gap-3">
             ${studentFocus
-              ? `<a href="#/student/dashboard" class="neu-raised-sm inline-flex h-10 items-center gap-1.5 rounded-2xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98]">${icon('arrowLeft', 'h-4 w-4')}<span class="hidden sm:inline">Exit to Dashboard</span><span class="sm:hidden">Back</span></a>`
+              ? `<a href="#/student/dashboard" class="bp-nav-icon-btn neu-raised-sm inline-flex h-10 items-center gap-1.5 rounded-2xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98]">${icon('arrowLeft', 'h-4 w-4')}<span class="bp-nav-label hidden sm:inline">Exit to Dashboard</span><span class="bp-nav-label sm:hidden">Back</span></a>`
               : ''
             }
-            <a href="#${home(profile.role)}" class="focus:outline-none ${studentFocus ? 'hidden sm:inline-flex' : ''}">${brandWordmark('text-lg sm:text-xl')}</a>
+            <a href="#${home(profile.role)}" class="bp-nav-icon-btn inline-flex items-center rounded-2xl px-1.5 py-1 focus:outline-none ${studentFocus ? 'hidden sm:inline-flex' : ''}">${brandWordmark('text-lg sm:text-xl')}</a>
           </div>
 
           <div class="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
             ${showTopInstall ? `
-              <button type="button" id="bp-top-install" class="btn btn-primary h-9 px-2.5 text-[11px] sm:h-10 sm:px-3.5 sm:text-xs" title="Download BandPilot App">
-                ${icon('download', 'h-3.5 w-3.5 sm:h-4 sm:w-4')}<span class="hidden sm:inline">Download App</span><span class="sm:hidden">App</span>
+              <button type="button" id="bp-top-install" class="bp-nav-icon-btn btn btn-primary h-10 px-2.5 text-[11px] sm:px-3.5 sm:text-xs" title="Download BandPilot App">
+                ${icon('download', 'h-4 w-4')}<span class="bp-nav-label hidden sm:inline">Download App</span>
               </button>` : ''}
+            ${messagesButtonHtml(portal)}
             ${notificationBellHtml()}
             ${usePopoverControls ? displayPopoverHtml() : inlineDisplayControlsHtml()}
-            <button type="button" id="signout" class="neu-raised-sm ${studentFocus ? 'hidden sm:inline-flex' : 'inline-flex'} h-10 items-center gap-1.5 rounded-2xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer" title="Sign out">
-              ${icon('logout', 'h-4 w-4')}<span class="hidden sm:inline">Exit</span>
+            <a href="#/student/profile" id="bp-header-avatar" class="bp-nav-icon-btn inline-flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-150 active:scale-[0.96]" title="${esc(profile.full_name || 'Profile')}" aria-label="Profile">
+              ${avatarHtml(profile, 'h-9 w-9', 'text-xs')}
+            </a>
+            <button type="button" id="signout" class="bp-nav-icon-btn neu-raised-sm ${studentFocus ? 'hidden sm:inline-flex' : 'inline-flex'} h-10 w-10 items-center justify-center gap-1.5 rounded-2xl text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] sm:w-auto sm:px-3 motion-reduce:transition-none cursor-pointer" title="Sign out" aria-label="Sign out">
+              ${icon('logout', 'h-4 w-4')}<span class="bp-nav-label hidden sm:inline">Exit</span>
             </button>
           </div>
         </div>
@@ -286,10 +311,13 @@ function ensureShell(portal, focusMode = false) {
             <nav class="flex flex-col gap-2" aria-label="Portal navigation">
               ${groupedNavHtml()}
             </nav>
-            <div class="neu-inset mt-5 rounded-2xl px-3.5 py-2.5">
-              <p class="truncate text-xs font-bold text-[var(--bp-ink-primary)]">${esc(profile.full_name || 'Candidate')}</p>
-              <p class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--bp-ink-muted)]">${esc(profile.exam_type || 'academic')}</p>
-            </div>
+            <a href="#/student/profile" id="bp-sidebar-profile" class="neu-inset mt-5 flex items-center gap-2.5 rounded-2xl px-3 py-2.5 transition-transform duration-150 hover:scale-[1.01]">
+              <span id="bp-sidebar-avatar">${avatarHtml(profile, 'h-9 w-9', 'text-xs')}</span>
+              <div class="min-w-0 flex-1">
+                <p id="bp-sidebar-name" class="truncate text-xs font-bold text-[var(--bp-ink-primary)]">${esc(profile.full_name || 'Candidate')}</p>
+                <p class="mt-0.5 font-mono text-[10px] uppercase tracking-wider text-[var(--bp-ink-muted)]">${esc(profile.exam_type || 'academic')}</p>
+              </div>
+            </a>
           </div>
         </aside>`}
 
@@ -299,18 +327,59 @@ function ensureShell(portal, focusMode = false) {
       </div>
 
       ${studentFocus ? '' : `
-      <!-- Prominent Main Mobile & Tablet Bottom Navigation Bar (< 1024px) -->
-      <nav class="mobile-bottom-dock pb-safe neu-raised fixed inset-x-2.5 bottom-2 z-30 flex items-center justify-around gap-1 rounded-[26px] border border-[var(--bp-border)] bg-bg/95 px-2 pt-2 backdrop-blur-md lg:hidden" aria-label="Main mobile navigation">
-        ${dockItems.map(([p, l, ic]) => `<a href="#${p}" data-nav="${p}" class="flex min-h-[50px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-1 py-1.5 text-[11px] font-bold text-[var(--bp-ink-secondary)] transition-all duration-150 active:scale-[0.96] motion-reduce:transition-none">${icon(ic, 'h-5 w-5')}<span class="truncate">${l}</span></a>`).join('')}
+      <!-- Scroll-Adaptive Fixed Bottom Navigation Bar (< 1024px) -->
+      <nav id="bp-mobile-dock" data-nav-compact="false" class="mobile-bottom-dock pb-safe neu-raised fixed inset-x-2 bottom-2 z-30 flex items-center justify-between gap-0.5 rounded-[26px] border border-[var(--bp-border)] bg-bg/95 px-1.5 pt-1.5 backdrop-blur-md lg:hidden" aria-label="Main mobile navigation">
+        ${dockItems.map(([p, l, ic]) => `
+          <a href="#${p}" data-nav="${p}" class="flex min-h-[52px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 py-1 text-[10px] font-bold text-[var(--bp-ink-secondary)] transition-all duration-150 active:scale-[0.96] motion-reduce:transition-none">
+            <span class="bp-dock-icon grid h-8 w-8 place-items-center rounded-full">${icon(ic, 'h-[18px] w-[18px]')}</span>
+            <span class="bp-dock-label max-w-full truncate leading-none">${l}</span>
+          </a>`).join('')}
       </nav>`}
     </div>`;
 
     const topHeader = qs('#bp-top-header');
+    const mobileDock = qs('#bp-mobile-dock');
+    let lastScrollY = window.scrollY || 0;
+    let rafId = null;
+
+    const applyScrollState = () => {
+      rafId = null;
+      const y = Math.max(0, window.scrollY || 0);
+      const scrolled = y > 10;
+      const goingDown = y > lastScrollY + 4;
+      const goingUp = y < lastScrollY - 4;
+      let compact = topHeader?.dataset.navCompact === 'true';
+
+      if (y <= 50) compact = false;
+      else if (goingDown) compact = true;
+      else if (goingUp) compact = false;
+
+      if (topHeader) {
+        topHeader.dataset.scrolled = scrolled ? 'true' : 'false';
+        topHeader.dataset.navCompact = compact ? 'true' : 'false';
+      }
+      if (mobileDock) {
+        mobileDock.dataset.navCompact = compact ? 'true' : 'false';
+      }
+      lastScrollY = y;
+    };
+
     const onScroll = () => {
-      if (topHeader) topHeader.dataset.scrolled = window.scrollY > 10 ? 'true' : 'false';
+      if (rafId == null) rafId = window.requestAnimationFrame(applyScrollState);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
+    applyScrollState();
+
+    // Live sync header & sidebar avatar/name when updated from Profile Settings
+    const onProfileUpdated = () => {
+      const hAv = qs('#bp-header-avatar');
+      if (hAv) hAv.innerHTML = avatarHtml(profile, 'h-9 w-9', 'text-xs');
+      const sAv = qs('#bp-sidebar-avatar');
+      if (sAv) sAv.innerHTML = avatarHtml(profile, 'h-9 w-9', 'text-xs');
+      const sName = qs('#bp-sidebar-name');
+      if (sName) sName.textContent = profile.full_name || 'Candidate';
+    };
+    window.addEventListener('bp:profile-updated', onProfileUpdated);
 
     qs('#bp-top-install')?.addEventListener('click', () => triggerAppInstall());
 
@@ -337,16 +406,20 @@ function ensureShell(portal, focusMode = false) {
       document.addEventListener('click', onDocClick);
     }
     const stopNotifs = initNotificationCenter(profile);
+    const stopHeaderMsgs = initHeaderMessages(profile);
     if (!studentFocus) {
       setTimeout(() => mountInstallCornerPopup(), 700);
     }
 
     document.addEventListener('keydown', onDocKey);
     shellCleanup = () => {
+      if (rafId != null) cancelAnimationFrame(rafId);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('bp:profile-updated', onProfileUpdated);
       document.removeEventListener('click', onDocClick);
       document.removeEventListener('keydown', onDocKey);
       stopNotifs();
+      stopHeaderMsgs();
     };
 
     qs('#signout').onclick = () => supabase.auth.signOut();
@@ -370,7 +443,9 @@ function setActive(path, queryStr = '') {
     const target = a.dataset.nav;
     const match = target.includes('?')
       ? full === target
-      : path === target || (target !== '/student/dashboard' && target !== '/admin' && path.startsWith(target + '/'));
+      : path === target
+        || (target === '/student/profile' && path === '/student/analytics')
+        || (target !== '/student/dashboard' && target !== '/admin' && path.startsWith(target + '/'));
     if (match) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
@@ -436,6 +511,9 @@ async function route() {
     app.innerHTML = '';
     target = app;
   }
+
+  // Reset scroll to top on view navigation so scroll-adaptive nav starts expanded
+  window.scrollTo({ top: 0, behavior: 'instant' });
 
   try {
     const c = await r.view(target, { profile, params, query });
