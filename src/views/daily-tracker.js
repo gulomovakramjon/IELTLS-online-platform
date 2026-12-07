@@ -82,17 +82,31 @@ export async function dailyTrackerView(root, { profile, query }) {
         </div>
 
         ${activeTab === 'todo' ? `
-          <!-- System-Verified Daily Completion Summary -->
-          <section class="bp-enter bp-delay-1 neu-raised space-y-3 rounded-[24px] p-5">
+          <!-- System-Verified Daily Completion Summary & Flight Track -->
+          <section class="bp-enter bp-delay-1 neu-card space-y-4 p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <span class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--bp-lime-start)]">Today's Completion</span>
-                <span class="chip neu-inset-sm font-mono text-xs">${doneCount}/${totalCount} (${pct}%)</span>
+                <span class="font-mono text-xs font-bold uppercase tracking-wider text-[var(--lime-ink)]">Today's Completion</span>
+                <span class="pill pill-well tnum">${doneCount}/${totalCount} (${pct}%)</span>
               </div>
               ${pendingCount > 0
-                ? `<span class="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--bp-amber)]">${icon('clock', 'h-3.5 w-3.5')}${pendingCount} pending · Auto-verifies on submit</span>`
-                : `<span class="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[var(--bp-lime-start)]">${icon('check', 'h-3.5 w-3.5')}All daily tasks verified!</span>`}
+                ? `<span class="pill pill-warn">${icon('clock', 'h-3.5 w-3.5')}${pendingCount} pending · Auto-verifies on submit</span>`
+                : `<span class="pill pill-ok">${icon('check', 'h-3.5 w-3.5')}All daily tasks verified!</span>`}
             </div>
+            ${tasks.length ? `
+              <div class="route" role="progressbar" aria-label="Daily tasks completed" aria-valuenow="${doneSkill + doneCustom}" aria-valuemin="0" aria-valuemax="${tasks.length}">
+                ${tasks.slice(0, 6).map((t, i) => {
+                  const isDone = Boolean(completions.get(t.id)?.completed);
+                  const firstPending = tasks.slice(0, 6).find((x) => !completions.get(x.id)?.completed);
+                  const isActive = Boolean(firstPending && firstPending.id === t.id);
+                  const lbl = t.linked_skill ? t.linked_skill.charAt(0).toUpperCase() + t.linked_skill.slice(1) : (t.title || `Task ${i + 1}`).split(/\s+/)[0].slice(0, 9);
+                  return `
+                    <a href="${skillRouteFor(t.linked_skill)}" class="stop${isDone ? ' done' : isActive ? ' active' : ''}" title="${esc(t.title)}">
+                      <span class="stop-dot tnum">${isDone ? icon('check', 'h-3.5 w-3.5') : isActive ? icon('plane', 'h-4 w-4') : i + 1}</span>
+                      <span class="stop-lbl">${esc(lbl)}</span>
+                    </a>`;
+                }).join('')}
+              </div>` : ''}
             ${neuProgressHtml(pct, 100)}
           </section>
 
@@ -101,16 +115,16 @@ export async function dailyTrackerView(root, { profile, query }) {
 
           ${dailyCustomTasks.length ? `
             <!-- Assigned Daily Tasks (Read-Only Status — Auto-Verified on Completion) -->
-            <section class="bp-enter bp-delay-2 neu-raised space-y-4 rounded-[24px] p-5 sm:p-6">
+            <section class="bp-enter bp-delay-2 neu-card space-y-4 p-5 sm:p-6">
               <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
-                  <span class="neu-raised-sm grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon('tracker', 'h-4 w-4')}</span>
+                  <span class="skill-icon-well">${icon('tracker', 'h-4 w-4')}</span>
                   <div>
-                    <h2 class="font-display text-xl font-bold uppercase tracking-wide text-[var(--bp-ink-primary)]">Assigned Daily Tasks</h2>
+                    <h2 class="text-lg font-bold tracking-tight text-[var(--bp-ink-primary)]">Assigned Daily Tasks</h2>
                     <p class="text-xs text-[var(--bp-ink-muted)]">Completes automatically once you submit the linked activity</p>
                   </div>
                 </div>
-                <span class="font-mono text-xs font-bold text-[var(--bp-ink-muted)]">${doneCustom}/${dailyCustomTasks.length}</span>
+                <span class="pill pill-well tnum">${doneCustom}/${dailyCustomTasks.length}</span>
               </div>
 
               <ul class="space-y-2.5">
@@ -118,27 +132,32 @@ export async function dailyTrackerView(root, { profile, query }) {
                   const isDone = Boolean(completions.get(t.id)?.completed);
                   const due = formatDueLabel(t.due_at, false);
                   const statusBadge = isDone
-                    ? `<span class="chip neu-lime-pill font-mono text-[10px]">${icon('check', 'h-3 w-3')}Completed</span>`
+                    ? `<span class="pill pill-ok">${icon('check', 'h-3 w-3')}Completed</span>`
                     : due.overdue
-                      ? `<span class="chip neu-pressed font-mono text-[10px] font-bold text-[var(--bp-danger)]">Overdue</span>`
-                      : `<span class="chip neu-inset-sm font-mono text-[10px] text-[var(--bp-amber)]">Pending</span>`;
+                      ? `<span class="pill pill-red">Overdue</span>`
+                      : `<span class="pill pill-warn">Pending</span>`;
                   return `
                   <li class="neu-inset-sm flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div class="min-w-0 flex-1 space-y-1">
-                      <div class="flex flex-wrap items-center gap-2">
-                        <p class="font-semibold ${isDone ? 'text-[var(--bp-ink-secondary)]' : 'text-[var(--bp-ink-primary)]'}">${esc(t.title)}</p>
-                        ${statusBadge}
+                    <div class="flex min-w-0 flex-1 items-center gap-3.5">
+                      <div class="status-icon ${isDone ? 'done' : due.overdue ? 'overdue' : 'pending'}">
+                        ${isDone ? icon('check', 'h-4 w-4') : icon('tracker', 'h-4 w-4')}
                       </div>
-                      ${t.description ? `<p class="text-xs text-[var(--bp-ink-secondary)]">${esc(t.description)}</p>` : ''}
-                      <p class="font-mono text-[11px] ${isDone ? 'text-[var(--bp-lime-start)]' : due.overdue ? 'text-[var(--bp-danger)]' : 'text-[var(--bp-ink-muted)]'}">
-                        ${isDone ? 'System-verified today' : esc(due.text)}
-                      </p>
+                      <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <p class="font-semibold ${isDone ? 'text-[var(--bp-ink-secondary)]' : 'text-[var(--bp-ink-primary)]'}">${esc(t.title)}</p>
+                          ${statusBadge}
+                        </div>
+                        ${t.description ? `<p class="text-xs text-[var(--bp-ink-secondary)]">${esc(t.description)}</p>` : ''}
+                        <p class="font-mono text-[11px] ${isDone ? 'text-[var(--ok)]' : due.overdue ? 'text-[var(--red)]' : 'text-[var(--bp-ink-muted)]'}">
+                          ${isDone ? 'System-verified today' : esc(due.text)}
+                        </p>
+                      </div>
                     </div>
                     <div class="flex shrink-0 items-center gap-2">
                       ${t.linked_practice_set_id
-                        ? `<button type="button" data-open-set="${esc(t.linked_practice_set_id)}" class="btn btn-primary px-4 py-2 text-xs">Open Practice →</button>`
+                        ? `<button type="button" data-open-set="${esc(t.linked_practice_set_id)}" class="btn btn-lime btn-sm">Open Practice →</button>`
                         : t.attachment_url
-                          ? `<a href="${esc(t.attachment_url)}" target="_blank" rel="noopener" class="btn btn-primary px-4 py-2 text-xs">Open Material ↗</a>`
+                          ? `<a href="${esc(t.attachment_url)}" target="_blank" rel="noopener" class="btn btn-lime btn-sm">Open Material ↗</a>`
                           : ''}
                     </div>
                   </li>`;
@@ -147,16 +166,16 @@ export async function dailyTrackerView(root, { profile, query }) {
             </section>` : ''}
 
           <!-- Daily 4-Skills Tasks (Read-Only System Status + Live Score / Band Display) -->
-          <section class="bp-enter bp-delay-3 neu-raised space-y-4 rounded-[24px] p-5 sm:p-6">
+          <section class="bp-enter bp-delay-3 neu-card space-y-4 p-5 sm:p-6">
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-3">
-                <span class="neu-raised-sm grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon('tracker', 'h-4 w-4')}</span>
+                <span class="skill-icon-well">${icon('tracker', 'h-4 w-4')}</span>
                 <div>
-                  <h2 class="font-display text-xl font-bold uppercase tracking-wide text-[var(--bp-ink-primary)]">Daily 4-Skills Tasks</h2>
+                  <h2 class="text-lg font-bold tracking-tight text-[var(--bp-ink-primary)]">Daily 4-Skills Tasks</h2>
                   <p class="text-xs text-[var(--bp-ink-muted)]">System auto-verifies with your score &amp; Band when you submit a CDI test</p>
                 </div>
               </div>
-              <span class="font-mono text-xs font-bold text-[var(--bp-ink-muted)]">${doneSkill}/${skillReminders.length}</span>
+              <span class="pill pill-well tnum">${doneSkill}/${skillReminders.length}</span>
             </div>
 
             <ul class="space-y-2.5">
@@ -165,22 +184,27 @@ export async function dailyTrackerView(root, { profile, query }) {
                 const res = t.linked_skill ? skillResults.get(t.linked_skill) : null;
                 const destHref = skillRouteFor(t.linked_skill);
                 const statusBadge = isDone || res
-                  ? `<span class="chip ${res?.status === 'submitted' ? 'neu-pressed text-[var(--bp-amber)]' : 'neu-lime-pill'} font-mono text-[10px]">${icon('check', 'h-3 w-3')}${esc(res?.badge || 'Completed')}</span>`
-                  : `<span class="chip neu-inset-sm font-mono text-[10px] text-[var(--bp-ink-muted)]">Pending</span>`;
+                  ? `<span class="pill ${res?.status === 'submitted' ? 'pill-warn' : 'pill-ok'}">${icon('check', 'h-3 w-3')}${esc(res?.badge || 'Completed')}</span>`
+                  : `<span class="pill pill-well">Pending</span>`;
 
                 return `
                 <li class="neu-inset-sm flex flex-col gap-3 rounded-2xl px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-                  <div class="min-w-0 flex-1 space-y-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="text-sm font-semibold text-[var(--bp-ink-primary)]">${esc(t.title)}</span>
-                      ${statusBadge}
+                  <div class="flex min-w-0 flex-1 items-center gap-3.5">
+                    <div class="status-icon ${isDone ? 'done' : 'pending'}">
+                      ${isDone ? icon('check', 'h-4 w-4') : icon(t.linked_skill || 'tracker', 'h-4 w-4')}
                     </div>
-                    <p class="font-mono text-[11px] ${isDone ? 'text-[var(--bp-lime-start)]' : 'text-[var(--bp-ink-muted)]'}">
-                      ${isDone ? (res?.badge || 'System-verified today') : 'Due Today · 11:59 PM'}
-                    </p>
+                    <div class="min-w-0 flex-1 space-y-1">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-sm font-semibold text-[var(--bp-ink-primary)]">${esc(t.title)}</span>
+                        ${statusBadge}
+                      </div>
+                      <p class="font-mono text-[11px] ${isDone ? 'text-[var(--ok)]' : 'text-[var(--bp-ink-muted)]'}">
+                        ${isDone ? (res?.badge || 'System-verified today') : 'Due Today · 11:59 PM'}
+                      </p>
+                    </div>
                   </div>
-                  <a href="${destHref}" class="btn ${isDone ? 'btn-secondary' : 'btn-primary'} shrink-0 px-4 py-2 text-xs">
-                    <span>${isDone ? 'View Section' : 'Start Test'}</span>${icon('arrowRight', 'h-3.5 w-3.5')}
+                  <a href="${destHref}" class="btn ${isDone ? 'btn-neu' : 'btn-lime'} btn-sm shrink-0">
+                    <span>${isDone ? 'View Section' : 'Start Practice'}</span>${icon('arrowRight', 'h-3.5 w-3.5')}
                   </a>
                 </li>`;
               }).join('')}

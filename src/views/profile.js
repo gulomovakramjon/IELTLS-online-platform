@@ -142,13 +142,13 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
           </section>
 
           <!-- Clickable Class Leaderboard with User Profile Inspector -->
-          <section class="bp-enter bp-delay-3 neu-raised space-y-4 rounded-[24px] p-5 sm:p-6">
+          <section id="bp-leaderboard-section" class="bp-enter bp-delay-3 neu-card space-y-4 p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">Class Leaderboard</h3>
+                <h3 class="font-display text-xl font-bold text-[var(--bp-ink-primary)]">Class Leaderboard</h3>
                 <p class="text-xs text-[var(--bp-ink-muted)]">Tap any candidate to inspect their verified stats, tier &amp; Hours Practiced</p>
               </div>
-              <span class="chip neu-inset-sm font-mono text-[11px]">${leaderboard.length} candidate${leaderboard.length === 1 ? '' : 's'}</span>
+              <span class="pill pill-well tnum">${leaderboard.length} candidate${leaderboard.length === 1 ? '' : 's'}</span>
             </div>
 
             <ul class="space-y-2.5">
@@ -163,13 +163,13 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
                 return `
                   <li>
                     <button type="button" data-inspect-uid="${row.id}"
-                      class="${isMe ? 'neu-pressed border border-[var(--bp-lime-start)]/45' : 'neu-inset-sm hover:neu-raised-sm'} flex w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-3 text-left transition-all duration-150 active:scale-[0.99] cursor-pointer">
+                      class="lb-row${isMe ? ' me' : ''}">
                       <div class="flex min-w-0 items-center gap-3">
-                        <span class="${rankBadgeCls} grid h-8 w-8 shrink-0 place-items-center rounded-xl font-mono text-xs font-bold">${row.points > 0 ? `#${row.rank}` : '–'}</span>
+                        <span class="${rankBadgeCls} grid h-8 w-8 shrink-0 place-items-center rounded-xl font-mono text-xs font-bold tnum">${row.points > 0 ? `#${row.rank}` : '–'}</span>
                         ${avatarHtml(row, 'h-9 w-9', 'text-xs')}
                         <div class="min-w-0">
                           <p class="truncate text-sm font-bold text-[var(--bp-ink-primary)]">
-                            ${esc(row.full_name || 'Candidate')}${isMe ? ' <span class="font-mono text-[10px] uppercase text-[var(--bp-lime-start)]">(You)</span>' : ''}
+                            ${esc(row.full_name || 'Candidate')}${isMe ? ' <span class="font-mono text-[10px] uppercase text-[var(--lime-ink)]">(You)</span>' : ''}
                           </p>
                           <div class="mt-0.5 flex flex-wrap items-center gap-1.5">
                             <span class="font-mono text-[10px] font-semibold text-[var(--bp-ink-muted)]">${esc(t.tier)}</span>
@@ -178,7 +178,7 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
                           </div>
                         </div>
                       </div>
-                      <span class="shrink-0 font-mono text-sm font-bold text-[var(--bp-ink-primary)]">${Number(row.points) || 0} <span class="text-[10px] font-normal text-[var(--bp-ink-muted)]">pts</span></span>
+                      <span class="shrink-0 font-mono text-sm font-bold text-[var(--bp-ink-primary)] tnum">${Number(row.points) || 0} <span class="text-[10px] font-normal text-[var(--bp-ink-muted)]">pts</span></span>
                     </button>
                   </li>`;
               }).join('')}
@@ -340,4 +340,9 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
   }
 
   await draw();
+  if (query?.get('section') === 'leaderboard') {
+    requestAnimationFrame(() => {
+      qs('#bp-leaderboard-section', root)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
 }

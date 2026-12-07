@@ -31,6 +31,68 @@ function formatLiveClock() {
   return `${datePart} · ${timePart}`;
 }
 
+function formatCutoffCountdown() {
+  const now = new Date();
+  const end = new Date(now);
+  end.setHours(23, 59, 0, 0);
+  const diffMin = Math.max(0, Math.floor((end - now) / 60000));
+  const h = Math.floor(diffMin / 60);
+  const m = diffMin % 60;
+  return h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+}
+
+function taskHref(t) {
+  if (t?.linked_skill && SKILLS.includes(t.linked_skill)) return `#/student/${t.linked_skill}`;
+  return '#/student/daily-todo';
+}
+
+function shortStopLabel(t, idx) {
+  if (t?.linked_skill && SKILL_LABEL[t.linked_skill]) return SKILL_LABEL[t.linked_skill];
+  const raw = String(t?.title || `Task ${idx + 1}`).trim();
+  const word = raw.split(/\s+/)[0] || `Task ${idx + 1}`;
+  return word.length > 10 ? `${word.slice(0, 9)}…` : word;
+}
+
+function renderFlightTrack(tasks, comp) {
+  if (!tasks.length) return '';
+  const shown = tasks.slice(0, 6);
+  const next = shown.find((t) => !comp.get(t.id)?.completed);
+  const doneCount = shown.filter((t) => comp.get(t.id)?.completed).length;
+  return `
+    <div class="route" role="progressbar" aria-label="Daily tasks completed" aria-valuenow="${doneCount}" aria-valuemin="0" aria-valuemax="${shown.length}">
+      ${shown.map((t, i) => {
+        const isDone = Boolean(comp.get(t.id)?.completed);
+        const isActive = Boolean(next && next.id === t.id);
+        return `
+          <a href="${taskHref(t)}" class="stop${isDone ? ' done' : isActive ? ' active' : ''}" title="${esc(t.title)}">
+            <span class="stop-dot tnum">${isDone ? icon('check', 'h-3.5 w-3.5') : isActive ? icon('plane', 'h-4 w-4') : i + 1}</span>
+            <span class="stop-lbl">${esc(shortStopLabel(t, i))}</span>
+          </a>`;
+      }).join('')}
+    </div>`;
+}
+
+function renderSkillTiles(tasks, comp) {
+  return `
+    <div class="skills-row">
+      ${SKILLS.map((s) => {
+        const t = tasks.find((x) => x.linked_skill === s);
+        const isDone = Boolean(t && comp.get(t.id)?.completed);
+        const due = t ? formatDueLabel(t.due_at, t.task_category === 'daily_skill_reminder') : null;
+        const cls = isDone ? 'ok' : due?.overdue ? 'late' : '';
+        const txt = isDone ? 'Done today' : due?.overdue ? due.text : 'Task due 11:59 PM';
+        return `
+          <a href="#/student/${s}" class="neu-card click skill-card">
+            <span class="skill-icon-well">${icon(s, 'h-5 w-5')}</span>
+            <span class="min-w-0">
+              <h3>${SKILL_LABEL[s]}</h3>
+              <span class="skill-state ${cls}">${esc(txt)}</span>
+            </span>
+          </a>`;
+      }).join('')}
+    </div>`;
+}
+
 /* ---------- Student Home (/student/dashboard) — Distraction-Free, Live Clock, Fair 100% Gate Ranking ---------- */
 export async function planView(root, { profile }) {
   loading(root, 'dashboard');
@@ -68,20 +130,22 @@ export async function planView(root, { profile }) {
     // Show inline Download App banner ONLY on Mobile (<1024px) where header omits the install pill (zero duplication!)
     const showAppNotice = window.innerWidth < 1024 && !isAppInstalled() && localStorage.getItem('bp-app-notice-dismissed') !== '1';
     const isLocked = myRank.tasks_total > 0 && myRank.tasks_completed < myRank.tasks_total;
+    const bandPct = estOverall != null ? Math.min(100, Math.round((Number(estOverall) / Math.max(1, targetBand)) * 100)) : 0;
+    const nextSkillIcon = nextTask?.linked_skill && SKILLS.includes(nextTask.linked_skill) ? nextTask.linked_skill : 'tracker';
 
     root.innerHTML = `
-      <div class="mx-auto max-w-4xl space-y-6">
+      <div class="mx-auto max-w-5xl space-y-6">
         ${showAppNotice ? `
-          <section id="bp-app-banner" class="bp-enter neu-raised flex flex-col gap-3 rounded-[22px] p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <section id="bp-app-banner" class="bp-enter neu-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
             <div class="flex items-center gap-3">
-              <span class="neu-raised-sm grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-[var(--bp-lime-start)]">${icon('smartphone', 'h-5 w-5')}</span>
+              <span class="skill-icon-well">${icon('smartphone', 'h-5 w-5')}</span>
               <div class="min-w-0">
                 <p class="text-sm font-bold text-[var(--bp-ink-primary)]">BandPilot App is available to download</p>
                 <p class="text-xs text-[var(--bp-ink-secondary)]">Install it on your phone or computer for faster full-screen IELTS practice.</p>
               </div>
             </div>
             <div class="flex shrink-0 items-center gap-2">
-              <button type="button" id="bp-banner-install" class="btn btn-primary px-4 py-2 text-xs">
+              <button type="button" id="bp-banner-install" class="btn btn-lime btn-sm">
                 ${icon('download', 'h-3.5 w-3.5')}<span>Download App</span>
               </button>
               <button type="button" id="bp-banner-close" class="neu-raised-sm grid h-9 w-9 place-items-center rounded-xl text-[var(--bp-ink-muted)] hover:text-[var(--bp-ink-primary)] cursor-pointer" aria-label="Dismiss notice">
@@ -90,104 +154,111 @@ export async function planView(root, { profile }) {
             </div>
           </section>` : ''}
 
-        ${pendingTasks.length ? `
-          <section class="bp-enter neu-raised flex flex-wrap items-center justify-between gap-2 rounded-[20px] border border-[var(--bp-amber)]/35 px-4 py-3 text-xs">
-            <div class="flex items-center gap-2.5">
-              <span class="text-[var(--bp-amber)]">${icon('clock', 'h-4 w-4')}</span>
-              <span class="font-semibold text-[var(--bp-ink-primary)]">
-                ${pendingTasks.length} daily task${pendingTasks.length === 1 ? '' : 's'} remaining before 11:59 PM today.
-              </span>
+        <!-- Page Header: Greeting + Single Deadline Line -->
+        <section class="page-head">
+          <p id="bp-live-clock" class="font-mono text-xs uppercase tracking-widest text-[var(--bp-ink-muted)]">${esc(formatLiveClock())}</p>
+          <h1 class="mt-1">${getGreeting()}, ${esc(firstName)}</h1>
+          <p class="sub">
+            ${pendingTasks.length
+              ? `${pendingTasks.length} of ${totalTasks} tasks left today. Closes at 11:59 PM, <span id="bp-cutoff-cd" class="tnum font-semibold text-[var(--bp-ink-primary)]">${esc(formatCutoffCountdown())}</span>.`
+              : 'All tasks done for today. Your rank points are unlocked.'}
+          </p>
+        </section>
+
+        <!-- Primary 2-Column Home Grid: Today's Route (left) + Vertical Stats List (right) -->
+        <div class="home-grid">
+          <section class="neu-card today-card">
+            <div class="today-head">
+              <h2>Today's route</h2>
+              <span class="m tnum">${doneTasks} of ${totalTasks} done${autoCount ? ` · ${autoCount} verified` : ''}</span>
             </div>
-            <a href="#/student/daily-todo" class="font-mono text-[11px] font-bold text-[var(--bp-lime-start)] hover:underline">Open Daily Tasks →</a>
-          </section>` : ''}
 
-        <!-- Tier 1: Live Date & Time Header + Balanced 2x2 KPI Strip -->
-        <section class="bp-enter flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div class="min-w-0">
-            <p id="bp-live-clock" class="font-mono text-xs uppercase tracking-widest text-[var(--bp-ink-muted)]">${esc(formatLiveClock())}</p>
-            <h1 class="mt-1 font-display text-3xl font-bold uppercase tracking-tight text-[var(--bp-ink-primary)] sm:text-4xl">
-              ${getGreeting()}, ${esc(firstName)}
-            </h1>
-          </div>
+            ${renderFlightTrack(tasks, comp)}
 
-          <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
-            <button type="button" id="bp-step-target" class="neu-raised-sm inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2 text-[11px] font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] sm:px-3.5 sm:text-xs cursor-pointer" title="Click to adjust Target Band (+0.5)">
-              ${icon('target', 'h-3.5 w-3.5 shrink-0 text-[var(--bp-lime-start)] sm:h-4 sm:w-4')}
-              <span class="hidden text-[var(--bp-ink-secondary)] sm:inline">Band</span>
-              <span class="truncate font-mono font-bold">${fmtBand(estOverall)}/<span class="text-[var(--bp-lime-start)]">${targetBand.toFixed(1)}</span></span>
+            ${nextTask ? `
+              <div class="next-up${nextDue?.overdue ? ' late' : ''}">
+                <span class="skill-icon-well">${icon(nextSkillIcon, 'h-5 w-5')}</span>
+                <div class="next-txt">
+                  <div class="next-lbl">Up next</div>
+                  <div class="next-title">${esc(nextTask.title)}</div>
+                  <div class="m">
+                    ${nextTask.description ? `${esc(nextTask.description)} · ` : ''}<span class="due${nextDue?.overdue ? ' late' : ''}">${esc(nextDue?.text || 'Due Today · 11:59 PM')}</span>
+                  </div>
+                </div>
+                <a href="${taskHref(nextTask)}" class="btn btn-lime btn-sm shrink-0">Start practice</a>
+              </div>` : `
+              <div class="next-up won">
+                <span class="skill-icon-well">${icon('check', 'h-5 w-5')}</span>
+                <div class="next-txt">
+                  <div class="next-title">All tasks verified</div>
+                  <div class="m">${myRank.points > 0 ? `${myRank.points} verified pts · Rank #${myRank.rank}` : 'Daily completion 100% — great work today!'}</div>
+                </div>
+                <a href="#/student/profile?tab=overview&section=leaderboard" class="btn btn-neu btn-sm shrink-0">View rank</a>
+              </div>`}
+          </section>
+
+          <section class="neu-card stats" aria-label="Your stats">
+            <button type="button" id="bp-step-target" class="stat" title="Click to adjust Target Band (+0.5)">
+              ${icon('target', 'h-5 w-5')}
+              <div class="stat-b">
+                <div class="stat-k">Current band</div>
+                <div class="stat-v tnum">${fmtBand(estOverall)} <small>of ${targetBand.toFixed(1)} target</small></div>
+                <div class="prog-track"><div class="prog-fill" style="width:${bandPct}%"></div></div>
+              </div>
             </button>
 
             ${editingDate
-              ? `<div class="neu-inset col-span-2 inline-flex items-center justify-between gap-1.5 rounded-2xl px-2.5 py-1 sm:col-span-1">
-                  <input id="bp-exam-input" type="date" class="min-w-0 flex-1 bg-transparent font-mono text-xs text-[var(--bp-ink-primary)] focus:outline-none" value="${esc(exam.saved)}">
-                  <button type="button" id="bp-exam-save" class="neu-raised-sm shrink-0 rounded-xl px-2 py-1 text-[11px] font-bold text-[var(--bp-lime-start)] cursor-pointer">Save</button>
+              ? `<div class="stat">
+                  ${icon('planner', 'h-5 w-5')}
+                  <div class="stat-b">
+                    <div class="stat-k">IELTS exam date</div>
+                    <div class="mt-1 flex items-center gap-2">
+                      <input id="bp-exam-input" type="date" class="neu-inset-sm min-w-0 flex-1 rounded-xl px-2.5 py-1.5 font-mono text-xs text-[var(--bp-ink-primary)] focus:outline-none" value="${esc(exam.saved)}">
+                      <button type="button" id="bp-exam-save" class="btn btn-lime btn-sm">Save</button>
+                    </div>
+                  </div>
                 </div>`
-              : `<button type="button" id="bp-exam-btn" class="neu-raised-sm inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2 text-[11px] font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] sm:px-3.5 sm:text-xs cursor-pointer" title="Set your IELTS exam date">
-                  ${icon('planner', 'h-3.5 w-3.5 shrink-0 text-[var(--bp-ink-secondary)] sm:h-4 sm:w-4')}
-                  <span class="truncate font-mono font-bold">${exam.days != null ? `${exam.days}d` : 'Exam Date'}</span>
+              : `<button type="button" id="bp-exam-btn" class="stat" title="Set your IELTS exam date">
+                  ${icon('planner', 'h-5 w-5')}
+                  <div class="stat-b">
+                    <div class="stat-k">IELTS exam</div>
+                    <div class="stat-v tnum">${exam.days != null ? `${exam.days} days left` : 'Set your exam date'}</div>
+                  </div>
                 </button>`
             }
 
-            <div class="neu-raised-sm inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2 text-[11px] font-semibold text-[var(--bp-ink-primary)] sm:px-3.5 sm:text-xs" title="Active Hours Practiced (auto-pauses when idle)">
-              ${icon('clock', 'h-3.5 w-3.5 shrink-0 text-[var(--bp-lime-start)] sm:h-4 sm:w-4')}
-              <span data-practice-hrs class="truncate font-mono font-bold">${esc(formatPracticeHours(myRank.practice_seconds || profile.practice_seconds))}</span>
-            </div>
-
-            <a href="#/student/profile" class="neu-raised-sm inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-2xl px-2.5 py-2 text-[11px] font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] sm:px-3.5 sm:text-xs" title="View your ranking & class leaderboard">
-              ${icon('trophy', 'h-3.5 w-3.5 shrink-0 text-[var(--bp-lime-start)] sm:h-4 sm:w-4')}
-              <span class="truncate font-mono font-bold">${myRank.points > 0 ? `#${myRank.rank} · ${esc(myRank.tierInfo.tier)}` : 'Unranked'}</span>
-            </a>
-          </div>
-        </section>
-
-        <!-- Tier 2: Clean Daily Progress Summary -->
-        <section class="bp-enter bp-delay-1 neu-raised rounded-[24px] p-5 sm:rounded-[28px] sm:p-8">
-          <div class="space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2.5">
-                <span class="font-mono text-xs font-bold uppercase tracking-widest text-[var(--bp-lime-start)]">Today's Study Progress</span>
-                <span class="chip neu-inset-sm font-mono text-xs">${doneTasks} / ${totalTasks} completed</span>
-                ${autoCount ? `<span class="chip neu-pressed font-mono text-[11px] text-[var(--bp-lime-start)]">${autoCount} auto-verified ✓</span>` : ''}
+            <div class="stat" title="Active Hours Practiced (auto-pauses when idle)">
+              ${icon('clock', 'h-5 w-5')}
+              <div class="stat-b">
+                <div class="stat-k">Practice time</div>
+                <div class="stat-v tnum" data-practice-hrs>${esc(formatPracticeHours(myRank.practice_seconds || profile.practice_seconds))}</div>
               </div>
-              <span class="font-display text-2xl font-bold text-[var(--bp-ink-primary)]">${pct}%</span>
             </div>
 
-            ${neuProgressHtml(pct, 100)}
-
-            <div class="neu-inset-sm flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm">
-              <p class="text-[var(--bp-ink-secondary)]">
-                <span class="font-semibold text-[var(--bp-ink-primary)]">${nextTask ? 'Next up:' : 'Status:'}</span>
-                ${nextTask ? esc(nextTask.title) : 'All daily tasks complete for today!'}
-              </p>
-              ${nextDue ? `<span class="font-mono text-xs font-semibold ${nextDue.overdue ? 'text-[var(--bp-danger)]' : 'text-[var(--bp-amber)]'}">${esc(nextDue.text)}</span>` : ''}
-            </div>
-          </div>
-        </section>
-
-        <!-- Tier 3: Fair Ranking & Mandatory 100% Completion Gate Card -->
-        <section class="bp-enter bp-delay-2 neu-raised flex flex-col gap-4 rounded-[24px] p-5 sm:flex-row sm:items-center sm:justify-between">
-          <div class="flex items-center gap-3.5">
-            <span class="neu-raised-sm grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${isLocked ? 'text-[var(--bp-amber)]' : 'text-[var(--bp-lime-start)]'}">
+            <a href="#/student/profile?tab=overview&section=leaderboard" class="stat" title="View your ranking & class leaderboard">
               ${icon(isLocked ? 'lock' : 'trophy', 'h-5 w-5')}
-            </span>
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <p class="font-display text-lg font-bold uppercase text-[var(--bp-ink-primary)]">${esc(myRank.tierInfo.tier)}</p>
-                ${isLocked
-                  ? `<span class="chip neu-pressed font-mono text-[11px] font-bold text-[var(--bp-amber)]">Rank Points Locked</span>`
-                  : `<span class="chip neu-inset-sm font-mono text-[11px] font-bold text-[var(--bp-lime-start)]">${myRank.points > 0 ? `Rank #${myRank.rank} of ${rankData.totalRanked}` : 'Unranked'}</span>`}
+              <div class="stat-b">
+                <div class="stat-k">Rank</div>
+                <div class="stat-v">
+                  ${esc(myRank.tierInfo.tier)}
+                  <small class="tnum">
+                    ${isLocked
+                      ? `· finish ${Math.max(1, myRank.tasks_total - myRank.tasks_completed)} more to unlock`
+                      : myRank.points > 0
+                        ? `· #${myRank.rank} (${myRank.points} pts)`
+                        : '· 0 pts'}
+                  </small>
+                </div>
               </div>
-              <p class="mt-0.5 text-xs text-[var(--bp-ink-secondary)]">
-                ${isLocked
-                  ? `${myRank.tasks_completed} of ${myRank.tasks_total} daily tasks completed — finish all daily tasks to unlock your rank points.`
-                  : `${myRank.points} verified pts · ${esc(formatPracticeHours(myRank.practice_seconds))} practiced${myRank.tierInfo.nextTier ? ` · ${myRank.tierInfo.pointsToNext} pts to ${esc(myRank.tierInfo.nextTier)}` : ''}`}
-              </p>
-            </div>
-          </div>
-          <a href="#/student/profile" class="btn btn-secondary shrink-0 px-4 py-2 text-xs">
-            <span>View Rank &amp; Leaderboard</span>${icon('arrowRight', 'h-3.5 w-3.5')}
-          </a>
-        </section>
+            </a>
+          </section>
+        </div>
+
+        <!-- 4-Skill Practice Row -->
+        <div>
+          <h2 class="sec-h">Practice</h2>
+          ${renderSkillTiles(tasks, comp)}
+        </div>
       </div>`;
 
     qs('#bp-banner-install', root)?.addEventListener('click', () => triggerAppInstall());
@@ -226,6 +297,8 @@ export async function planView(root, { profile }) {
   clockTimer = window.setInterval(() => {
     const el = qs('#bp-live-clock', root);
     if (el) el.textContent = formatLiveClock();
+    const cd = qs('#bp-cutoff-cd', root);
+    if (cd) cd.textContent = formatCutoffCountdown();
   }, 30000);
   return () => {
     if (clockTimer) window.clearInterval(clockTimer);
@@ -447,13 +520,25 @@ export async function skillSectionView(root, { profile, skill = 'listening', que
   return () => stopPractice();
 }
 
-/* ---------- Legacy Unified Skills Hub (/student/skills) ---------- */
+/* ---------- Practice Hub (/student/skills — 4-Skill Picker for Mobile 5-Tab Bar) ---------- */
 export async function skillsHubView(root, { profile, query }) {
   const s = query?.get('skill');
   if (s && SKILLS.includes(s)) {
     return skillSectionView(root, { profile, skill: s, query });
   }
-  return skillSectionView(root, { profile, skill: 'listening', query });
+  loading(root, 'skill');
+  const todoRes = await loadAndAutoVerifyTodo(profile);
+  const tasks = todoRes.tasks || [];
+  const comp = todoRes.completions || new Map();
+
+  root.innerHTML = `
+    <div class="mx-auto max-w-5xl space-y-6">
+      <section class="page-head">
+        <h1>Practice</h1>
+        <p class="sub">Pick an IELTS CDI skill. Each card shows where today's task stands.</p>
+      </section>
+      ${renderSkillTiles(tasks, comp)}
+    </div>`;
 }
 
 /* ---------- IELTS Band Analytics (Embedded in Profile & Accessible at /student/analytics) ---------- */
