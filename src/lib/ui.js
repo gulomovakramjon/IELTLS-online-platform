@@ -1,29 +1,14 @@
 import { SKILL_LABEL } from './bands.js';
+import { renderSkeleton } from './skeletons.js';
 
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const qs = (sel, root = document) => root.querySelector(sel);
 export const qsa = (sel, root = document) => [...root.querySelectorAll(sel)];
 export const nav = (path) => { location.hash = '#' + path; };
-export const loading = (root) => {
-  root.innerHTML = `
-    <div class="bp-enter space-y-6" aria-busy="true" aria-label="Loading workspace">
-      <div class="space-y-2.5">
-        <div class="neu-skeleton h-8 w-56"></div>
-        <div class="neu-skeleton h-4 w-80 max-w-full"></div>
-      </div>
-      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="neu-raised rounded-[24px] p-5 space-y-3"><div class="neu-skeleton h-3 w-20"></div><div class="neu-skeleton h-9 w-24"></div><div class="neu-skeleton h-3 w-32"></div></div>
-        <div class="neu-raised rounded-[24px] p-5 space-y-3"><div class="neu-skeleton h-3 w-24"></div><div class="neu-skeleton h-9 w-20"></div><div class="neu-skeleton h-3 w-28"></div></div>
-        <div class="neu-raised rounded-[24px] p-5 space-y-3"><div class="neu-skeleton h-3 w-20"></div><div class="neu-skeleton h-9 w-24"></div><div class="neu-skeleton h-3 w-36"></div></div>
-        <div class="neu-raised rounded-[24px] p-5 space-y-3"><div class="neu-skeleton h-3 w-28"></div><div class="neu-skeleton h-9 w-16"></div><div class="neu-skeleton h-3 w-24"></div></div>
-      </div>
-      <div class="neu-raised rounded-[24px] p-6 space-y-4">
-        <div class="neu-skeleton h-5 w-44"></div>
-        <div class="neu-skeleton h-14 w-full"></div>
-        <div class="neu-skeleton h-14 w-full"></div>
-      </div>
-    </div>`;
+export const loading = (root, preset = 'dashboard', opts = {}) => {
+  if (!root) return;
+  root.innerHTML = renderSkeleton(preset, opts);
 };
 
 export const fmtDate = (d) =>
