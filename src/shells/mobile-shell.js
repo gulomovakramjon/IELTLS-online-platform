@@ -51,14 +51,14 @@ export function mountMobileShell(app, { profile, portal, studentFocus = false })
     </div>` : '';
 
   app.innerHTML = `
-  <div class="bp-mobile-shell min-h-screen w-full overflow-x-clip">
-    <!-- Spacious Mobile Scroll-Adaptive Top Bar (generous room for brand wordmark) -->
-    <header id="bp-top-header" data-scrolled="false" data-nav-compact="false" class="bp-mobile-header fixed inset-x-0 top-0 z-30 h-16 border-b border-[var(--bp-border)] bg-bg/90 backdrop-blur-md">
-      <div class="mx-auto flex h-full w-full items-center justify-between gap-3 px-3.5 sm:px-5">
+  <div class="bp-mobile-shell min-h-[100dvh] w-full overflow-x-hidden">
+    <!-- Spacious Mobile Scroll-Adaptive Top Bar (safe-area-inset-top aware) -->
+    <header id="bp-top-header" data-scrolled="false" data-nav-compact="false" class="bp-mobile-header fixed inset-x-0 top-0 z-30 border-b border-[var(--bp-border)] bg-bg/95 backdrop-blur-md">
+      <div class="mx-auto flex h-16 w-full items-center justify-between gap-3 px-3.5 sm:px-5">
         <div class="flex min-w-0 shrink-0 items-center gap-2">
           ${studentFocus
-            ? `<a href="#/student/dashboard" class="bp-nav-icon-btn neu-raised-sm inline-flex h-9 items-center gap-1 rounded-2xl px-2.5 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98]">${icon('arrowLeft', 'h-4 w-4')}<span class="bp-nav-label">Back</span></a>`
-            : `<a href="#${home(profile.role)}" class="bp-nav-icon-btn inline-flex shrink-0 items-center rounded-2xl py-1 pr-1 focus:outline-none">${brandWordmark('text-lg', { compact: true })}</a>`
+            ? `<a href="#/student/dashboard" class="bp-nav-icon-btn neu-raised-sm inline-flex h-10 items-center gap-1 rounded-2xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98]">${icon('arrowLeft', 'h-4 w-4')}<span class="bp-nav-label">Back</span></a>`
+            : `<a href="#${home(profile)}" class="bp-nav-icon-btn inline-flex shrink-0 items-center rounded-2xl py-1 pr-1 focus:outline-none">${brandWordmark('text-lg', { compact: true })}</a>`
           }
         </div>
 
@@ -66,15 +66,15 @@ export function mountMobileShell(app, { profile, portal, studentFocus = false })
           ${messagesButtonHtml(portal)}
           ${notificationBellHtml()}
           ${displayPopoverHtml({ compact: true })}
-          <button type="button" id="signout" class="bp-nav-icon-btn neu-raised-sm inline-flex h-9 w-9 items-center justify-center rounded-2xl text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer" title="Sign out" aria-label="Sign out">
+          <button type="button" id="signout" class="bp-nav-icon-btn neu-raised-sm inline-flex h-10 w-10 items-center justify-center rounded-2xl text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer" title="Sign out" aria-label="Sign out">
             ${icon('logout', 'h-4 w-4')}
           </button>
         </div>
       </div>
     </header>
 
-    <!-- Mobile Workspace (clears fixed top header + bottom dock) -->
-    <div class="mx-auto w-full px-3.5 pt-20 ${studentFocus ? 'pb-12' : 'pb-28'} sm:px-5">
+    <!-- Mobile Workspace (clears fixed top header + safe area + bottom dock) -->
+    <div class="bp-mobile-workspace mx-auto w-full px-3.5 ${studentFocus ? 'pb-12' : 'pb-28'} sm:px-5">
       ${mobileRoleSwitcher}
       <main id="view" class="min-w-0 w-full">
         <div id="view-inner" class="space-y-5"></div>

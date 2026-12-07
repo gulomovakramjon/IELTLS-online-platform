@@ -37,22 +37,22 @@ export function mountDesktopShell(app, { profile, portal, studentFocus = false }
   const showTopInstall = !isAppInstalled() && !studentFocus;
 
   app.innerHTML = `
-  <div class="bp-desktop-shell min-h-screen w-full overflow-x-clip">
-    <!-- Desktop Scroll-Adaptive Fixed Top Utility Bar -->
-    <header id="bp-top-header" data-scrolled="false" data-nav-compact="false" class="bp-desktop-header fixed inset-x-0 top-0 z-30 h-16 border-b border-[var(--bp-border)] bg-bg/90 backdrop-blur-md">
+  <div class="bp-desktop-shell min-h-[100dvh] w-full overflow-x-hidden">
+    <!-- Desktop Fixed Top Utility Bar (z-40 with clean clearance above sidebar) -->
+    <header id="bp-top-header" data-scrolled="false" data-nav-compact="false" class="bp-desktop-header fixed inset-x-0 top-0 z-40 h-16 border-b border-[var(--bp-border)] bg-bg/95 backdrop-blur-md">
       <div class="mx-auto flex h-full max-w-[1400px] items-center justify-between gap-4 px-6 lg:px-8">
         <div class="flex min-w-0 items-center gap-3">
           ${studentFocus
             ? `<a href="#/student/dashboard" class="bp-nav-icon-btn neu-raised-sm inline-flex h-10 items-center gap-1.5 rounded-2xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98]">${icon('arrowLeft', 'h-4 w-4')}<span class="bp-nav-label">Exit to Dashboard</span></a>`
             : ''
           }
-          <a href="#${home(profile.role)}" class="bp-nav-icon-btn inline-flex items-center rounded-2xl px-1.5 py-1 focus:outline-none">${brandWordmark('text-xl')}</a>
+          <a href="#${home(profile)}" class="bp-nav-icon-btn inline-flex items-center rounded-2xl px-2 py-1 focus:outline-none">${brandWordmark('text-xl')}</a>
         </div>
 
         <div class="flex shrink-0 items-center gap-2.5">
           ${showTopInstall ? `
-            <button type="button" id="bp-top-install" class="bp-nav-icon-btn btn btn-primary h-10 px-3.5 text-xs" title="Download BandPilot App">
-              ${icon('download', 'h-4 w-4')}<span class="bp-nav-label">Download App</span>
+            <button type="button" id="bp-top-install" class="bp-nav-icon-btn btn btn-primary h-10 whitespace-nowrap px-4 text-xs font-bold text-[#0f172a]" title="Download BandPilot App">
+              ${icon('download', 'h-4 w-4 shrink-0')}<span>Download App</span>
             </button>` : ''}
           ${messagesButtonHtml(portal)}
           ${notificationBellHtml()}
@@ -64,11 +64,11 @@ export function mountDesktopShell(app, { profile, portal, studentFocus = false }
       </div>
     </header>
 
-    <!-- Desktop Main Workspace -->
-    <div class="mx-auto flex max-w-[1400px] items-start gap-6 px-6 pt-20 pb-12 lg:px-8">
+    <!-- Desktop Main Workspace (pt-24 + sticky top-24 prevents logo overlapping sidebar) -->
+    <div class="mx-auto flex max-w-[1400px] items-start gap-6 px-6 pt-24 pb-12 lg:px-8">
       ${studentFocus ? '' : `
       <aside class="w-60 shrink-0">
-        <div class="neu-raised sticky top-20 flex flex-col rounded-[28px] p-4">
+        <div class="neu-raised sticky top-24 flex flex-col rounded-[28px] p-4">
           ${sidebarSwitcher}
           <nav class="flex flex-col gap-2" aria-label="Desktop portal navigation">
             ${groupedNavHtml}
