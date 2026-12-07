@@ -448,3 +448,101 @@ as $$
     where id = auth.uid() and role in ('teacher', 'admin')
   );
 $$;
+
+-- 11. Strictly CDI IELTS Test-Only Ranking System (Daily Tasks & Practice excluded from rank points)
+drop function if exists public.get_leaderboard();
+
+create or replace function public.get_leaderboard()
+returns table (
+  rank bigint,
+  id uuid,
+  full_name text,
+  avatar_url text,
+  target_band numeric,
+  exam_type text,
+  points bigint,
+  avg_band numeric,
+  practice_seconds bigint,
+  tasks_completed bigint,
+  tasks_total bigint,
+  ontime_rate numeric,
+  cycle_unlocked boolean,
+  last_completed_at timestamptz
+)
+language sql
+security definer
+set search_path = public
+as $$
+  with cfg as (
+    select coalesce((select rank_epoch_at from public.platform_settings where id = 1), now()) as epoch_at
+  ),
+  students as (
+    select
+      p.id,
+      coalesce(nullif(trim(p.full_name), ''), 'Candidate') as full_name,
+      p.avatar_url,
+      p.target_band,
+      coalesce(p.exam_type, 'academic') as exam_type,
+      coalesce(p.practice_seconds, 0)::bigint as practice_seconds
+    from public.profiles p
+    where p.role = 'student' and coalesce(p.is_suspended, false) = false
+  ),
+  cdi_att as (
+    select
+      a.user_id as uid,
+      count(distinct a.id)::bigint as cdi_tests_cnt,
+      sum(round(a.band_score * 20))::bigint as cdi_points,
+      round(avg(a.band_score)::numeric, 1) as avg_band,
+      max(a.completed_at) as last_att_at
+    from public.attempts a
+    cross join cfg
+    where a.band_score is not null
+      and a.completed_at >= cfg.epoch_at
+    group by a.user_id
+  ),
+  scored as (
+    select
+      s.id,
+      s.full_name,
+      s.avatar_url,
+      s.target_band,
+      s.exam_type,
+      s.practice_seconds,
+      coalesce(c.cdi_points, 0)::bigint as points,
+      c.avg_band,
+      coalesce(c.cdi_tests_cnt, 0)::bigint as tasks_completed,
+      coalesce(c.cdi_tests_cnt, 0)::bigint as tasks_total,
+      (case when coalesce(c.cdi_tests_cnt, 0) > 0 then 100::numeric else 0::numeric end) as ontime_rate,
+      (coalesce(c.cdi_tests_cnt, 0) > 0) as cycle_unlocked,
+      c.last_att_at as last_completed_at
+    from students s
+    left join cdi_att c on c.uid = s.id
+  )
+  select
+    dense_rank() over (
+      order by
+        points desc,
+        coalesce(avg_band, 0) desc,
+        tasks_completed desc,
+        practice_seconds desc,
+        last_completed_at asc nulls last,
+        full_name asc
+    ) as rank,
+    id,
+    full_name,
+    avatar_url,
+    target_band,
+    exam_type,
+    points,
+    avg_band,
+    practice_seconds,
+    tasks_completed,
+    tasks_total,
+    ontime_rate,
+    cycle_unlocked,
+    last_completed_at
+  from scored
+  order by rank asc, full_name asc;
+$$;
+
+grant execute on function public.get_leaderboard() to authenticated;
