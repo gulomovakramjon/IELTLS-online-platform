@@ -3,8 +3,9 @@
    Dedicated mobile rules — changes here never affect desktop layouts.
    ========================================================================== */
 
-/* Spacious Mobile Top Bar: keeps brand wordmark clear and unobstructed */
+/* Spacious Mobile Top Bar: safe-area-inset-top aware + clear brand wordmark */
 .bp-mobile-header {
+  padding-top: env(safe-area-inset-top);
   transition:
     background-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 280ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -12,10 +13,21 @@
   will-change: background-color;
 }
 
+.bp-mobile-workspace {
+  padding-top: calc(5rem + env(safe-area-inset-top));
+}
+
+.bp-mobile-shell main,
+.bp-mobile-shell section,
+.bp-mobile-shell article {
+  min-width: 0;
+}
+
 .bp-mobile-header #bp-msg-btn,
-.bp-mobile-header #bp-notif-btn {
-  width: 2.25rem;  /* 36px */
-  height: 2.25rem;
+.bp-mobile-header #bp-notif-btn,
+.bp-mobile-header #bp-display-btn {
+  width: 2.5rem;  /* 40px crisp tap target */
+  height: 2.5rem;
 }
 
 .bp-mobile-header[data-scrolled="true"][data-nav-compact="false"] {
