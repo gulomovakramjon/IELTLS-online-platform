@@ -1,5 +1,9 @@
 import { supabase } from './supabaseClient.js';
 import { esc } from './ui.js';
+import { icon } from './icons.js';
+import { neuProgressHtml } from './neu.js';
+import { fmtBand } from './bands.js';
+import { formatPracticeHours } from './practice-tracker.js';
 
 const AVATAR_BUCKET = 'avatars';
 const MAX_AVATAR_BYTES = 250 * 1024; // 250 KB target
@@ -11,9 +15,6 @@ export function getInitials(name) {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-/**
- * Renders a circular user avatar (photo or crisp lime-glass initials fallback).
- */
 export function avatarHtml(user, sizeCls = 'h-9 w-9', textCls = 'text-xs') {
   const name = user?.full_name || 'Candidate';
   const initials = esc(getInitials(name));
@@ -35,9 +36,6 @@ export function avatarHtml(user, sizeCls = 'h-9 w-9', textCls = 'text-xs') {
     </span>`;
 }
 
-/**
- * Client-side square center crop (384x384) and JPEG compression under ~250KB.
- */
 export async function cropAndCompressAvatar(file) {
   const bitmap = await new Promise((resolve, reject) => {
     const img = new Image();
@@ -108,23 +106,28 @@ export async function removeUserAvatar(profile) {
   window.dispatchEvent(new CustomEvent('bp:profile-updated', { detail: { profile } }));
 }
 
-/* ---------- Student Ranking System ---------- */
+/* ---------- Fair Zero-Base Student Ranking System ---------- */
 export const RANK_TIERS = [
-  { name: 'Bronze', min: 0, max: 100, accent: '#b45309', badgeBg: 'bg-amber-600/15 text-amber-700 dark:text-amber-400' },
-  { name: 'Silver', min: 100, max: 250, accent: '#64748b', badgeBg: 'bg-slate-400/20 text-slate-600 dark:text-slate-300' },
-  { name: 'Gold', min: 250, max: 500, accent: '#ca8a04', badgeBg: 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300' },
-  { name: 'Platinum', min: 500, max: 900, accent: '#0d9488', badgeBg: 'bg-teal-500/20 text-teal-700 dark:text-teal-300' },
-  { name: 'Band 8+ Club', min: 900, max: null, accent: '#84cc16', badgeBg: 'neu-lime-pill' },
+  { name: 'Unranked', min: 0, max: 1, accent: '#94a3b8', badgeBg: 'neu-inset-sm text-[var(--bp-ink-muted)]' },
+  { name: 'Bronze', min: 1, max: 150, accent: '#b45309', badgeBg: 'bg-amber-600/15 text-amber-700 dark:text-amber-400' },
+  { name: 'Silver', min: 150, max: 350, accent: '#64748b', badgeBg: 'bg-slate-400/20 text-slate-600 dark:text-slate-300' },
+  { name: 'Gold', min: 350, max: 650, accent: '#ca8a04', badgeBg: 'bg-yellow-500/20 text-yellow-700 dark:text-yellow-300' },
+  { name: 'Platinum', min: 650, max: 1100, accent: '#0d9488', badgeBg: 'bg-teal-500/20 text-teal-700 dark:text-teal-300' },
+  { name: 'Band 8+ Club', min: 1100, max: null, accent: '#84cc16', badgeBg: 'neu-lime-pill' },
 ];
 
 export function getRankTier(points = 0, avgBand = null) {
   const pts = Math.max(0, Number(points) || 0);
+  if (pts === 0) {
+    const unranked = RANK_TIERS[0];
+    return { tier: unranked.name, nextTier: 'Bronze', pct: 0, pointsToNext: 1, accent: unranked.accent, badgeBg: unranked.badgeBg };
+  }
   if (avgBand != null && Number(avgBand) >= 8.0) {
     const top = RANK_TIERS[RANK_TIERS.length - 1];
     return { tier: top.name, nextTier: null, pct: 100, pointsToNext: 0, accent: top.accent, badgeBg: top.badgeBg };
   }
-  let idx = 0;
-  for (let i = 0; i < RANK_TIERS.length; i += 1) {
+  let idx = 1;
+  for (let i = 1; i < RANK_TIERS.length; i += 1) {
     if (pts >= RANK_TIERS[i].min) idx = i;
   }
   const cur = RANK_TIERS[idx];
@@ -144,55 +147,146 @@ export function getRankTier(points = 0, avgBand = null) {
   };
 }
 
+function normalizeRow(row, fallbackProfile = null) {
+  const points = Math.max(0, Number(row?.points) || 0);
+  const avgBand = row?.avg_band != null ? Number(row.avg_band) : null;
+  const tasksTotal = Math.max(0, Number(row?.tasks_total) || 0);
+  const tasksCompleted = Math.max(0, Number(row?.tasks_completed) || 0);
+  const practiceSeconds = Math.max(0, Number(row?.practice_seconds ?? fallbackProfile?.practice_seconds) || 0);
+  const ontimeRate = Number(row?.ontime_rate) || 0;
+  const cycleUnlocked = Boolean(row?.cycle_unlocked);
+  return {
+    rank: Number(row?.rank) || 1,
+    id: row?.id || fallbackProfile?.id || '',
+    full_name: row?.full_name || fallbackProfile?.full_name || 'Candidate',
+    avatar_url: row?.avatar_url ?? fallbackProfile?.avatar_url ?? null,
+    target_band: row?.target_band ?? fallbackProfile?.target_band ?? null,
+    exam_type: row?.exam_type || fallbackProfile?.exam_type || 'academic',
+    points,
+    avg_band: avgBand,
+    practice_seconds: practiceSeconds,
+    tasks_completed: tasksCompleted,
+    tasks_total: tasksTotal,
+    ontime_rate: ontimeRate,
+    cycle_unlocked: cycleUnlocked,
+    last_completed_at: row?.last_completed_at || null,
+    tierInfo: getRankTier(points, avgBand),
+  };
+}
+
 /**
- * Loads the class leaderboard via Supabase RPC `get_leaderboard()`,
- * falling back gracefully to computing the signed-in user's own score if the RPC is unavailable.
+ * Loads the deterministic, zero-base fair leaderboard via Supabase RPC `get_leaderboard()`.
  */
 export async function fetchLeaderboardAndMyRank(profile) {
   try {
     const { data, error } = await supabase.rpc('get_leaderboard');
     if (!error && Array.isArray(data)) {
-      const me = data.find((r) => r.id === profile.id) || {
-        rank: data.length + 1,
-        id: profile.id,
-        full_name: profile.full_name || 'Candidate',
-        avatar_url: profile.avatar_url || null,
-        points: 0,
-        avg_band: null,
-      };
+      const normalized = data.map((r) => normalizeRow(r));
+      const found = normalized.find((r) => r.id === profile.id);
+      const me = found || normalizeRow({ rank: normalized.length + 1, points: 0 }, profile);
       return {
-        leaderboard: data,
-        me: {
-          ...me,
-          points: Number(me.points) || 0,
-          rank: Number(me.rank) || 1,
-          tierInfo: getRankTier(me.points, me.avg_band),
-        },
-        totalRanked: Math.max(data.length, 1),
+        leaderboard: normalized,
+        me,
+        totalRanked: Math.max(normalized.length, 1),
       };
     }
-  } catch { /* fallback below */ }
+  } catch { /* graceful zero-base fallback */ }
 
-  // Graceful local fallback if RPC hasn't been deployed yet
-  const [todoRes, matRes, attRes] = await Promise.all([
-    supabase.from('daily_todo_completions').select('id', { count: 'exact', head: true }).eq('student_id', profile.id).eq('completed', true),
-    supabase.from('material_submissions').select('id', { count: 'exact', head: true }).eq('student_id', profile.id).eq('status', 'completed'),
-    supabase.from('attempts').select('band_score').eq('user_id', profile.id).not('band_score', 'is', null),
-  ]);
-  const todoPts = (todoRes.count || 0) * 15;
-  const matPts = (matRes.count || 0) * 25;
-  const scores = (attRes.data || []).map((a) => Number(a.band_score)).filter((n) => !Number.isNaN(n));
-  const attPts = scores.reduce((sum, s) => sum + 50 + Math.round(s * 10), 0);
-  const avgBand = scores.length ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10 : null;
-  const points = todoPts + matPts + attPts;
-  const me = {
-    rank: 1,
-    id: profile.id,
-    full_name: profile.full_name || 'Candidate',
-    avatar_url: profile.avatar_url || null,
-    points,
-    avg_band: avgBand,
-    tierInfo: getRankTier(points, avgBand),
-  };
+  const me = normalizeRow({ rank: 1, points: 0 }, profile);
   return { leaderboard: [me], me, totalRanked: 1 };
+}
+
+/**
+ * Opens a privacy-safe Public User Profile Inspector modal/bottom-sheet
+ * for any ranked student clicked in the leaderboard.
+ */
+export function openProfileInspectorModal(row, { isMe = false } = {}) {
+  document.getElementById('bp-profile-inspector')?.remove();
+  const r = row.tierInfo ? row : normalizeRow(row);
+  const t = r.tierInfo;
+
+  const wrap = document.createElement('div');
+  wrap.id = 'bp-profile-inspector';
+  wrap.className = 'fixed inset-0 z-[75] flex items-end justify-center bg-black/50 backdrop-blur-[2px] md:items-center md:p-4';
+  wrap.innerHTML = `
+    <div class="bp-enter neu-raised flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-[var(--bp-border)] md:max-w-md md:rounded-[28px] md:border" role="dialog" aria-modal="true" aria-label="${esc(r.full_name)} profile">
+      <!-- Mobile Drag Handle -->
+      <div class="flex justify-center pt-2.5 pb-1 md:hidden">
+        <span class="h-1.5 w-10 rounded-full bg-[var(--bp-border)]"></span>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 border-b border-[var(--bp-border)] px-5 py-3.5">
+        <span class="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--bp-lime-start)]">Candidate Profile</span>
+        <button type="button" id="pi-close" class="neu-raised-sm grid h-8 w-8 place-items-center rounded-xl text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer" aria-label="Close profile inspector">
+          ${icon('x', 'h-4 w-4')}
+        </button>
+      </div>
+
+      <div class="flex-1 space-y-5 overflow-y-auto p-5 pb-safe">
+        <!-- Identity Header (Zero private contact info or notes) -->
+        <div class="flex items-center gap-4">
+          ${avatarHtml(r, 'h-16 w-16', 'text-xl')}
+          <div class="min-w-0 flex-1">
+            <h3 class="truncate font-display text-2xl font-bold uppercase text-[var(--bp-ink-primary)]">
+              ${esc(r.full_name)}${isMe ? ' <span class="font-mono text-xs text-[var(--bp-lime-start)]">(You)</span>' : ''}
+            </h3>
+            <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+              <span class="chip neu-pressed font-mono text-[10px] font-bold text-[var(--bp-lime-start)]">Rank #${r.rank}</span>
+              <span class="chip ${t.badgeBg} font-mono text-[10px] font-bold uppercase">${esc(t.tier)}</span>
+              <span class="chip neu-inset-sm font-mono text-[10px] uppercase">${esc(r.exam_type)}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Verified Rank Points & Progress to Next Tier -->
+        <div class="neu-inset space-y-2.5 rounded-2xl p-4">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-mono font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Verified Rank Points</span>
+            <span class="font-display text-xl font-bold text-[var(--bp-ink-primary)]">${r.points} pts</span>
+          </div>
+          ${neuProgressHtml(t.pct, 100)}
+          <p class="font-mono text-[11px] text-[var(--bp-ink-secondary)]">
+            ${t.nextTier
+              ? (r.points === 0
+                ? 'Complete 100% of assigned tasks to unlock Bronze tier'
+                : `${t.pointsToNext} pts to reach ${esc(t.nextTier)}`)
+              : 'Top IELTS tier unlocked — Band 8+ Club!'}
+          </p>
+        </div>
+
+        <!-- Verified Study Metrics Grid -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="neu-inset-sm rounded-2xl p-3.5">
+            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Hours Practiced</p>
+            <p class="mt-1 font-display text-2xl font-bold text-[var(--bp-ink-primary)]">${esc(formatPracticeHours(r.practice_seconds))}</p>
+          </div>
+          <div class="neu-inset-sm rounded-2xl p-3.5">
+            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Avg / Target Band</p>
+            <p class="mt-1 font-display text-2xl font-bold text-[var(--bp-ink-primary)]">${fmtBand(r.avg_band)} <span class="text-sm font-normal text-[var(--bp-lime-start)]">/ ${fmtBand(r.target_band)}</span></p>
+          </div>
+          <div class="neu-inset-sm rounded-2xl p-3.5">
+            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Tasks Completed</p>
+            <p class="mt-1 font-display text-2xl font-bold text-[var(--bp-ink-primary)]">${r.tasks_completed}${r.tasks_total ? `<span class="text-sm font-normal text-[var(--bp-ink-muted)]"> / ${r.tasks_total}</span>` : ''}</p>
+          </div>
+          <div class="neu-inset-sm rounded-2xl p-3.5">
+            <p class="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">On-Time Rate</p>
+            <p class="mt-1 font-display text-2xl font-bold text-[var(--bp-lime-start)]">${r.tasks_completed ? `${Math.round(r.ontime_rate)}%` : '–'}</p>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  document.body.appendChild(wrap);
+  const prevOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+
+  const close = () => {
+    document.body.style.overflow = prevOverflow;
+    document.removeEventListener('keydown', onKey);
+    wrap.remove();
+  };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
+  wrap.querySelector('#pi-close')?.addEventListener('click', close);
 }

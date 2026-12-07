@@ -2,6 +2,7 @@ import { supabase } from './supabaseClient.js';
 import { esc, qs, qsa, toast } from './ui.js';
 import { icon } from './icons.js';
 import { skillChip } from './ui.js';
+import { startPracticeSession } from './practice-tracker.js';
 
 const BUCKET = 'course-assets';
 const MAX_BYTES = 50 * 1024 * 1024; // 50 MB Supabase limit
@@ -144,7 +145,13 @@ export async function fetchSectionMaterials(section, profile) {
     if (!subRes.error && Array.isArray(subRes.data)) {
       subRes.data.forEach((s) => subMap.set(s.material_id, s));
     }
-    return { materials: matRes.data || [], submissions: subMap, missingTable: false };
+    const isStaff = profile?.role === 'teacher' || profile?.role === 'admin';
+    const visible = (matRes.data || []).filter((m) => {
+      if (isStaff) return true;
+      if (m.assigned_to_all !== false) return true;
+      return Array.isArray(m.assigned_student_ids) && m.assigned_student_ids.includes(profile.id);
+    });
+    return { materials: visible, submissions: subMap, missingTable: false };
   } catch {
     return { materials: [], submissions: new Map(), missingTable: true };
   }
@@ -202,7 +209,7 @@ function rewriteHtmlAssetRefs(html, pathMap, baseMap) {
   return out;
 }
 
-async function uploadPackageOrFile({ file, onProgress }) {
+export async function uploadPackageOrFile({ file, onProgress = () => {} }) {
   const packageId = crypto.randomUUID();
   const cType = detectContentType(file.name);
 
@@ -302,8 +309,9 @@ export function resolveStudentMaterialLink(section, mod, contentKind) {
   return '#/student/listening';
 }
 
-async function openPublishModal({ section = 'todo', profile, file = null, youtubeUrl = null, initialTitle = '', videoId = null, onPublished }) {
+async function openPublishModal({ section = 'todo', profile, file = null, externalUrl = null, youtubeUrl = null, initialTitle = '', videoId = null, onPublished }) {
   document.getElementById('bp-publish-modal')?.remove();
+  const linkUrl = externalUrl || youtubeUrl || null;
 
   let students = [];
   try {
@@ -316,9 +324,9 @@ async function openPublishModal({ section = 'todo', profile, file = null, youtub
   } catch { students = []; }
 
   let destSection = videoId ? 'skills' : (section === 'skills' ? 'skills' : 'todo');
-  let selectedSkill = videoId ? 'listening' : 'listening';
-  let contentKind = videoId ? 'podcast' : 'test';
-  const fallbackTitle = initialTitle || (file ? file.name.replace(/\.[^.]+$/, '') : 'Listening Podcast');
+  let selectedSkill = videoId ? 'listening' : (linkUrl && !videoId ? 'reading' : 'listening');
+  let contentKind = videoId ? 'podcast' : (linkUrl && !videoId ? 'article' : 'test');
+  const fallbackTitle = initialTitle || (file ? file.name.replace(/\.[^.]+$/, '') : videoId ? 'Listening Podcast' : 'Study Resource Link');
 
   const modal = document.createElement('div');
   modal.id = 'bp-publish-modal';
@@ -532,9 +540,9 @@ async function openPublishModal({ section = 'todo', profile, file = null, youtub
     submitBtn.disabled = true;
 
     try {
-      let contentType = 'youtube';
+      let contentType = videoId ? 'youtube' : linkUrl ? 'link' : 'file';
       let storagePath = null;
-      let entryUrl = youtubeUrl || null;
+      let entryUrl = linkUrl || null;
 
       if (file) {
         const uploaded = await uploadPackageOrFile({ file, onProgress: setProgress });
@@ -542,7 +550,7 @@ async function openPublishModal({ section = 'todo', profile, file = null, youtub
         storagePath = uploaded.storagePath;
         entryUrl = uploaded.entryUrl;
       } else {
-        setProgress(60, 'Saving YouTube podcast…');
+        setProgress(60, videoId ? 'Saving playable link…' : 'Saving resource link…');
       }
 
       setProgress(95, 'Creating assignment & notifying students…');
@@ -630,11 +638,11 @@ export function mountTeacherDropzone(container, { section, profile, onPublished 
         <input id="tdz-file-${section}" type="file" accept=".zip,.html,.htm,.pdf,.doc,.docx,.png,.jpg,.jpeg,.webp" class="hidden">
       </div>
 
-      <!-- Compact Inline YouTube Link Bar -->
+      <!-- Compact Inline External Link / YouTube URL Bar -->
       <div class="flex flex-col gap-2 sm:flex-row">
-        <input id="tdz-yt-${section}" type="url" class="input flex-1 py-2 text-xs" placeholder="Paste YouTube Podcast / Video URL (youtube.com/watch?v=... or youtu.be/...)">
+        <input id="tdz-yt-${section}" type="url" class="input flex-1 py-2 text-xs" placeholder="Paste any Web URL (article/resource) or YouTube link (https://...)">
         <button type="button" id="tdz-yt-add-${section}" class="btn btn-secondary shrink-0 px-4 py-2 text-xs">
-          ${icon('youtube', 'h-4 w-4 text-[var(--bp-danger)]')}<span>Add YouTube</span>
+          ${icon('link', 'h-4 w-4 text-[var(--bp-lime-start)]')}<span>Attach Link</span>
         </button>
       </div>
     </section>`;
@@ -676,25 +684,35 @@ export function mountTeacherDropzone(container, { section, profile, onPublished 
 
   ytAdd.onclick = async () => {
     const url = ytInp.value.trim();
+    if (!/^https?:\/\/.+/i.test(url)) return toast('Enter a valid https:// link or YouTube URL.', 'error');
     const videoId = parseYouTubeId(url);
-    if (!videoId) return toast('Enter a valid YouTube URL.', 'error');
     ytAdd.disabled = true;
-    const initialTitle = await fetchYouTubeTitle(url);
+    let initialTitle = '';
+    if (videoId) {
+      initialTitle = await fetchYouTubeTitle(url);
+    } else {
+      try {
+        const u = new URL(url);
+        initialTitle = u.hostname.replace(/^www\./, '') + (u.pathname && u.pathname !== '/' ? ` · ${u.pathname.split('/').filter(Boolean).pop()}` : '');
+      } catch { initialTitle = 'External Study Resource'; }
+    }
     ytAdd.disabled = false;
     ytInp.value = '';
-    openPublishModal({ section, profile, youtubeUrl: url, videoId, initialTitle, onPublished });
+    openPublishModal({ section, profile, externalUrl: url, videoId, initialTitle, onPublished });
   };
 }
 
-export async function openContentViewerModal(material, { status = 'pending', onStatusChange } = {}) {
+export async function openContentViewerModal(material, { status = 'pending', profile = null, onStatusChange } = {}) {
   document.getElementById('bp-content-viewer')?.remove();
+
+  const stopPractice = profile ? startPracticeSession(profile) : () => {};
 
   const modal = document.createElement('div');
   modal.id = 'bp-content-viewer';
   modal.className = 'fixed inset-0 z-50 flex flex-col bg-[var(--bp-bg)]';
 
-  const isDone = status === 'completed';
-  const deadlineBadge = formatDueBadge(material.due_at, isDone);
+  let curDone = status === 'completed';
+  const deadlineBadge = formatDueBadge(material.due_at, curDone);
 
   modal.innerHTML = `
     <!-- Slim Non-Intrusive BandPilot Runner Bar -->
@@ -708,8 +726,8 @@ export async function openContentViewerModal(material, { status = 'pending', onS
 
       <div class="flex shrink-0 items-center gap-2">
         ${deadlineBadge}
-        <button type="button" id="cv-complete" class="btn ${isDone ? 'neu-pressed text-[var(--bp-lime-start)]' : 'btn-primary'} px-3.5 py-1.5 text-xs">
-          ${icon('check', 'h-3.5 w-3.5')}<span>${isDone ? 'Completed' : material.content_type === 'youtube' ? 'Mark Listened' : 'Mark Completed'}</span>
+        <button type="button" id="cv-complete" class="btn ${curDone ? 'neu-pressed text-[var(--bp-lime-start)]' : 'btn-primary'} px-3.5 py-1.5 text-xs">
+          ${icon('check', 'h-3.5 w-3.5')}<span>${curDone ? 'Completed' : material.content_type === 'youtube' ? 'Mark Listened' : 'Mark Completed'}</span>
         </button>
       </div>
     </header>
@@ -719,15 +737,16 @@ export async function openContentViewerModal(material, { status = 'pending', onS
     </div>`;
   document.body.appendChild(modal);
 
-  qs('#cv-back', modal).onclick = () => modal.remove();
+  qs('#cv-back', modal).onclick = () => { stopPractice(); modal.remove(); };
   qs('#cv-complete', modal).onclick = async (e) => {
-    const next = isDone ? 'pending' : 'completed';
+    const next = curDone ? 'pending' : 'completed';
+    curDone = next === 'completed';
     if (typeof onStatusChange === 'function') {
       await onStatusChange(next);
     }
     const btn = e.currentTarget;
-    btn.className = `btn ${next === 'completed' ? 'neu-pressed text-[var(--bp-lime-start)]' : 'btn-primary'} px-3.5 py-1.5 text-xs`;
-    btn.querySelector('span').textContent = next === 'completed' ? 'Completed' : (material.content_type === 'youtube' ? 'Mark Listened' : 'Mark Completed');
+    btn.className = `btn ${curDone ? 'neu-pressed text-[var(--bp-lime-start)]' : 'btn-primary'} px-3.5 py-1.5 text-xs`;
+    btn.querySelector('span').textContent = curDone ? 'Completed' : (material.content_type === 'youtube' ? 'Mark Listened' : 'Mark Completed');
   };
 
   const body = qs('#cv-body', modal);
@@ -805,6 +824,24 @@ export async function openContentViewerModal(material, { status = 'pending', onS
     return;
   }
 
+  if (cType === 'link' && material.entry_url) {
+    body.innerHTML = `
+      <div class="mx-auto max-w-2xl p-6 sm:p-10">
+        <div class="neu-raised space-y-4 rounded-[28px] p-6 text-center">
+          <span class="neu-raised-sm mx-auto grid h-14 w-14 place-items-center rounded-2xl text-[var(--bp-lime-start)]">${icon('link', 'h-6 w-6')}</span>
+          <h3 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">${esc(material.title)}</h3>
+          <p class="break-all font-mono text-xs text-[var(--bp-ink-muted)]">${esc(material.entry_url)}</p>
+          ${material.notes ? `<div class="neu-inset-sm rounded-2xl p-4 text-left text-sm text-[var(--bp-ink-secondary)]"><strong class="text-[var(--bp-ink-primary)]">Tutor Notes:</strong> ${esc(material.notes)}</div>` : ''}
+          <div class="flex flex-wrap justify-center gap-3 pt-2">
+            <a href="${esc(material.entry_url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary px-6 py-2.5 text-xs">
+              ${icon('link', 'h-4 w-4')}<span>Open Resource ↗</span>
+            </a>
+          </div>
+        </div>
+      </div>`;
+    return;
+  }
+
   // Word Docs (.docx) & Generic File Attachment Card
   body.innerHTML = `
     <div class="mx-auto max-w-lg p-6 sm:p-12">
@@ -854,10 +891,14 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
             : m.content_kind === 'article'
               ? 'Article'
               : m.content_type === 'zip'
-                ? 'CDI Package'
-                : m.content_type === 'youtube'
-                  ? 'YouTube Podcast'
-                  : m.content_type.toUpperCase();
+                ? 'ZIP Practice Test'
+                : m.content_type === 'html'
+                  ? 'Interactive HTML'
+                  : m.content_type === 'link'
+                    ? 'External Link'
+                    : m.content_type === 'youtube'
+                      ? 'Video Resource'
+                      : m.content_type.toUpperCase();
           return `
             <article class="neu-raised flex flex-col justify-between gap-4 rounded-[24px] p-5">
               <div class="space-y-2">
@@ -912,6 +953,7 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
       const curSt = submissions.get(m.id)?.status || 'pending';
       openContentViewerModal(m, {
         status: curSt,
+        profile,
         onStatusChange: async (next) => {
           submissions.set(m.id, { material_id: m.id, status: next });
           renderMaterialsSection(container, { section, moduleFilter, customHeading, embedYouTubeInline, profile, materials, submissions, onRefresh });

@@ -88,7 +88,10 @@ export async function loadAndAutoVerifyTodo(profile) {
       return { tasks: [], completions: new Map(), error: tasksRes.error };
     }
 
-    const tasks = tasksRes.data || [];
+    const isStaff = profile?.role === 'teacher' || profile?.role === 'admin';
+    const tasks = (tasksRes.data || []).filter((t) =>
+      isStaff || t.task_scope === 'global' || t.assigned_to_user_id === profile.id
+    );
     const compMap = new Map();
     (compRes.data || []).forEach((c) => compMap.set(c.task_id, c));
 
