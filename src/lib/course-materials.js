@@ -293,7 +293,16 @@ function defaultDueIso(offsetDays = 0, endOfDay = true) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
-async function openPublishModal({ section, profile, file = null, youtubeUrl = null, initialTitle = '', videoId = null, onPublished }) {
+export function resolveStudentMaterialLink(section, mod, contentKind) {
+  if (section === 'todo') return '#/student/daily-todo';
+  if (mod === 'listening') return contentKind === 'podcast' ? '#/student/listening?sub=podcasts' : '#/student/listening';
+  if (mod === 'reading') return contentKind === 'article' ? '#/student/reading?sub=articles' : '#/student/reading';
+  if (mod === 'writing') return '#/student/writing';
+  if (mod === 'speaking') return '#/student/speaking';
+  return '#/student/listening';
+}
+
+async function openPublishModal({ section = 'todo', profile, file = null, youtubeUrl = null, initialTitle = '', videoId = null, onPublished }) {
   document.getElementById('bp-publish-modal')?.remove();
 
   let students = [];
@@ -306,50 +315,72 @@ async function openPublishModal({ section, profile, file = null, youtubeUrl = nu
     students = (data || []).filter((s) => s.id !== profile.id);
   } catch { students = []; }
 
-  const defaultModule = section === 'todo' && videoId ? 'listening' : 'general';
-  const fallbackTitle = initialTitle || (file ? file.name.replace(/\.[^.]+$/, '') : 'Daily Listening Podcast');
+  let destSection = videoId ? 'skills' : (section === 'skills' ? 'skills' : 'todo');
+  let selectedSkill = videoId ? 'listening' : 'listening';
+  let contentKind = videoId ? 'podcast' : 'test';
+  const fallbackTitle = initialTitle || (file ? file.name.replace(/\.[^.]+$/, '') : 'Listening Podcast');
 
   const modal = document.createElement('div');
   modal.id = 'bp-publish-modal';
   modal.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]';
   modal.innerHTML = `
-    <div class="bp-enter neu-raised max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[28px] p-5 sm:p-6" role="dialog" aria-modal="true" aria-label="Publish and Assign Material">
+    <div class="bp-enter neu-raised max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-[28px] p-5 sm:p-6" role="dialog" aria-modal="true" aria-label="Upload New Task or Material">
       <div class="flex items-start justify-between gap-3 border-b border-[var(--bp-border)] pb-3">
         <div>
-          <p class="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bp-lime-start)]">Publish to ${esc(section.toUpperCase())}</p>
-          <h3 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">Publish &amp; Assign</h3>
+          <p class="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bp-lime-start)]">BandPilot Publisher</p>
+          <h3 class="font-display text-xl font-bold uppercase text-[var(--bp-ink-primary)]">Publish &amp; Route Content</h3>
         </div>
         <button type="button" id="pm-close" class="neu-raised-sm grid h-8 w-8 place-items-center rounded-xl text-[var(--bp-ink-secondary)] cursor-pointer">${icon('x', 'h-4 w-4')}</button>
       </div>
 
       <form id="pm-form" class="mt-4 space-y-4">
+        <!-- MANDATORY DESTINATION SELECTOR (Phase 4) -->
+        <div class="neu-inset space-y-3 rounded-2xl p-3.5">
+          <span class="label mb-1">Where should this appear? *</span>
+          <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Task destination">
+            <button type="button" data-pm-dest="todo"
+              class="rounded-xl px-3 py-2.5 text-left text-xs font-bold transition-all cursor-pointer ${destSection === 'todo' ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'}">
+              <span class="block">A. Daily Tasks</span>
+              <span class="mt-0.5 block font-mono text-[10px] font-normal opacity-80">To-Do &amp; Practice queue</span>
+            </button>
+            <button type="button" data-pm-dest="skills"
+              class="rounded-xl px-3 py-2.5 text-left text-xs font-bold transition-all cursor-pointer ${destSection === 'skills' ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'}">
+              <span class="block">B. 4 IELTS Skills</span>
+              <span class="mt-0.5 block font-mono text-[10px] font-normal opacity-80">Listening, Reading, Writing, Speaking</span>
+            </button>
+          </div>
+
+          <div id="pm-skill-routing" class="${destSection === 'skills' ? '' : 'hidden'} space-y-3 pt-1">
+            <div>
+              <label class="label" for="pm-module">Target IELTS Skill *</label>
+              <select id="pm-module" class="input text-sm">
+                <option value="listening" ${selectedSkill === 'listening' ? 'selected' : ''}>Listening</option>
+                <option value="reading" ${selectedSkill === 'reading' ? 'selected' : ''}>Reading</option>
+                <option value="writing" ${selectedSkill === 'writing' ? 'selected' : ''}>Writing</option>
+                <option value="speaking" ${selectedSkill === 'speaking' ? 'selected' : ''}>Speaking</option>
+              </select>
+            </div>
+
+            <div id="pm-kind-wrap" class="${['listening', 'reading'].includes(selectedSkill) ? '' : 'hidden'}">
+              <span class="label">Content Sub-Type *</span>
+              <div id="pm-kind-btns" class="grid grid-cols-2 gap-2"></div>
+            </div>
+          </div>
+        </div>
+
         <div>
-          <label class="label" for="pm-title">Title</label>
+          <label class="label" for="pm-title">Title *</label>
           <input id="pm-title" class="input text-sm" value="${esc(fallbackTitle)}" required>
         </div>
 
-        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label class="label" for="pm-module">Skill / Module</label>
-            <select id="pm-module" class="input text-sm">
-              <option value="listening" ${defaultModule === 'listening' ? 'selected' : ''}>Listening</option>
-              <option value="reading">Reading</option>
-              <option value="writing">Writing</option>
-              <option value="speaking">Speaking</option>
-              <option value="general" ${defaultModule === 'general' ? 'selected' : ''}>General</option>
-            </select>
+        <div>
+          <label class="label" for="pm-due">Due Date &amp; Time</label>
+          <input id="pm-due" type="datetime-local" class="input text-xs font-mono" value="${defaultDueIso(1, true)}">
+          <div class="mt-2 flex flex-wrap gap-1.5">
+            <button type="button" data-quick-due="0" class="neu-raised-sm rounded-full px-3 py-1 text-[11px] font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer">Today 23:59</button>
+            <button type="button" data-quick-due="1" class="neu-raised-sm rounded-full px-3 py-1 text-[11px] font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer">Tomorrow</button>
+            <button type="button" data-quick-due="3" class="neu-raised-sm rounded-full px-3 py-1 text-[11px] font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer">+3 Days</button>
           </div>
-          <div>
-            <label class="label" for="pm-due">Due Date &amp; Time</label>
-            <input id="pm-due" type="datetime-local" class="input text-xs font-mono" value="${defaultDueIso(1, true)}">
-          </div>
-        </div>
-
-        <!-- Quick-fill Deadline Pills -->
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" data-quick-due="0" class="neu-raised-sm rounded-full px-3 py-1 text-[11px] font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer">Today 23:59</button>
-          <button type="button" data-quick-due="1" class="neu-raised-sm rounded-full px-3 py-1 text-[11px] font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer">Tomorrow</button>
-          <button type="button" data-quick-due="3" class="neu-raised-sm rounded-full px-3 py-1 text-[11px] font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer">+3 Days</button>
         </div>
 
         <div>
@@ -402,6 +433,55 @@ async function openPublishModal({ section, profile, file = null, youtubeUrl = nu
   qs('#pm-close', modal).onclick = close;
   qs('#pm-cancel', modal).onclick = close;
 
+  const renderKindButtons = () => {
+    const wrap = qs('#pm-kind-wrap', modal);
+    const box = qs('#pm-kind-btns', modal);
+    if (selectedSkill === 'listening') {
+      wrap.classList.remove('hidden');
+      if (contentKind !== 'podcast' && contentKind !== 'test') contentKind = 'test';
+      box.innerHTML = [
+        ['test', 'Test / Practice Set'],
+        ['podcast', 'Podcast'],
+      ].map(([k, lbl]) => `
+        <button type="button" data-pm-kind="${k}" class="rounded-xl py-2 text-xs font-semibold cursor-pointer ${contentKind === k ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'}">${lbl}</button>
+      `).join('');
+    } else if (selectedSkill === 'reading') {
+      wrap.classList.remove('hidden');
+      if (contentKind !== 'article' && contentKind !== 'test') contentKind = 'test';
+      box.innerHTML = [
+        ['test', 'Test / Practice Set'],
+        ['article', 'Article'],
+      ].map(([k, lbl]) => `
+        <button type="button" data-pm-kind="${k}" class="rounded-xl py-2 text-xs font-semibold cursor-pointer ${contentKind === k ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'}">${lbl}</button>
+      `).join('');
+    } else {
+      contentKind = 'test';
+      wrap.classList.add('hidden');
+      box.innerHTML = '';
+    }
+    qsa('[data-pm-kind]', box).forEach((kb) => {
+      kb.onclick = () => { contentKind = kb.dataset.pmKind; renderKindButtons(); };
+    });
+  };
+  renderKindButtons();
+
+  qsa('[data-pm-dest]', modal).forEach((b) => {
+    b.onclick = () => {
+      destSection = b.dataset.pmDest;
+      qsa('[data-pm-dest]', modal).forEach((x) => {
+        const on = x.dataset.pmDest === destSection;
+        x.className = `rounded-xl px-3 py-2.5 text-left text-xs font-bold transition-all cursor-pointer ${on ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'}`;
+      });
+      qs('#pm-skill-routing', modal).classList.toggle('hidden', destSection !== 'skills');
+    };
+  });
+
+  qs('#pm-module', modal).onchange = (e) => {
+    selectedSkill = e.target.value;
+    contentKind = 'test';
+    renderKindButtons();
+  };
+
   qsa('[data-quick-due]', modal).forEach((b) => {
     b.onclick = () => { qs('#pm-due', modal).value = defaultDueIso(Number(b.dataset.quickDue), true); };
   });
@@ -434,7 +514,8 @@ async function openPublishModal({ section, profile, file = null, youtubeUrl = nu
   qs('#pm-form', modal).onsubmit = async (e) => {
     e.preventDefault();
     const title = qs('#pm-title', modal).value.trim();
-    const mod = qs('#pm-module', modal).value;
+    const mod = destSection === 'skills' ? qs('#pm-module', modal).value : 'general';
+    const finalKind = destSection === 'skills' ? contentKind : 'test';
     const dueVal = qs('#pm-due', modal).value;
     const notes = qs('#pm-notes', modal).value.trim();
     if (!title) return toast('Enter a title.', 'error');
@@ -467,11 +548,12 @@ async function openPublishModal({ section, profile, file = null, youtubeUrl = nu
       setProgress(95, 'Creating assignment & notifying students…');
       const dueIso = dueVal ? new Date(dueVal).toISOString() : null;
 
-      const { error: insErr } = await supabase.from('course_materials').insert({
+      const payload = {
         title,
-        section,
+        section: destSection,
         module: mod,
         content_type: contentType,
+        content_kind: finalKind,
         storage_path: storagePath,
         entry_url: entryUrl,
         youtube_video_id: videoId,
@@ -480,18 +562,30 @@ async function openPublishModal({ section, profile, file = null, youtubeUrl = nu
         assigned_student_ids: selectedIds,
         due_at: dueIso,
         created_by: profile.id,
-      });
+      };
+      let { error: insErr } = await supabase.from('course_materials').insert(payload);
+      if (insErr && /content_kind/i.test(insErr.message || '')) {
+        delete payload.content_kind;
+        ({ error: insErr } = await supabase.from('course_materials').insert(payload));
+      }
       if (insErr) throw insErr;
 
-      // Batch-insert notifications for target students
+      // Batch-insert notifications linking directly to the exact student section/sub-tab
       const notifyIds = assignAll ? students.map((s) => s.id) : selectedIds;
       if (notifyIds.length) {
-        const dueText = dueIso ? `Due ${new Date(dueIso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : 'Assigned by your tutor';
-        const sectionLink = section === 'todo' ? '#/student/daily-todo' : section === 'analytics' ? '#/student/analytics' : '#/student/skills';
+        const dueText = dueIso ? `Due ${new Date(dueIso).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : 'Published by your tutor';
+        const sectionLink = resolveStudentMaterialLink(destSection, mod, finalKind);
+        const destLabel = destSection === 'todo'
+          ? 'Daily Task'
+          : finalKind === 'podcast'
+            ? 'Listening Podcast'
+            : finalKind === 'article'
+              ? 'Reading Article'
+              : `${mod.charAt(0).toUpperCase() + mod.slice(1)} Practice`;
         const notifRows = notifyIds.map((uid) => ({
           user_id: uid,
           kind: 'assignment',
-          title: `New task assigned: ${title}`,
+          title: `New ${destLabel}: ${title}`,
           body: dueText,
           link: sectionLink,
         }));
@@ -723,7 +817,7 @@ export async function openContentViewerModal(material, { status = 'pending', onS
     </div>`;
 }
 
-export function renderMaterialsSection(container, { section, moduleFilter = 'all', profile, materials, submissions, onRefresh }) {
+export function renderMaterialsSection(container, { section, moduleFilter = 'all', customHeading = '', embedYouTubeInline = false, profile, materials, submissions, onRefresh }) {
   if (!container) return;
   const isStaff = profile?.role === 'teacher' || profile?.role === 'admin';
   const filtered = moduleFilter === 'all' ? materials : materials.filter((m) => m.module === moduleFilter);
@@ -734,13 +828,20 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
   }
 
   const urgentHtml = renderUrgentDeadlineBanner(filtered, submissions);
+  const headingText = customHeading || (
+    section === 'todo'
+      ? `Published Daily Tasks (${filtered.length})`
+      : section === 'analytics'
+        ? `Uploaded Feedback & Analytics Resources (${filtered.length})`
+        : `Published Course Materials (${filtered.length})`
+  );
 
   container.innerHTML = `
     <div class="space-y-4">
       ${urgentHtml}
       <div class="flex items-center justify-between">
         <h2 class="font-display text-lg font-bold uppercase tracking-wider text-[var(--bp-ink-secondary)]">
-          ${section === 'todo' ? 'Published Daily Tasks & Podcasts' : section === 'analytics' ? 'Uploaded Feedback & Analytics Resources' : 'Published Course Materials'} (${filtered.length})
+          ${esc(headingText)}
         </h2>
       </div>
 
@@ -748,7 +849,15 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
         ${filtered.map((m) => {
           const st = submissions.get(m.id)?.status || 'pending';
           const isDone = st === 'completed';
-          const typeLabel = m.content_type === 'zip' ? 'CDI Package' : m.content_type === 'youtube' ? 'YouTube Podcast' : m.content_type.toUpperCase();
+          const typeLabel = m.content_kind === 'podcast'
+            ? 'Podcast'
+            : m.content_kind === 'article'
+              ? 'Article'
+              : m.content_type === 'zip'
+                ? 'CDI Package'
+                : m.content_type === 'youtube'
+                  ? 'YouTube Podcast'
+                  : m.content_type.toUpperCase();
           return `
             <article class="neu-raised flex flex-col justify-between gap-4 rounded-[24px] p-5">
               <div class="space-y-2">
@@ -763,7 +872,7 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
                 <h3 class="font-semibold text-[var(--bp-ink-primary)]">${esc(m.title)}</h3>
                 ${m.notes ? `<p class="line-clamp-2 text-xs text-[var(--bp-ink-secondary)]">${esc(m.notes)}</p>` : ''}
 
-                ${m.content_type === 'youtube' && m.youtube_video_id && section === 'todo' ? `
+                ${m.content_type === 'youtube' && m.youtube_video_id && embedYouTubeInline ? `
                   <div class="neu-inset mt-2 overflow-hidden rounded-2xl p-1">
                     <div class="aspect-video w-full overflow-hidden rounded-xl">
                       <iframe class="h-full w-full border-0"
@@ -786,7 +895,7 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
                 <div class="flex items-center justify-between gap-2">
                   <button type="button" data-mat-open="${m.id}" class="btn btn-primary flex-1 py-2 text-xs">
                     ${icon(m.content_type === 'youtube' ? 'play' : 'arrowRight', 'h-3.5 w-3.5')}
-                    <span>${m.content_type === 'youtube' ? 'Watch / Notes' : m.content_type === 'docx' ? 'Open & Download' : 'Open Material'}</span>
+                    <span>${m.content_type === 'youtube' ? 'Watch / Notes' : m.content_kind === 'article' ? 'Read Article' : m.content_type === 'docx' ? 'Open & Download' : 'Open Material'}</span>
                   </button>
                   ${isStaff ? `<button type="button" data-mat-del="${m.id}" class="neu-raised-sm grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[var(--bp-danger)] cursor-pointer" title="Delete material">${icon('trash', 'h-4 w-4')}</button>` : ''}
                 </div>
@@ -805,7 +914,7 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
         status: curSt,
         onStatusChange: async (next) => {
           submissions.set(m.id, { material_id: m.id, status: next });
-          renderMaterialsSection(container, { section, moduleFilter, profile, materials, submissions, onRefresh });
+          renderMaterialsSection(container, { section, moduleFilter, customHeading, embedYouTubeInline, profile, materials, submissions, onRefresh });
           const { error } = await upsertMaterialStatus(m.id, profile.id, next);
           if (error) toast(error.message, 'error');
         },
@@ -819,12 +928,12 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
       const next = b.dataset.matSt;
       const prev = submissions.get(id);
       submissions.set(id, { material_id: id, status: next });
-      renderMaterialsSection(container, { section, moduleFilter, profile, materials, submissions, onRefresh });
+      renderMaterialsSection(container, { section, moduleFilter, customHeading, embedYouTubeInline, profile, materials, submissions, onRefresh });
       const { error } = await upsertMaterialStatus(id, profile.id, next);
       if (error) {
         if (prev) submissions.set(id, prev); else submissions.delete(id);
         toast(error.message, 'error');
-        renderMaterialsSection(container, { section, moduleFilter, profile, materials, submissions, onRefresh });
+        renderMaterialsSection(container, { section, moduleFilter, customHeading, embedYouTubeInline, profile, materials, submissions, onRefresh });
       }
     };
   });

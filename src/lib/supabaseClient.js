@@ -31,12 +31,21 @@ export async function getMyProfile() {
   const session = await getSession();
   if (!session) return null;
 
-  const fetchRow = () =>
-    supabase
+  const fetchRow = async () => {
+    const res = await supabase
       .from('profiles')
-      .select('id, full_name, email, role, target_band, exam_type, is_suspended')
+      .select('id, full_name, email, role, target_band, exam_type, is_suspended, avatar_url')
       .eq('id', session.user.id)
       .maybeSingle();
+    if (res.error && /avatar_url/i.test(res.error.message || '')) {
+      return supabase
+        .from('profiles')
+        .select('id, full_name, email, role, target_band, exam_type, is_suspended')
+        .eq('id', session.user.id)
+        .maybeSingle();
+    }
+    return res;
+  };
 
   let { data, error } = await fetchRow();
   if (error) throw error;
