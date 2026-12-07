@@ -6,9 +6,11 @@ import { messagesButtonHtml } from '../lib/header-messages.js';
 import { avatarHtml } from '../lib/profile-utils.js';
 import { isAppInstalled } from '../lib/pwa.js';
 import {
+  isAdmin,
   isStaff,
   home,
-  NAV_GROUPS,
+  defaultTeacherHome,
+  getFilteredNavGroups,
   displayPopoverHtml,
   inlineDisplayControlsHtml,
   wireSharedShellBehaviors,
@@ -22,11 +24,11 @@ export function mountDesktopShell(app, { profile, portal, studentFocus = false }
   const sidebarSwitcher = isStaff(profile.role) ? `
     <div class="neu-inset mb-4 grid grid-cols-1 gap-1 rounded-2xl p-1" role="navigation" aria-label="Role Workspace Switcher">
       <a href="#/student/dashboard" class="flex h-9 items-center justify-between rounded-xl px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.98] motion-reduce:transition-none ${portal === 'student' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]'}"><span>Candidate Hub</span></a>
-      <a href="#/teacher/students" class="flex h-9 items-center justify-between rounded-xl px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.98] motion-reduce:transition-none ${portal === 'teacher' ? 'neu-pressed text-[var(--bp-teacher)]' : 'text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]'}"><span>Tutor Studio</span></a>
-      <a href="#/admin" class="flex h-9 items-center justify-between rounded-xl px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.98] motion-reduce:transition-none ${portal === 'admin' ? 'neu-pressed text-[var(--bp-admin)]' : 'text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]'}"><span>Command Center</span></a>
+      <a href="#${defaultTeacherHome(profile)}" class="flex h-9 items-center justify-between rounded-xl px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.98] motion-reduce:transition-none ${portal === 'teacher' ? 'neu-pressed text-[var(--bp-teacher)]' : 'text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]'}"><span>Tutor Studio</span></a>
+      ${isAdmin(profile.role) ? `<a href="#/admin" class="flex h-9 items-center justify-between rounded-xl px-3 text-xs font-semibold transition-all duration-150 active:scale-[0.98] motion-reduce:transition-none ${portal === 'admin' ? 'neu-pressed text-[var(--bp-admin)]' : 'text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]'}"><span>Command Center</span></a>` : ''}
     </div>` : '';
 
-  const groupedNavHtml = NAV_GROUPS[portal].map((group) => `
+  const groupedNavHtml = getFilteredNavGroups(portal, profile).map((group) => `
     <div class="flex flex-col gap-1">
       ${group.label ? `<p class="nav-section-label">${group.label}</p>` : ''}
       ${group.items.map(([p, l, ic]) => `<a class="nav-link" href="#${p}" data-nav="${p}">${icon(ic, 'h-4 w-4 shrink-0')}<span class="truncate">${l}</span></a>`).join('')}

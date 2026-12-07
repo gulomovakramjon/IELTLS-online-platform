@@ -4,9 +4,11 @@ import { notificationBellHtml } from '../lib/notifications.js';
 import { messagesButtonHtml } from '../lib/header-messages.js';
 import { avatarHtml } from '../lib/profile-utils.js';
 import {
+  isAdmin,
   isStaff,
   home,
-  NAV,
+  defaultTeacherHome,
+  getFilteredNavGroups,
   displayPopoverHtml,
   wireSharedShellBehaviors,
 } from './shared-shell.js';
@@ -17,6 +19,7 @@ import {
  * - Bottom Navigation Dock: Profile tab uses the clean live circular user avatar directly in the dock.
  */
 export function mountMobileShell(app, { profile, portal, studentFocus = false }) {
+  const teacherFlatNav = getFilteredNavGroups('teacher', profile).flatMap((g) => g.items);
   const dockItems = portal === 'admin'
     ? [
         ['/admin', 'Command', 'admin'],
@@ -36,15 +39,15 @@ export function mountMobileShell(app, { profile, portal, studentFocus = false })
           ['/student/profile', 'Profile', '__avatar__'],
         ]
       : [
-          ...NAV[portal].slice(0, 4),
+          ...teacherFlatNav.slice(0, 4),
           ['/student/profile', 'Profile', '__avatar__'],
         ];
 
   const mobileRoleSwitcher = isStaff(profile.role) && !studentFocus ? `
-    <div class="neu-inset mb-4 grid grid-cols-3 gap-1 rounded-2xl p-1" role="navigation" aria-label="Role Workspace Switcher">
+    <div class="neu-inset mb-4 grid ${isAdmin(profile.role) ? 'grid-cols-3' : 'grid-cols-2'} gap-1 rounded-2xl p-1" role="navigation" aria-label="Role Workspace Switcher">
       <a href="#/student/dashboard" class="flex h-8 items-center justify-center rounded-xl px-2 text-[11px] font-semibold transition-all ${portal === 'student' ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)]'}">Student</a>
-      <a href="#/teacher/students" class="flex h-8 items-center justify-center rounded-xl px-2 text-[11px] font-semibold transition-all ${portal === 'teacher' ? 'neu-pressed text-[var(--bp-teacher)]' : 'text-[var(--bp-ink-secondary)]'}">Tutor</a>
-      <a href="#/admin" class="flex h-8 items-center justify-center rounded-xl px-2 text-[11px] font-semibold transition-all ${portal === 'admin' ? 'neu-pressed text-[var(--bp-admin)]' : 'text-[var(--bp-ink-secondary)]'}">Admin</a>
+      <a href="#${defaultTeacherHome(profile)}" class="flex h-8 items-center justify-center rounded-xl px-2 text-[11px] font-semibold transition-all ${portal === 'teacher' ? 'neu-pressed text-[var(--bp-teacher)]' : 'text-[var(--bp-ink-secondary)]'}">Tutor</a>
+      ${isAdmin(profile.role) ? `<a href="#/admin" class="flex h-8 items-center justify-center rounded-xl px-2 text-[11px] font-semibold transition-all ${portal === 'admin' ? 'neu-pressed text-[var(--bp-admin)]' : 'text-[var(--bp-ink-secondary)]'}">Admin</a>` : ''}
     </div>` : '';
 
   app.innerHTML = `

@@ -47,9 +47,45 @@ export function applyFontSize(px) {
   });
 }
 
-/* ---------- Shared Portal Navigation Definitions ---------- */
+/* ---------- Shared Roles, Granular Teacher Permissions & Portal Navigation ---------- */
+export const TEACHER_PERMISSIONS = [
+  { key: 'manage_tasks', label: 'Task Hub (Upload Tasks & Skill Content)', desc: 'Create Daily Tasks, Listening Podcasts, Reading Articles & Skill materials' },
+  { key: 'grade_submissions', label: 'Grading Studio', desc: 'Grade Writing & Speaking attempts and leave tutor feedback' },
+  { key: 'view_students', label: 'Student Roster & Progress', desc: 'View student list, band progress, and study logs' },
+  { key: 'manage_assignments', label: 'Assignments, Handouts & Tests', desc: 'Assign tests, manage schedules, and edit CDI test library' },
+  { key: 'message_students', label: 'Direct Messages', desc: 'Send and reply to direct messages with students' },
+];
+
+export const DEFAULT_TEACHER_PERMS = Object.fromEntries(TEACHER_PERMISSIONS.map((p) => [p.key, true]));
+
+export const isAdmin = (role) => role === 'admin';
+export const isTeacher = (role) => role === 'teacher';
 export const isStaff = (role) => role === 'admin' || role === 'teacher';
-export const home = (role) => (isStaff(role) ? '/admin' : '/student/dashboard');
+
+export function hasTeacherPerm(profile, key) {
+  if (!profile) return false;
+  if (profile.role === 'admin') return true;
+  if (profile.role !== 'teacher') return false;
+  if (!key) return true;
+  const perms = profile.teacher_permissions || DEFAULT_TEACHER_PERMS;
+  return perms[key] !== false;
+}
+
+export function defaultTeacherHome(profile) {
+  if (hasTeacherPerm(profile, 'manage_tasks')) return '/teacher/tasks';
+  if (hasTeacherPerm(profile, 'view_students')) return '/teacher/students';
+  if (hasTeacherPerm(profile, 'grade_submissions')) return '/teacher/grading';
+  if (hasTeacherPerm(profile, 'manage_assignments')) return '/teacher/planner';
+  if (hasTeacherPerm(profile, 'message_students')) return '/teacher/messages';
+  return '/student/dashboard';
+}
+
+export function home(roleOrProfile) {
+  const role = typeof roleOrProfile === 'string' ? roleOrProfile : roleOrProfile?.role;
+  if (role === 'admin') return '/admin';
+  if (role === 'teacher') return typeof roleOrProfile === 'object' ? defaultTeacherHome(roleOrProfile) : '/teacher/tasks';
+  return '/student/dashboard';
+}
 
 export const NAV_GROUPS = {
   student: [
@@ -73,21 +109,21 @@ export const NAV_GROUPS = {
   teacher: [
     {
       label: 'OVERVIEW',
-      items: [['/teacher/students', 'Student Roster', 'students']],
+      items: [['/teacher/students', 'Student Roster', 'students', 'view_students']],
     },
     {
       label: 'DAILY ROUTINE',
       items: [
-        ['/teacher/tasks', 'Task Hub', 'drills'],
-        ['/teacher/planner', 'Assignments', 'planner'],
-        ['/teacher/messages', 'Messages', 'feedback'],
+        ['/teacher/tasks', 'Task Hub', 'drills', 'manage_tasks'],
+        ['/teacher/planner', 'Assignments', 'planner', 'manage_assignments'],
+        ['/teacher/messages', 'Messages', 'feedback', 'message_students'],
       ],
     },
     {
       label: 'EXAM & DRILLS',
       items: [
-        ['/teacher/grading', 'Grading Studio', 'grading'],
-        ['/teacher/tests', 'Handout & Tests', 'tests'],
+        ['/teacher/grading', 'Grading Studio', 'grading', 'grade_submissions'],
+        ['/teacher/tests', 'Handout & Tests', 'tests', 'manage_assignments'],
       ],
     },
   ],
@@ -106,6 +142,17 @@ export const NAV_GROUPS = {
     },
   ],
 };
+
+export function getFilteredNavGroups(portal, profile) {
+  const groups = NAV_GROUPS[portal] || [];
+  if (portal !== 'teacher' || profile?.role === 'admin') return groups;
+  return groups
+    .map((g) => ({
+      ...g,
+      items: g.items.filter(([, , , perm]) => !perm || hasTeacherPerm(profile, perm)),
+    }))
+    .filter((g) => g.items.length > 0);
+}
 
 export const NAV = Object.fromEntries(
   Object.entries(NAV_GROUPS).map(([k, groups]) => [k, groups.flatMap((g) => g.items)])
