@@ -24,14 +24,21 @@ function getGreeting() {
   return 'Good evening';
 }
 
-/* ---------- Student Home (/student/dashboard) — Distraction-Free, Ranking Replaces Streak ---------- */
+function formatLiveClock() {
+  const now = new Date();
+  const datePart = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const timePart = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return `${datePart} · ${timePart}`;
+}
+
+/* ---------- Student Home (/student/dashboard) — Distraction-Free, Live Clock, Fair 100% Gate Ranking ---------- */
 export async function planView(root, { profile }) {
   loading(root, 'dashboard');
   let targetBand = Number(profile.target_band || 7.5);
   let editingDate = false;
+  let clockTimer = null;
 
   async function draw() {
-    const today = new Date().toISOString().slice(0, 10);
     const [todoRes, rankData, att] = await Promise.all([
       loadAndAutoVerifyTodo(profile),
       fetchLeaderboardAndMyRank(profile),
@@ -58,7 +65,9 @@ export async function planView(root, { profile }) {
     const nextTask = pendingTasks[0] || null;
     const nextDue = nextTask ? formatDueLabel(nextTask.due_at, nextTask.task_category === 'daily_skill_reminder') : null;
 
-    const showAppNotice = !isAppInstalled() && localStorage.getItem('bp-app-notice-dismissed') !== '1';
+    // Show inline Download App banner ONLY on Mobile (<1024px) where header omits the install pill (zero duplication!)
+    const showAppNotice = window.innerWidth < 1024 && !isAppInstalled() && localStorage.getItem('bp-app-notice-dismissed') !== '1';
+    const isLocked = myRank.tasks_total > 0 && myRank.tasks_completed < myRank.tasks_total;
 
     root.innerHTML = `
       <div class="mx-auto max-w-4xl space-y-6">
@@ -92,10 +101,10 @@ export async function planView(root, { profile }) {
             <a href="#/student/daily-todo" class="font-mono text-[11px] font-bold text-[var(--bp-lime-start)] hover:underline">Open Daily Tasks →</a>
           </section>` : ''}
 
-        <!-- Tier 1: Compact Header & 3-Stat Strip (Band · Exam Date · Student Rank) -->
+        <!-- Tier 1: Live Date & Time Header + Balanced 2x2 KPI Strip -->
         <section class="bp-enter flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <p class="font-mono text-xs uppercase tracking-widest text-[var(--bp-ink-muted)]">${today}</p>
+          <div class="min-w-0">
+            <p id="bp-live-clock" class="font-mono text-xs uppercase tracking-widest text-[var(--bp-ink-muted)]">${esc(formatLiveClock())}</p>
             <h1 class="mt-1 font-display text-3xl font-bold uppercase tracking-tight text-[var(--bp-ink-primary)] sm:text-4xl">
               ${getGreeting()}, ${esc(firstName)}
             </h1>
@@ -155,21 +164,23 @@ export async function planView(root, { profile }) {
           </div>
         </section>
 
-        <!-- Tier 3: IELTS CDI Test Ranking Snapshot Card -->
+        <!-- Tier 3: Fair Ranking & Mandatory 100% Completion Gate Card -->
         <section class="bp-enter bp-delay-2 neu-raised flex flex-col gap-4 rounded-[24px] p-5 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex items-center gap-3.5">
-            <span class="neu-raised-sm grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-[var(--bp-lime-start)]">
-              ${icon('trophy', 'h-5 w-5')}
+            <span class="neu-raised-sm grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${isLocked ? 'text-[var(--bp-amber)]' : 'text-[var(--bp-lime-start)]'}">
+              ${icon(isLocked ? 'lock' : 'trophy', 'h-5 w-5')}
             </span>
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2">
                 <p class="font-display text-lg font-bold uppercase text-[var(--bp-ink-primary)]">${esc(myRank.tierInfo.tier)}</p>
-                <span class="chip neu-inset-sm font-mono text-[11px] font-bold text-[var(--bp-lime-start)]">${myRank.points > 0 ? `Rank #${myRank.rank} of ${rankData.totalRanked}` : 'CDI Test Ranking'}</span>
+                ${isLocked
+                  ? `<span class="chip neu-pressed font-mono text-[11px] font-bold text-[var(--bp-amber)]">Rank Points Locked</span>`
+                  : `<span class="chip neu-inset-sm font-mono text-[11px] font-bold text-[var(--bp-lime-start)]">${myRank.points > 0 ? `Rank #${myRank.rank} of ${rankData.totalRanked}` : 'Unranked'}</span>`}
               </div>
               <p class="mt-0.5 text-xs text-[var(--bp-ink-secondary)]">
-                ${myRank.points > 0
-                  ? `${myRank.points} CDI pts (${myRank.tasks_completed} graded CDI test${myRank.tasks_completed === 1 ? '' : 's'}) · ${esc(formatPracticeHours(myRank.practice_seconds))} practiced`
-                  : 'Complete a graded IELTS CDI Test to earn your rank — Daily Tasks & Practice do not affect ranking.'}
+                ${isLocked
+                  ? `${myRank.tasks_completed} of ${myRank.tasks_total} daily tasks completed — finish all daily tasks to unlock your rank points.`
+                  : `${myRank.points} verified pts · ${esc(formatPracticeHours(myRank.practice_seconds))} practiced${myRank.tierInfo.nextTier ? ` · ${myRank.tierInfo.pointsToNext} pts to ${esc(myRank.tierInfo.nextTier)}` : ''}`}
               </p>
             </div>
           </div>
@@ -212,6 +223,13 @@ export async function planView(root, { profile }) {
   }
 
   await draw();
+  clockTimer = window.setInterval(() => {
+    const el = qs('#bp-live-clock', root);
+    if (el) el.textContent = formatLiveClock();
+  }, 30000);
+  return () => {
+    if (clockTimer) window.clearInterval(clockTimer);
+  };
 }
 
 /* ---------- Dedicated CDI Skill Section View (/student/listening | /reading | /writing | /speaking) ---------- */
