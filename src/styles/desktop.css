@@ -57,3 +57,17 @@
   background-color: rgba(24, 32, 42, 0.84) !important;
   box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
 }
+
+/* Unified Desktop Sidebar Overall Profile Card */
+.nav-profile-card:hover {
+  transform: translateY(-1px);
+}
+.nav-profile-card[aria-current='page'] {
+  box-shadow:
+    inset 4px 4px 8px var(--bp-shadow-dark),
+    inset -4px -4px 8px var(--bp-shadow-light);
+  border: 1px solid rgba(132, 204, 22, 0.45);
+}
+.nav-profile-card[aria-current='page'] [data-avatar-box] {
+  box-shadow: 0 0 0 2px var(--bp-lime-start);
+}
