@@ -3,6 +3,7 @@ import { esc, qs, qsa, loading, pageHeader, errorCard, emptyCard, fmtDate, toast
 import { icon } from '../lib/icons.js';
 import { neuToggleHtml } from '../lib/neu.js';
 import { getOnlineMap, onPresenceChange } from '../lib/presence.js';
+import { TEACHER_PERMISSIONS, DEFAULT_TEACHER_PERMS } from '../shells/shared-shell.js';
 
 let activeTab = 'overview';
 
@@ -112,30 +113,40 @@ export async function adminPanelView(root, { profile }) {
 
   async function ensureUsers(force = false) {
     if (!force && usersCache.length) return usersCache;
-    const [uRes, sRes] = await Promise.all([
-      callFn('admin-users', { action: 'list' }).catch(async () => {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('id,full_name,email,role,target_band,exam_type,is_suspended,created_at')
-          .order('created_at', { ascending: false });
-        if (error) throw error;
-        return { users: (data || []).map((p) => ({ ...p, stats: {} })) };
-      }),
+    const [uRes, sRes, pRes] = await Promise.all([
+      callFn('admin-users', { action: 'list' }).catch(() => null),
       supabase.from('platform_settings').select('*').eq('id', 1).maybeSingle(),
+      supabase
+        .from('profiles')
+        .select('id,full_name,email,role,target_band,exam_type,is_suspended,created_at,teacher_permissions')
+        .order('created_at', { ascending: false }),
     ]);
-    usersCache = uRes.users || [];
+    const profMap = new Map((pRes.data || []).map((p) => [p.id, p]));
+    if (uRes?.users) {
+      usersCache = uRes.users.map((u) => ({
+        ...u,
+        role: profMap.get(u.id)?.role || u.role,
+        teacher_permissions: profMap.get(u.id)?.teacher_permissions || DEFAULT_TEACHER_PERMS,
+      }));
+    } else {
+      if (pRes.error) throw pRes.error;
+      usersCache = (pRes.data || []).map((p) => ({
+        ...p,
+        teacher_permissions: p.teacher_permissions || DEFAULT_TEACHER_PERMS,
+        stats: {},
+      }));
+    }
     if (sRes.data) settingsCache = sRes.data;
     return usersCache;
   }
 
-  async function grantOrRevokeRole(userId, nextRole) {
-    const { error } = await supabase.rpc('admin_set_user_role', {
+  async function saveUserAccess(userId, nextRole, permissions = null) {
+    const { error } = await supabase.rpc('admin_set_user_access', {
       target_user_id: userId,
       new_role: nextRole,
+      new_permissions: permissions,
     });
-    if (error) {
-      await callFn('admin-users', { action: 'update', user_id: userId, role: nextRole });
-    }
+    if (error) throw error;
   }
 
   async function renderTab(force = false) {
@@ -364,7 +375,19 @@ export async function adminPanelView(root, { profile }) {
     };
 
     const roleLabel = (r) => (r === 'admin' ? 'Admin' : r === 'teacher' ? 'Teacher' : 'Student');
-    const roleChipCls = (r) => (r === 'admin' || r === 'teacher' ? 'bg-primary-soft text-primary' : 'border border-line text-muted');
+    const roleChipCls = (r) => (
+      r === 'admin'
+        ? 'neu-pressed text-[var(--bp-admin)] font-bold'
+        : r === 'teacher'
+          ? 'bg-primary-soft text-primary font-semibold'
+          : 'border border-line text-muted'
+    );
+    const permSummary = (u) => {
+      if (u.role !== 'teacher') return '';
+      const perms = u.teacher_permissions || DEFAULT_TEACHER_PERMS;
+      const enabled = TEACHER_PERMISSIONS.filter((p) => perms[p.key] !== false).length;
+      return `<span class="ml-1 font-mono text-[10px] text-[var(--bp-ink-muted)]">${enabled}/${TEACHER_PERMISSIONS.length} perms</span>`;
+    };
 
     const drawTable = () => {
       const q = search.toLowerCase();
@@ -379,11 +402,13 @@ export async function adminPanelView(root, { profile }) {
 
       const roleActionBtn = (u, isMe) => {
         if (isMe) return '';
-        const isTeacherOrAdmin = u.role === 'teacher' || u.role === 'admin';
-        const nextRole = isTeacherOrAdmin ? 'student' : 'teacher';
-        const label = isTeacherOrAdmin ? 'Revoke Teacher' : 'Grant Teacher';
-        const cls = isTeacherOrAdmin ? 'btn btn-secondary px-2.5 py-1 text-xs' : 'btn btn-primary px-2.5 py-1 text-xs';
-        return `<button type="button" class="${cls}" data-role-u="${u.id}" data-next-role="${nextRole}">${label}</button>`;
+        if (u.role === 'student') {
+          return `<button type="button" class="btn btn-primary px-2.5 py-1 text-xs" data-grant-teacher="${u.id}">Grant Teacher</button>`;
+        }
+        if (u.role === 'teacher') {
+          return `<button type="button" class="btn btn-secondary px-2.5 py-1 text-xs" data-grant-teacher="${u.id}">Permissions</button>`;
+        }
+        return '';
       };
 
       qs('#u-table', body).innerHTML = rows.length ? `
@@ -414,7 +439,7 @@ export async function adminPanelView(root, { profile }) {
                     <div data-online-uid="${u.id}">${isOn ? '<span class="inline-flex items-center gap-1.5 text-xs font-medium text-success"><span class="h-2 w-2 rounded-full bg-success"></span>Online</span>' : '<span class="text-xs text-muted">Offline</span>'}</div>
                     ${u.is_suspended ? '<span class="chip mt-1 bg-danger/15 text-danger">Suspended</span>' : ''}
                   </td>
-                  <td class="p-2.5"><span class="chip ${roleChipCls(u.role)}">${roleLabel(u.role)}</span></td>
+                  <td class="p-2.5"><span class="chip ${roleChipCls(u.role)}">${roleLabel(u.role)}</span>${permSummary(u)}</td>
                   <td class="p-2.5 text-xs text-muted">
                     <p>Band: <strong class="text-ink">${u.stats?.avg_band != null ? Number(u.stats.avg_band).toFixed(1) : '–'}</strong> / Target ${u.target_band != null ? Number(u.target_band).toFixed(1) : '–'}</p>
                     <p>Tasks: ${u.stats?.assignments_done ?? 0}/${u.stats?.assignments_total ?? 0} · Tests: ${u.stats?.attempts ?? 0}</p>
@@ -464,24 +489,10 @@ export async function adminPanelView(root, { profile }) {
           }).join('')}
         </div>` : '<p class="p-4 text-sm text-muted">No matching users.</p>';
 
-      qsa('[data-role-u]', body).forEach((b) => {
-        b.onclick = async () => {
-          const u = usersCache.find((x) => x.id === b.dataset.roleU);
-          const nextRole = b.dataset.nextRole;
-          if (!u) return;
-          const actionMsg = nextRole === 'teacher'
-            ? `Grant full Teacher (Tutor Studio) access to ${u.full_name || u.email}?`
-            : `Revoke Teacher access for ${u.full_name || u.email} and switch them back to Student?`;
-          if (!confirm(actionMsg)) return;
-          b.disabled = true;
-          try {
-            await grantOrRevokeRole(u.id, nextRole);
-            toast(nextRole === 'teacher' ? `${u.full_name || 'User'} is now a Teacher!` : `Teacher access revoked for ${u.full_name || 'user'}`);
-            await renderUsers(true);
-          } catch (err) {
-            toast(err.message, 'error');
-            b.disabled = false;
-          }
+      qsa('[data-grant-teacher]', body).forEach((b) => {
+        b.onclick = () => {
+          const u = usersCache.find((x) => x.id === b.dataset.grantTeacher);
+          if (u) openEditModal(u, { presetRole: 'teacher' });
         };
       });
 
@@ -514,53 +525,101 @@ export async function adminPanelView(root, { profile }) {
       });
     };
 
-    const openEditModal = (u) => {
+    const openEditModal = (u, { presetRole = null } = {}) => {
       const m = qs('#edit-modal', body);
+      const initialRole = presetRole || u.role || 'student';
+      const perms = { ...DEFAULT_TEACHER_PERMS, ...(u.teacher_permissions || {}) };
       m.classList.remove('hidden');
       m.classList.add('flex');
       m.innerHTML = `
-        <form id="em-form" class="card w-full max-w-md p-6">
-          <h3 class="font-display text-xl">Edit user</h3>
-          <p class="text-xs text-muted">${esc(u.email)}</p>
-          <div class="mt-4 space-y-3">
+        <form id="em-form" class="card max-h-[90vh] w-full max-w-lg overflow-y-auto p-5 sm:p-6">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="font-display text-xl uppercase">Edit User &amp; Permissions</h3>
+              <p class="text-xs text-muted">${esc(u.email)}</p>
+            </div>
+            <button type="button" id="em-x" class="neu-raised-sm grid h-8 w-8 place-items-center rounded-xl text-[var(--bp-ink-secondary)] cursor-pointer">${icon('x', 'h-4 w-4')}</button>
+          </div>
+          <div class="mt-4 space-y-3.5">
             <div><label class="label">Full name</label><input id="em-name" class="input" value="${esc(u.full_name || '')}" required></div>
             <div><label class="label">Email</label><input id="em-email" type="email" class="input" value="${esc(u.email || '')}" required></div>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div><label class="label">Role</label><select id="em-role" class="input" ${u.id === profile.id ? 'disabled' : ''}>
-                <option value="student" ${u.role === 'student' ? 'selected' : ''}>Student</option>
-                <option value="teacher" ${u.role === 'teacher' ? 'selected' : ''}>Teacher / Admin</option>
+                <option value="student" ${initialRole === 'student' ? 'selected' : ''}>Student</option>
+                <option value="teacher" ${initialRole === 'teacher' ? 'selected' : ''}>Teacher (Tutor Studio Only)</option>
+                <option value="admin" ${initialRole === 'admin' ? 'selected' : ''}>Admin (Full Command Center)</option>
               </select></div>
               <div><label class="label">Target band</label><select id="em-band" class="input">
                 <option value="">Not set</option>
                 ${Array.from({ length: 11 }, (_, i) => 4 + i * 0.5).map((v) => `<option value="${v}" ${Number(u.target_band) === v ? 'selected' : ''}>${v.toFixed(1)}</option>`).join('')}
               </select></div>
             </div>
+
+            <!-- Granular Teacher Activity Permissions (shown only when Role = Teacher) -->
+            <div id="em-perms-box" class="${initialRole === 'teacher' ? '' : 'hidden'} neu-inset space-y-2.5 rounded-2xl p-4">
+              <div class="flex items-center justify-between gap-2">
+                <span class="label mb-0">Teacher Activity Permissions</span>
+                <span class="font-mono text-[10px] text-[var(--bp-lime-start)]">No Command Center access</span>
+              </div>
+              <div class="space-y-2">
+                ${TEACHER_PERMISSIONS.map((p) => `
+                  <label class="neu-raised-sm flex cursor-pointer items-start gap-3 rounded-xl px-3 py-2.5">
+                    <input type="checkbox" data-perm-key="${p.key}" class="mt-0.5 h-4 w-4 shrink-0 accent-[#84cc16]" ${perms[p.key] !== false ? 'checked' : ''}>
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-xs font-bold text-[var(--bp-ink-primary)]">${esc(p.label)}</span>
+                      <span class="block text-[11px] text-[var(--bp-ink-muted)]">${esc(p.desc)}</span>
+                    </span>
+                  </label>`).join('')}
+              </div>
+            </div>
+
+            <div id="em-admin-note" class="${initialRole === 'admin' ? '' : 'hidden'} neu-inset-sm rounded-2xl px-3.5 py-2.5 text-xs text-[var(--bp-ink-secondary)]">
+              <strong class="text-[var(--bp-admin)]">Admin Role:</strong> Full unrestricted access to Command Center, Users &amp; Access, Platform Settings, and Tutor Studio.
+            </div>
+
             <div><label class="label">Reset password (optional, 6+ chars)</label><input id="em-pw" type="password" minlength="6" class="input" placeholder="Leave blank to keep current"></div>
             <div><label class="label">Admin notes (private)</label><textarea id="em-notes" class="input" rows="2">${esc(u.admin_notes || '')}</textarea></div>
           </div>
           <div class="mt-5 flex justify-end gap-2">
             <button type="button" class="btn btn-quiet" id="em-cancel">Cancel</button>
-            <button type="submit" class="btn btn-primary">Save changes</button>
+            <button type="submit" class="btn btn-primary">Save Role &amp; Changes</button>
           </div>
         </form>`;
       const close = () => { m.classList.add('hidden'); m.classList.remove('flex'); };
       qs('#em-cancel', m).onclick = close;
+      qs('#em-x', m).onclick = close;
+      qs('#em-role', m).onchange = (e) => {
+        const val = e.target.value;
+        qs('#em-perms-box', m).classList.toggle('hidden', val !== 'teacher');
+        qs('#em-admin-note', m).classList.toggle('hidden', val !== 'admin');
+      };
       qs('#em-form', m).onsubmit = async (e) => {
         e.preventDefault();
         const btn = qs('button[type=submit]', m);
         btn.disabled = true;
+        const nextRole = qs('#em-role', m).value;
+        const nextPerms = {};
+        qsa('[data-perm-key]', m).forEach((cb) => { nextPerms[cb.dataset.permKey] = cb.checked; });
         try {
+          if (u.id !== profile.id) {
+            await saveUserAccess(u.id, nextRole, nextRole === 'teacher' ? nextPerms : null);
+          }
+          // Best-effort profile metadata update via Edge Function (or direct profiles update if Edge Function unavailable)
+          const fullName = qs('#em-name', m).value.trim();
+          const targetBand = qs('#em-band', m).value || null;
           await callFn('admin-users', {
             action: 'update',
             user_id: u.id,
-            full_name: qs('#em-name', m).value.trim(),
+            full_name: fullName,
             email: qs('#em-email', m).value.trim(),
-            role: qs('#em-role', m).value,
-            target_band: qs('#em-band', m).value || null,
+            role: nextRole,
+            target_band: targetBand,
             password: qs('#em-pw', m).value || undefined,
             admin_notes: qs('#em-notes', m).value,
+          }).catch(async () => {
+            await supabase.from('profiles').update({ full_name: fullName, target_band: targetBand }).eq('id', u.id);
           });
-          toast('User updated');
+          toast(nextRole === 'teacher' ? 'Teacher role & permissions saved!' : 'User updated');
           close();
           await renderUsers(true);
         } catch (err) { toast(err.message, 'error'); btn.disabled = false; }
