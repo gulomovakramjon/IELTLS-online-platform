@@ -4,6 +4,7 @@ import { brandWordmark } from '../lib/neu.js';
 import { notificationBellHtml } from '../lib/notifications.js';
 import { messagesButtonHtml } from '../lib/header-messages.js';
 import { avatarHtml } from '../lib/profile-utils.js';
+import { formatPracticeHours } from '../lib/practice-tracker.js';
 import { isAppInstalled } from '../lib/pwa.js';
 import {
   isAdmin,
@@ -29,7 +30,7 @@ export function mountDesktopShell(app, { profile, portal, studentFocus = false }
     </div>` : '';
 
   const groupedNavHtml = getFilteredNavGroups(portal, profile).map((group) => `
-    <div class="flex flex-col gap-1">
+    <div class="nav-grp flex flex-col gap-1">
       ${group.label ? `<p class="nav-section-label">${group.label}</p>` : ''}
       ${group.items.map(([p, l, ic]) => `<a class="nav-link" href="#${p}" data-nav="${p}">${icon(ic, 'h-4 w-4 shrink-0')}<span class="truncate">${l}</span></a>`).join('')}
     </div>`).join('');
@@ -72,8 +73,14 @@ export function mountDesktopShell(app, { profile, portal, studentFocus = false }
           ${sidebarSwitcher}
           <nav class="flex flex-col gap-2" aria-label="Desktop portal navigation">
             ${groupedNavHtml}
-            <div class="mt-2 flex flex-col gap-1 border-t border-[var(--bp-border)] pt-3">
-              <p class="nav-section-label">OVERALL PROFILE</p>
+            <div class="mt-2 flex flex-col gap-2.5 border-t border-[var(--line)] pt-3">
+              <div class="neu-inset-sm flex items-center justify-between rounded-2xl px-3.5 py-2.5">
+                <div class="flex items-center gap-2 text-[var(--bp-ink-secondary)]">
+                  ${icon('clock', 'h-3.5 w-3.5 text-[var(--lime-ink)]')}
+                  <span class="text-[11px] font-semibold">Study time</span>
+                </div>
+                <span id="bp-side-timer" class="font-mono text-xs font-bold text-[var(--bp-ink-primary)]">${esc(formatPracticeHours(profile.practice_seconds || 0))}</span>
+              </div>
               <a href="#/student/profile" data-nav="/student/profile" id="bp-sidebar-profile"
                 class="nav-profile-card neu-raised-sm flex items-center gap-2.5 rounded-2xl px-3 py-2.5 transition-all duration-150 active:scale-[0.98]">
                 <span id="bp-sidebar-avatar" class="shrink-0">${avatarHtml(profile, 'h-9 w-9', 'text-xs')}</span>

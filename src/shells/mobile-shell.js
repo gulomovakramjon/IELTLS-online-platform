@@ -31,11 +31,9 @@ export function mountMobileShell(app, { profile, portal, studentFocus = false })
     : portal === 'student'
       ? [
           ['/student/dashboard', 'Home', 'home'],
-          ['/student/daily-todo', 'Tasks', 'tracker'],
-          ['/student/listening', 'Listen', 'listening'],
-          ['/student/reading', 'Read', 'reading'],
-          ['/student/writing', 'Write', 'writing'],
-          ['/student/speaking', 'Speak', 'speaking'],
+          ['/student/daily-todo', 'To-do', 'tracker'],
+          ['/student/skills', 'Practice', 'grid'],
+          ['/student/profile?tab=overview&section=leaderboard', 'Rank', 'trophy'],
           ['/student/profile', 'Profile', '__avatar__'],
         ]
       : [

@@ -4,6 +4,7 @@ import { icon } from '../lib/icons.js';
 import { initNotificationCenter } from '../lib/notifications.js';
 import { initHeaderMessages } from '../lib/header-messages.js';
 import { avatarHtml } from '../lib/profile-utils.js';
+import { formatPracticeHours } from '../lib/practice-tracker.js';
 import { mountInstallCornerPopup, triggerAppInstall } from '../lib/pwa.js';
 
 /* ---------- Theme Engine (Light / Dark / Contrast) & Font Scaler (16px-24px) ---------- */
@@ -15,7 +16,12 @@ export const THEMES = [
 export const FONT_STEPS = [16, 18, 20, 22, 24];
 
 export function getTheme() {
-  return localStorage.getItem('bp-theme') || 'light';
+  const saved = localStorage.getItem('bp-theme');
+  if (saved && ['light', 'dark', 'contrast'].includes(saved)) return saved;
+  try {
+    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+  } catch { /* ignore */ }
+  return 'light';
 }
 
 export function applyTheme(t) {
@@ -90,19 +96,26 @@ export function home(roleOrProfile) {
 export const NAV_GROUPS = {
   student: [
     {
-      label: 'DAILY STUDY',
+      label: '',
       items: [
         ['/student/dashboard', 'Home', 'home'],
-        ['/student/daily-todo', 'Daily Tasks', 'tracker'],
+        ['/student/daily-todo', 'Daily To-Do', 'tracker'],
       ],
     },
     {
-      label: 'IELTS CDI SKILLS',
+      label: 'PRACTICE',
       items: [
         ['/student/listening', 'Listening', 'listening'],
         ['/student/reading', 'Reading', 'reading'],
         ['/student/writing', 'Writing', 'writing'],
         ['/student/speaking', 'Speaking', 'speaking'],
+      ],
+    },
+    {
+      label: 'PROGRESS',
+      items: [
+        ['/student/profile?tab=overview&section=leaderboard', 'Leaderboard', 'trophy'],
+        ['/student/profile', 'Profile', 'user'],
       ],
     },
   ],
@@ -250,6 +263,13 @@ export function wireSharedShellBehaviors({ profile, studentFocus = false }) {
   };
   window.addEventListener('bp:profile-updated', onProfileUpdated);
 
+  const onPracticeUpdated = (ev) => {
+    const secs = ev?.detail?.practice_seconds ?? profile?.practice_seconds ?? 0;
+    const tEl = qs('#bp-side-timer');
+    if (tEl) tEl.textContent = formatPracticeHours(secs);
+  };
+  window.addEventListener('bp:practice-updated', onPracticeUpdated);
+
   qs('#bp-top-install')?.addEventListener('click', () => triggerAppInstall());
 
   const dispBtn = qs('#bp-display-btn');
@@ -298,6 +318,7 @@ export function wireSharedShellBehaviors({ profile, studentFocus = false }) {
     if (rafId != null) cancelAnimationFrame(rafId);
     window.removeEventListener('scroll', onScroll);
     window.removeEventListener('bp:profile-updated', onProfileUpdated);
+    window.removeEventListener('bp:practice-updated', onPracticeUpdated);
     document.removeEventListener('click', onDocClick);
     document.removeEventListener('keydown', onDocKey);
     stopNotifs();
