@@ -1,0 +1,195 @@
+/* ==========================================================================
+   BandPilot CDI — Reference Design Tokens (Light Alabaster & Dark Forest)
+   ========================================================================== */
+
+:root {
+  /* Reference Core Palette — Light */
+  --bp-ref-bg: #F3F5EF;
+  --surface: #FFFFFF;
+  --well: #EAEEE4;
+  --rim: #DAE1D4;
+  --line: #E3E8DD;
+  --ink: #17211A;
+  --mute: #586859;
+  --muted2: #8A978E;
+  --lime: #3F6212;
+  --lime-hover: #335010;
+  --lime-bright: #84CC16;
+  --lime-soft: #EAF5D3;
+  --lime-ink: #33500F;
+  --btn: #3F6212;
+  --btn-hover: #335010;
+  --on-btn: #FFFFFF;
+  --red: #B91C1C;
+  --red-bg: #FDECEC;
+  --warn: #92400E;
+  --warn-bg: #FDF1D6;
+  --ok: #166534;
+  --ok-bg: #E1F5E6;
+
+  /* Neumorphic Shadow System — Light */
+  --sh-l: #FFFFFF;
+  --sh-d: #CBD5C4;
+  --btn-sh: rgba(63, 98, 18, 0.32);
+  --raise: 7px 7px 16px var(--sh-d), -7px -7px 16px var(--sh-l);
+  --raise-sm: 4px 4px 10px var(--sh-d), -4px -4px 10px var(--sh-l);
+  --inset: inset 4px 4px 9px var(--sh-d), inset -4px -4px 9px var(--sh-l);
+  --inset-sm: inset 2px 2px 5px var(--sh-d), inset -2px -2px 5px var(--sh-l);
+  --shadow: 0 1px 2px rgba(23, 33, 26, 0.05), 0 12px 28px -18px rgba(23, 33, 26, 0.2);
+
+  /* Typography & Motion */
+  --f-head: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --f-ui: 'Instrument Sans', 'Segoe UI', system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  color-scheme: light;
+
+  /* Bridge onto existing BandPilot --bp-* semantic variables */
+  --bp-canvas: var(--bp-ref-bg);
+  --bp-canvas-end: var(--bp-ref-bg);
+  --bp-surface: var(--bp-ref-bg);
+  --bp-surface-pressed: var(--well);
+  --bp-shadow-light: var(--sh-l);
+  --bp-shadow-dark: var(--sh-d);
+  --bp-border: var(--line);
+  --bp-ink-primary: var(--ink);
+  --bp-ink-secondary: var(--mute);
+  --bp-ink-muted: var(--muted2);
+  --bp-lime-start: var(--lime);
+  --bp-lime-end: var(--lime-bright);
+  --bp-lime-ink: var(--on-btn);
+  --bp-lime-glow: var(--btn-sh);
+  --bp-teacher: #0d9488;
+  --bp-admin: #4f46e5;
+  --bp-amber: var(--warn);
+  --bp-danger: var(--red);
+  --bp-reading-size: 18px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="contrast"]) {
+    --bp-ref-bg: #0F1511;
+    --surface: #161F19;
+    --well: #0C110E;
+    --rim: #25322A;
+    --line: #222E26;
+    --ink: #EEF3EF;
+    --mute: #9FAEA4;
+    --muted2: #6F7F74;
+    --lime: #A3E635;
+    --lime-hover: #BEF264;
+    --lime-bright: #A3E635;
+    --lime-soft: #1D2B14;
+    --lime-ink: #BEF264;
+    --btn: #A3E635;
+    --btn-hover: #BEF264;
+    --on-btn: #12200A;
+    --red: #F87171;
+    --red-bg: #2C1717;
+    --warn: #FBBF24;
+    --warn-bg: #2B2210;
+    --ok: #4ADE80;
+    --ok-bg: #122A1B;
+    --sh-l: #1C2822;
+    --sh-d: #070B09;
+    --btn-sh: rgba(0, 0, 0, 0.6);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 28px -18px rgba(0, 0, 0, 0.7);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bp-ref-bg: #0F1511;
+  --surface: #161F19;
+  --well: #0C110E;
+  --rim: #25322A;
+  --line: #222E26;
+  --ink: #EEF3EF;
+  --mute: #9FAEA4;
+  --muted2: #6F7F74;
+  --lime: #A3E635;
+  --lime-hover: #BEF264;
+  --lime-bright: #A3E635;
+  --lime-soft: #1D2B14;
+  --lime-ink: #BEF264;
+  --btn: #A3E635;
+  --btn-hover: #BEF264;
+  --on-btn: #12200A;
+  --red: #F87171;
+  --red-bg: #2C1717;
+  --warn: #FBBF24;
+  --warn-bg: #2B2210;
+  --ok: #4ADE80;
+  --ok-bg: #122A1B;
+  --sh-l: #1C2822;
+  --sh-d: #070B09;
+  --btn-sh: rgba(0, 0, 0, 0.6);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 28px -18px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+:root[data-theme="contrast"] {
+  --bp-ref-bg: #000000;
+  --surface: #000000;
+  --well: #111111;
+  --rim: #FFFF00;
+  --line: #FFFF00;
+  --ink: #FFFF00;
+  --mute: #FFFFFF;
+  --muted2: #E5E500;
+  --lime: #FFFF00;
+  --lime-hover: #FFFF78;
+  --lime-bright: #FFFF00;
+  --lime-soft: #222200;
+  --lime-ink: #FFFF00;
+  --btn: #FFFF00;
+  --btn-hover: #FFFF78;
+  --on-btn: #000000;
+  --red: #FF6B6B;
+  --red-bg: #2B0A0A;
+  --warn: #FFFF00;
+  --warn-bg: #222200;
+  --ok: #4AFF80;
+  --ok-bg: #0A2410;
+  --sh-l: transparent;
+  --sh-d: transparent;
+  --btn-sh: transparent;
+  --raise: none;
+  --raise-sm: none;
+  --inset: none;
+  --inset-sm: none;
+  color-scheme: dark;
+}
+
+/* Base typography & tabular numerals */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: env(safe-area-inset-top, 0px);
+}
+
+body {
+  margin: 0;
+  background: var(--bp-ref-bg);
+  color: var(--ink);
+  font-family: var(--f-ui);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.font-display,
+h1, h2, h3 {
+  font-family: var(--f-head);
+  letter-spacing: -0.015em;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+svg.ic {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}

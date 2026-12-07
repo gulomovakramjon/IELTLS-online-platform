@@ -1,0 +1,156 @@
+/* ==========================================================================
+   BANDPILOT CDI — SEMANTIC ICON ANIMATION & INTERFACE MOTION SYSTEM
+   Flattened CSS selectors (no native CSS nesting) for full PostCSS/browser safety.
+   All entrance animations use animation-fill-mode: backwards so hover states work.
+   ========================================================================== */
+
+svg.ic { transform-origin: 50% 50%; }
+svg.ic * { transform-box: fill-box; transform-origin: center; }
+
+/* ---------- Semantic Icon Keyframes ---------- */
+@keyframes bpPlaneFly { 0%, 100% { transform: translate(-1.5px, 1.5px) rotate(0); } 50% { transform: translate(2px, -2px) rotate(-6deg); } }
+@keyframes bpDraw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+@keyframes bpDraw10 { from { stroke-dasharray: 10; stroke-dashoffset: 10; } to { stroke-dasharray: 10; stroke-dashoffset: 0; } }
+@keyframes bpTakeoff { 0% { transform: translate(0, 0); opacity: 1; } 45% { transform: translate(10px, -10px); opacity: 0; } 46% { transform: translate(-10px, 10px); opacity: 0; } 100% { transform: translate(0, 0); opacity: 1; } }
+@keyframes bpHomeUp { 40% { transform: translateY(-3px); } 70% { transform: translateY(0) scale(1.06, 0.92); } }
+@keyframes bpBeat { 50% { transform: scale(1.22); } }
+@keyframes bpPgturn { 50% { transform: scaleX(0.12); } }
+@keyframes bpWrite { 25% { transform: translate(2px, -2px) rotate(8deg); } 50% { transform: translate(-2px, 1px) rotate(-6deg); } 75% { transform: translate(2px, 0) rotate(6deg); } }
+@keyframes bpWave { 50% { transform: scale(1.18); opacity: 0.55; } }
+@keyframes bpNod { 40% { transform: translateY(2px); } 70% { transform: translateY(-1px); } }
+@keyframes bpChat { 40% { transform: scale(1.15) rotate(-7deg); } 70% { transform: scale(0.96) rotate(3deg); } }
+@keyframes bpRing { 0%, 86%, 100% { transform: rotate(0); } 88% { transform: rotate(16deg); } 91% { transform: rotate(-14deg); } 94% { transform: rotate(9deg); } 97% { transform: rotate(-4deg); } }
+@keyframes bpLock { 0% { transform: scale(1.3); opacity: 0.2; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes bpDrop { 0% { transform: translateY(-4px); } 60% { transform: translateY(1px); } }
+@keyframes bpSpin { to { transform: rotate(360deg); } }
+@keyframes bpLift { 35% { transform: translateY(-3px) rotate(-7deg) scale(1.08); } 70% { transform: translateY(-3px) rotate(7deg) scale(1.08); } }
+@keyframes bpTurn90 { to { transform: rotate(90deg); } }
+@keyframes bpShackle { 40% { transform: translateY(-3px) rotate(-14deg); } 75% { transform: translateY(-3px) rotate(-14deg); } }
+@keyframes bpSway { 35% { transform: rotate(-18deg) scale(1.08); } 70% { transform: rotate(10deg); } }
+@keyframes bpPop { 0% { transform: scale(0.75); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+
+/* Persistent flight-track & done-check states */
+.stop.active .stop-dot svg { animation: bpPlaneFly 2.4s ease-in-out infinite; }
+.stop.done .stop-dot path,
+.status-icon.done path { stroke-dasharray: 24; animation: bpDraw 0.55s ease-out backwards; }
+
+/* Hover / focus-visible / active nav triggers (flattened selectors) */
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="plane"] path,
+.nav-link[aria-current="page"] svg[data-i="plane"] path,
+.bp-mobile-dock a[aria-current="page"] svg[data-i="plane"] path { animation: bpTakeoff 1s ease-in-out; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="home"] path,
+.nav-link[aria-current="page"] svg[data-i="home"] path,
+.bp-mobile-dock a[aria-current="page"] svg[data-i="home"] path { animation: bpHomeUp 0.6s ease; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="todo"] path,
+.nav-link[aria-current="page"] svg[data-i="todo"] path,
+.bp-mobile-dock a[aria-current="page"] svg[data-i="todo"] path { animation: bpDraw10 0.5s ease-out; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="check"] path { animation: bpDraw10 0.45s ease-out; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="listening"] rect,
+.nav-link[aria-current="page"] svg[data-i="listening"] rect { animation: bpBeat 0.42s ease 3; }
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="listening"] rect:last-of-type,
+.nav-link[aria-current="page"] svg[data-i="listening"] rect:last-of-type { animation-delay: 0.21s; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="reading"] path:first-child,
+.nav-link[aria-current="page"] svg[data-i="reading"] path:first-child { transform-origin: 100% 50%; animation: bpPgturn 0.7s ease 0.35s; }
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="reading"] path:last-child,
+.nav-link[aria-current="page"] svg[data-i="reading"] path:last-child { transform-origin: 0 50%; animation: bpPgturn 0.7s ease; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="writing"] path,
+.nav-link[aria-current="page"] svg[data-i="writing"] path { animation: bpWrite 0.9s ease; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="speaking"] rect,
+.nav-link[aria-current="page"] svg[data-i="speaking"] rect { animation: bpBeat 0.4s ease 3; }
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="speaking"] path,
+.nav-link[aria-current="page"] svg[data-i="speaking"] path { animation: bpWave 0.4s ease 3; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="user"] circle,
+.nav-link[aria-current="page"] svg[data-i="user"] circle { animation: bpNod 0.6s ease; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="msg"] path { animation: bpChat 0.6s ease; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="bell"] path:first-child { transform-box: view-box; transform-origin: 12px 4px; animation: bpRing 0.9s ease-in-out; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="target"] circle { animation: bpLock 0.5s var(--ease) backwards; }
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="target"] circle:nth-child(2) { animation-delay: 0.12s; }
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="target"] circle:nth-child(3) { animation-delay: 0.24s; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="cal"] path { animation: bpDrop 0.5s ease; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="clock"] path { transform-box: view-box; transform-origin: 12px 12px; animation: bpSpin 0.9s var(--ease); }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="trophy"] path,
+.nav-link[aria-current="page"] svg[data-i="trophy"] path,
+.bp-mobile-dock a[aria-current="page"] svg[data-i="trophy"] path { animation: bpLift 0.8s ease; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="x"] path { animation: bpTurn90 0.4s var(--ease); }
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="send"] path { animation: bpTakeoff 0.9s ease-in-out; }
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="lock"] path { transform-origin: 100% 100%; animation: bpShackle 0.9s ease; }
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="sun"] path { animation: bpSpin 0.9s var(--ease); }
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="sun"] circle { animation: bpBeat 0.5s ease 2; }
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="moon"] path { animation: bpSway 0.8s ease; }
+
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="grid"] rect,
+.bp-mobile-dock a[aria-current="page"] svg[data-i="grid"] rect { animation: bpBeat 0.4s ease; }
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="grid"] rect:nth-child(2),
+.bp-mobile-dock a[aria-current="page"] svg[data-i="grid"] rect:nth-child(2) { animation-delay: 0.08s; }
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="grid"] rect:nth-child(3),
+.bp-mobile-dock a[aria-current="page"] svg[data-i="grid"] rect:nth-child(3) { animation-delay: 0.16s; }
+:is(button, a, .stat, .neu-card.click):is(:hover, :focus-visible) svg[data-i="grid"] rect:nth-child(4),
+.bp-mobile-dock a[aria-current="page"] svg[data-i="grid"] rect:nth-child(4) { animation-delay: 0.24s; }
+
+/* ---------- Interface Motion Keyframes ---------- */
+@keyframes bpFadeUp { from { opacity: 0; transform: translateY(14px); } }
+@keyframes bpSlideRight { from { opacity: 0; transform: translateX(-16px); } }
+@keyframes bpFillIn { from { transform: scaleX(0); } }
+@keyframes bpLineIn { from { transform: scaleX(0); } }
+@keyframes bpHalo {
+  0%, 100% { box-shadow: var(--raise-sm), 0 0 0 4px var(--lime-soft); }
+  50% { box-shadow: var(--raise-sm), 0 0 0 9px transparent; }
+}
+@keyframes bpNudge { 0%, 88%, 100% { transform: scale(1); } 94% { transform: scale(1.04); } }
+
+/* Staggered Entrances (backwards fill-mode so hover transforms stay free) */
+.skills-row > *,
+.stats > *,
+.route > * { animation: bpFadeUp 0.5s var(--ease) backwards; }
+.skills-row > :nth-child(2), .stats > :nth-child(2), .route > :nth-child(2) { animation-delay: 0.06s; }
+.skills-row > :nth-child(3), .stats > :nth-child(3), .route > :nth-child(3) { animation-delay: 0.12s; }
+.skills-row > :nth-child(4), .stats > :nth-child(4), .route > :nth-child(4) { animation-delay: 0.18s; }
+.skills-row > :nth-child(5), .route > :nth-child(5) { animation-delay: 0.24s; }
+
+.lb-row { animation: bpSlideRight 0.45s var(--ease) backwards; }
+
+/* Progress & Flight Track Motion */
+.prog-fill { transform-origin: left; animation: bpFillIn 1s var(--ease) 0.18s backwards; }
+.stop.done::before,
+.stop.active::before { transform-origin: left; animation: bpLineIn 0.6s var(--ease) 0.22s backwards; }
+.stop.active .stop-dot { animation: bpHalo 2.4s ease-in-out infinite; }
+.stop.done .stop-dot { animation: bpPop 0.5s var(--ease) backwards; }
+
+/* Lime CTA Hover Sheen Sweep + Gentle Nudge on Home Up-Next */
+.btn-lime::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+.btn-lime:hover::after {
+  transform: translateX(120%);
+  transition: transform 0.6s ease;
+}
+.next-up .btn-lime { animation: bpNudge 5s ease-in-out 3s infinite; }
+
+/* Respect Reduced Motion & Active Exam Focus */
+@media (prefers-reduced-motion: reduce) {
+  svg.ic, svg.ic *, .skills-row > *, .stats > *, .route > *, .lb-row,
+  .prog-fill, .stop::before, .stop-dot, .next-up .btn-lime, .btn-lime::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
