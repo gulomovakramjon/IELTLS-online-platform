@@ -58,23 +58,17 @@
   will-change: opacity, transform;
 }
 
-.bp-mobile-header[data-nav-compact="true"] .bp-nav-label {
-  opacity: 0;
-  transform: translateY(-4px) scale(0.92);
-  pointer-events: none;
-}
-
 .bp-mobile-header[data-nav-compact="true"] .bp-nav-icon-btn {
-  background-color: rgba(243, 245, 239, 0.88) !important;
+  background-color: rgba(232, 237, 242, 0.84) !important;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow: var(--raise-sm) !important;
+  box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.68) !important;
   border-radius: 9999px !important;
 }
 
 [data-theme="dark"] .bp-mobile-header[data-nav-compact="true"] .bp-nav-icon-btn {
-  background-color: rgba(15, 21, 17, 0.88) !important;
-  box-shadow: var(--raise-sm) !important;
+  background-color: rgba(24, 32, 42, 0.84) !important;
+  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
 }
 
 /* Mobile Bottom Navigation Dock — Scroll-Adaptive Icons-Only Halo Mode & Live Profile Avatar */
@@ -123,18 +117,18 @@
 }
 
 .bp-mobile-dock[data-nav-compact="true"] .bp-dock-icon {
-  background-color: rgba(243, 245, 239, 0.90);
+  background-color: rgba(232, 237, 242, 0.86);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow: var(--raise-sm);
+  box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(255, 255, 255, 0.72);
   transform: translateY(6px);
 }
 
 .bp-mobile-dock[data-nav-compact="true"] a[aria-current='page'] .bp-dock-icon {
-  box-shadow: 0 8px 20px -4px rgba(114, 198, 25, 0.45), 0 0 0 1.5px var(--btn);
+  box-shadow: 0 8px 20px -4px rgba(132, 204, 22, 0.48), 0 0 0 1.5px rgba(132, 204, 22, 0.88);
 }
 
 [data-theme="dark"] .bp-mobile-dock[data-nav-compact="true"] .bp-dock-icon {
-  background-color: rgba(15, 21, 17, 0.90);
-  box-shadow: var(--raise-sm);
+  background-color: rgba(24, 32, 42, 0.86);
+  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.14);
 }

@@ -39,30 +39,17 @@
   will-change: opacity, transform;
 }
 
-.bp-desktop-header[data-nav-compact="true"] .bp-nav-label {
-  opacity: 0;
-  transform: translateY(-4px) scale(0.92);
-  pointer-events: none;
-}
-
 .bp-desktop-header[data-nav-compact="true"] .bp-nav-icon-btn {
-  background-color: rgba(243, 245, 239, 0.88) !important;
+  background-color: rgba(232, 237, 242, 0.84) !important;
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  box-shadow: var(--raise-sm) !important;
+  box-shadow: 0 6px 18px -4px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.65) !important;
   border-radius: 9999px !important;
 }
 
 [data-theme="dark"] .bp-desktop-header[data-nav-compact="true"] .bp-nav-icon-btn {
-  background-color: rgba(15, 21, 17, 0.88) !important;
-  box-shadow: var(--raise-sm) !important;
-}
-
-/* Reference Sidebar Group Dividers */
-.bp-desktop-shell .nav-grp + .nav-grp {
-  padding-top: 12px;
-  margin-top: 8px;
-  border-top: 1px solid var(--line);
+  background-color: rgba(24, 32, 42, 0.84) !important;
+  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.14) !important;
 }
 
 /* Unified Desktop Sidebar Overall Profile Card */
@@ -70,8 +57,10 @@
   transform: translateY(-1px);
 }
 .nav-profile-card[aria-current='page'] {
-  box-shadow: var(--inset-sm);
-  border: 1px solid rgba(114, 198, 25, 0.35);
+  box-shadow:
+    inset 4px 4px 8px var(--bp-shadow-dark),
+    inset -4px -4px 8px var(--bp-shadow-light);
+  border: 1px solid rgba(132, 204, 22, 0.45);
 }
 .nav-profile-card[aria-current='page'] [data-avatar-box] {
   box-shadow: 0 0 0 2px var(--bp-lime-start);
