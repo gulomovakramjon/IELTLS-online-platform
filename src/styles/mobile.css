@@ -14,7 +14,8 @@
 }
 
 .bp-mobile-workspace {
-  padding-top: calc(5rem + env(safe-area-inset-top));
+  padding-top: calc(4.75rem + env(safe-area-inset-top));
+  padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
 }
 
 .bp-mobile-shell main,
@@ -25,7 +26,7 @@
 
 .bp-mobile-header #bp-msg-btn,
 .bp-mobile-header #bp-notif-btn,
-.bp-mobile-header #bp-display-btn {
+.bp-mobile-header #bp-theme-toggle {
   width: 2.5rem;  /* 40px crisp tap target */
   height: 2.5rem;
 }
