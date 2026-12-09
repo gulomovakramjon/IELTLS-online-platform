@@ -30,7 +30,6 @@ svg.ic * { transform-box: fill-box; transform-origin: center; }
 @keyframes bpPop { 0% { transform: scale(0.75); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 
 /* Persistent flight-track & done-check states */
-.stop.active .stop-dot svg { animation: bpPlaneFly 2.4s ease-in-out infinite; }
 .stop.done .stop-dot path,
 .status-icon.done path { stroke-dasharray: 24; animation: bpDraw 0.55s ease-out backwards; }
 
@@ -108,8 +107,12 @@ svg.ic * { transform-box: fill-box; transform-origin: center; }
 @keyframes bpFillIn { from { transform: scaleX(0); } }
 @keyframes bpLineIn { from { transform: scaleX(0); } }
 @keyframes bpHalo {
-  0%, 100% { box-shadow: var(--raise-sm), 0 0 0 4px var(--lime-soft); }
-  50% { box-shadow: var(--raise-sm), 0 0 0 9px transparent; }
+  0%, 100% { box-shadow: var(--raise-sm), 0 0 0 3px var(--lime-soft); transform: translateY(0) scale(1); }
+  50% { box-shadow: var(--raise-sm), 0 0 0 8px rgba(132, 204, 22, 0.14); transform: translateY(-2.5px) scale(1.05); }
+}
+@keyframes bpBarShimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -120% 0; }
 }
 @keyframes bpNudge { 0%, 88%, 100% { transform: scale(1); } 94% { transform: scale(1.04); } }
 
@@ -124,11 +127,13 @@ svg.ic * { transform-box: fill-box; transform-origin: center; }
 
 .lb-row { animation: bpSlideRight 0.45s var(--ease) backwards; }
 
-/* Progress & Flight Track Motion */
+/* Progress & Route Stepper Motion */
 .prog-fill { transform-origin: left; animation: bpFillIn 1s var(--ease) 0.18s backwards; }
-.stop.done::before,
-.stop.active::before { transform-origin: left; animation: bpLineIn 0.6s var(--ease) 0.22s backwards; }
-.stop.active .stop-dot { animation: bpHalo 2.4s ease-in-out infinite; }
+.route-fill {
+  transform-origin: left;
+  animation: bpFillIn 0.8s var(--ease) 0.15s backwards, bpBarShimmer 2.6s linear infinite;
+}
+.stop.active .stop-dot { animation: bpHalo 2.6s ease-in-out infinite; }
 .stop.done .stop-dot { animation: bpPop 0.5s var(--ease) backwards; }
 
 /* Lime CTA Hover Sheen Sweep + Gentle Nudge on Home Up-Next */
@@ -149,7 +154,7 @@ svg.ic * { transform-box: fill-box; transform-origin: center; }
 /* Respect Reduced Motion & Active Exam Focus */
 @media (prefers-reduced-motion: reduce) {
   svg.ic, svg.ic *, .skills-row > *, .stats > *, .route > *, .lb-row,
-  .prog-fill, .stop::before, .stop-dot, .next-up .btn-lime, .btn-lime::after {
+  .prog-fill, .route-fill, .stop::before, .stop-dot, .next-up .btn-lime, .btn-lime::after {
     animation: none !important;
     transition: none !important;
   }
