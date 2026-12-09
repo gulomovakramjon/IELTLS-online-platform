@@ -12,6 +12,7 @@ import {
   home,
   defaultTeacherHome,
   getFilteredNavGroups,
+  headerClockPillHtml,
   themeToggleButtonHtml,
   wireSharedShellBehaviors,
 } from './shared-shell.js';
@@ -54,6 +55,7 @@ export function mountDesktopShell(app, { profile, portal, studentFocus = false }
             <button type="button" id="bp-top-install" class="bp-nav-icon-btn btn btn-primary h-10 whitespace-nowrap px-4 text-xs font-bold text-[#0f172a]" title="Download BandPilot App">
               ${icon('download', 'h-4 w-4 shrink-0')}<span>Download App</span>
             </button>` : ''}
+          ${headerClockPillHtml({ compact: false })}
           ${messagesButtonHtml(portal)}
           ${notificationBellHtml()}
           ${themeToggleButtonHtml({ compact: false })}

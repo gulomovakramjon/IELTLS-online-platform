@@ -9,6 +9,7 @@ import {
   home,
   defaultTeacherHome,
   getFilteredNavGroups,
+  headerClockPillHtml,
   themeToggleButtonHtml,
   wireSharedShellBehaviors,
 } from './shared-shell.js';
@@ -61,6 +62,7 @@ export function mountMobileShell(app, { profile, portal, studentFocus = false })
         </div>
 
         <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          ${headerClockPillHtml({ compact: true })}
           ${messagesButtonHtml(portal)}
           ${notificationBellHtml()}
           ${themeToggleButtonHtml({ compact: true })}

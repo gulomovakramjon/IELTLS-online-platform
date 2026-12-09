@@ -174,6 +174,35 @@ export const NAV = Object.fromEntries(
   Object.entries(NAV_GROUPS).map(([k, groups]) => [k, groups.flatMap((g) => g.items)])
 );
 
+export function formatNumericDate(now = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}`;
+}
+
+export function formatNumericTime(now = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+}
+
+export function headerClockPillHtml({ compact = false } = {}) {
+  const now = new Date();
+  const d = formatNumericDate(now);
+  const t = formatNumericTime(now);
+  if (compact) {
+    return `
+      <div id="bp-header-clock" class="bp-nav-icon-btn neu-inset-sm inline-flex h-10 shrink-0 flex-col items-center justify-center rounded-2xl px-2 font-mono leading-tight text-[var(--bp-ink-primary)] select-none" title="${d} ${t}" aria-label="Date and time">
+        <span data-hdr-date class="text-[9.5px] font-bold tracking-tight">${d}</span>
+        <span data-hdr-time class="text-[9.5px] font-semibold text-[var(--bp-ink-muted)]">${t}</span>
+      </div>`;
+  }
+  return `
+    <div id="bp-header-clock" class="bp-nav-icon-btn neu-inset-sm inline-flex h-10 shrink-0 items-center gap-1.5 rounded-2xl px-3 font-mono text-[11px] font-bold text-[var(--bp-ink-primary)] select-none" title="${d} ${t}" aria-label="Date and time">
+      <span data-hdr-date>${d}</span>
+      <span class="text-[var(--bp-ink-muted)]">·</span>
+      <span data-hdr-time class="text-[var(--bp-ink-secondary)]">${t}</span>
+    </div>`;
+}
+
 export function themeToggleButtonHtml({ compact = false } = {}) {
   const isDark = getTheme() === 'dark';
   const btnSize = compact ? 'h-10 w-10' : 'h-10 w-10 sm:w-auto sm:px-3';
@@ -251,6 +280,15 @@ export function wireSharedShellBehaviors({ profile, studentFocus = false }) {
     };
   });
 
+  const updateHeaderClock = () => {
+    const now = new Date();
+    const d = formatNumericDate(now);
+    const t = formatNumericTime(now);
+    qsa('[data-hdr-date]').forEach((el) => { el.textContent = d; });
+    qsa('[data-hdr-time]').forEach((el) => { el.textContent = t; });
+  };
+  const headerClockTimer = window.setInterval(updateHeaderClock, 30000);
+
   const stopNotifs = initNotificationCenter(profile);
   const stopHeaderMsgs = initHeaderMessages(profile);
   if (!studentFocus) {
@@ -263,6 +301,7 @@ export function wireSharedShellBehaviors({ profile, studentFocus = false }) {
 
   return () => {
     if (rafId != null) cancelAnimationFrame(rafId);
+    window.clearInterval(headerClockTimer);
     window.removeEventListener('scroll', onScroll);
     window.removeEventListener('bp:profile-updated', onProfileUpdated);
     window.removeEventListener('bp:practice-updated', onPracticeUpdated);
