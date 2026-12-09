@@ -53,20 +53,20 @@ export function mountMobileShell(app, { profile, portal, studentFocus = false })
   <div class="bp-mobile-shell min-h-[100dvh] w-full overflow-x-clip">
     <!-- Spacious Mobile Scroll-Adaptive Top Bar (safe-area-inset-top aware) -->
     <header id="bp-top-header" data-scrolled="false" data-nav-compact="false" class="bp-mobile-header fixed inset-x-0 top-0 z-30 border-b border-[var(--bp-border)] bg-bg/95 backdrop-blur-md">
-      <div class="mx-auto flex h-16 w-full items-center justify-between gap-3 px-3.5 sm:px-5">
-        <div class="flex min-w-0 shrink-0 items-center gap-2">
+      <div class="mx-auto flex h-16 w-full items-center justify-between gap-1.5 px-2.5 sm:gap-3 sm:px-5">
+        <div class="flex min-w-0 shrink items-center gap-1.5 overflow-hidden">
           ${studentFocus
-            ? `<a href="#/student/dashboard" class="bp-nav-icon-btn neu-raised-sm inline-flex h-10 items-center gap-1 rounded-2xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98]">${icon('arrowLeft', 'h-4 w-4')}<span class="bp-nav-label">Back</span></a>`
-            : `<a href="#${home(profile)}" class="bp-nav-icon-btn inline-flex shrink-0 items-center rounded-2xl py-1 pr-1 focus:outline-none">${brandWordmark('text-lg', { compact: true })}</a>`
+            ? `<a href="#/student/dashboard" class="bp-nav-icon-btn neu-raised-sm inline-flex h-9 items-center gap-1 rounded-xl px-2.5 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98]">${icon('arrowLeft', 'h-4 w-4')}<span class="bp-nav-label">Back</span></a>`
+            : `<a href="#${home(profile)}" class="bp-nav-icon-btn bp-mobile-brand inline-flex min-w-0 items-center rounded-xl py-1 focus:outline-none">${brandWordmark('text-[15px] sm:text-lg', { compact: true })}</a>`
           }
         </div>
 
-        <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div class="flex shrink-0 items-center gap-1 sm:gap-2">
           ${headerClockPillHtml({ compact: true })}
           ${messagesButtonHtml(portal)}
           ${notificationBellHtml()}
           ${themeToggleButtonHtml({ compact: true })}
-          <button type="button" id="signout" class="bp-nav-icon-btn neu-raised-sm inline-flex h-10 w-10 items-center justify-center rounded-2xl text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer" title="Sign out" aria-label="Sign out">
+          <button type="button" id="signout" class="bp-nav-icon-btn neu-raised-sm inline-flex h-9 w-9 items-center justify-center rounded-xl text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer sm:h-10 sm:w-10 sm:rounded-2xl" title="Sign out" aria-label="Sign out">
             ${icon('logout', 'h-4 w-4')}
           </button>
         </div>

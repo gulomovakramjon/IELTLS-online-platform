@@ -190,9 +190,9 @@ export function headerClockPillHtml({ compact = false } = {}) {
   const t = formatNumericTime(now);
   if (compact) {
     return `
-      <div id="bp-header-clock" class="bp-nav-icon-btn neu-inset-sm inline-flex h-10 shrink-0 flex-col items-center justify-center rounded-2xl px-2 font-mono leading-tight text-[var(--bp-ink-primary)] select-none" title="${d} ${t}" aria-label="Date and time">
-        <span data-hdr-date class="text-[9.5px] font-bold tracking-tight">${d}</span>
-        <span data-hdr-time class="text-[9.5px] font-semibold text-[var(--bp-ink-muted)]">${t}</span>
+      <div id="bp-header-clock" class="bp-nav-icon-btn bp-mobile-clock neu-inset-sm inline-flex h-9 shrink-0 flex-col items-center justify-center rounded-xl px-1.5 font-mono leading-[1.1] text-[var(--bp-ink-primary)] select-none" title="${d} ${t}" aria-label="Date and time">
+        <span data-hdr-date class="text-[8.5px] font-bold tracking-tight">${d}</span>
+        <span data-hdr-time class="text-[8.5px] font-semibold text-[var(--bp-ink-muted)]">${t}</span>
       </div>`;
   }
   return `
