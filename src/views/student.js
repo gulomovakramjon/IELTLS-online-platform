@@ -190,13 +190,9 @@ export async function planView(root, { profile }) {
             </div>
           </section>` : ''}
 
-        <!-- Page Header: Neumorphic Date/Time Pill + Greeting + Scannable Status Bar -->
+        <!-- Page Header: Greeting + Scannable Status Bar (Date/Time moved to Top Header) -->
         <section class="page-head">
-          <div class="bp-date-pill pill pill-well">
-            ${icon('planner', 'h-3.5 w-3.5 text-[var(--bp-lime-start)]')}
-            <span id="bp-live-clock" class="font-mono text-[11px] tracking-wider">${esc(formatLiveClock())}</span>
-          </div>
-          <h1 class="mt-2">${getGreeting()}, ${esc(firstName)}</h1>
+          <h1>${getGreeting()}, ${esc(firstName)}</h1>
           <div class="bp-status-bar" aria-label="Daily task status">
             <a href="#/student/daily-todo" class="pill pill-well bp-status-chip">
               <span class="${pendingTasks.length ? 'text-[var(--bp-amber)]' : 'text-[var(--bp-lime-start)]'}">${icon(pendingTasks.length ? 'tracker' : 'check', 'h-3.5 w-3.5')}</span>
