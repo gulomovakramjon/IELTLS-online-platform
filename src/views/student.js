@@ -26,9 +26,9 @@ function getGreeting() {
 
 function formatLiveClock() {
   const now = new Date();
-  const datePart = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const datePart = now.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).toUpperCase();
   const timePart = now.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-  return `${datePart} · ${timePart}`;
+  return `${datePart} • ${timePart}`;
 }
 
 function formatCutoffCountdown() {
@@ -53,13 +53,49 @@ function shortStopLabel(t, idx) {
   return word.length > 10 ? `${word.slice(0, 9)}…` : word;
 }
 
-function renderFlightTrack(tasks, comp) {
-  if (!tasks.length) return '';
-  const shown = tasks.slice(0, 6);
-  const next = shown.find((t) => !comp.get(t.id)?.completed);
+function orderRouteTasks(tasks, comp) {
+  const completed = [];
+  const incomplete = [];
+  tasks.forEach((t, idx) => {
+    const rec = comp.get(t.id);
+    if (rec?.completed) {
+      const ts = rec.completed_at ? new Date(rec.completed_at).getTime() : Number.MAX_SAFE_INTEGER;
+      completed.push({ task: t, ts: Number.isNaN(ts) ? Number.MAX_SAFE_INTEGER : ts, idx });
+    } else {
+      incomplete.push(t);
+    }
+  });
+  completed.sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : a.idx - b.idx));
+  const completedTasks = completed.map((x) => x.task);
+  return {
+    orderedTasks: [...completedTasks, ...incomplete],
+    completedTasks,
+    incompleteTasks: incomplete,
+  };
+}
+
+function calcRouteFillPct(doneCount, totalCount) {
+  if (totalCount <= 0 || doneCount <= 0) return 0;
+  if (doneCount >= totalCount) return 100;
+  if (totalCount === 1) return 100;
+  return Math.min(100, Math.max(0, ((doneCount - 0.5) / (totalCount - 1)) * 100));
+}
+
+function renderFlightTrack(orderedTasks, comp) {
+  if (!orderedTasks.length) return '';
+  const shown = orderedTasks.slice(0, 6);
+  const total = shown.length;
   const doneCount = shown.filter((t) => comp.get(t.id)?.completed).length;
+  const next = shown.find((t) => !comp.get(t.id)?.completed);
+  const fillPct = calcRouteFillPct(doneCount, total);
+  const edgePct = total > 1 ? 100 / (2 * total) : 0;
+
   return `
-    <div class="route" role="progressbar" aria-label="Daily tasks completed" aria-valuenow="${doneCount}" aria-valuemin="0" aria-valuemax="${shown.length}">
+    <div class="route" role="progressbar" aria-label="Daily tasks completed" aria-valuenow="${doneCount}" aria-valuemin="0" aria-valuemax="${total}">
+      ${total > 1 ? `
+        <div class="route-track" style="left:${edgePct}%;right:${edgePct}%;">
+          <div class="route-fill" style="width:${fillPct}%"></div>
+        </div>` : ''}
       ${shown.map((t, i) => {
         const isDone = Boolean(comp.get(t.id)?.completed);
         const isActive = Boolean(next && next.id === t.id);
@@ -119,12 +155,12 @@ export async function planView(root, { profile }) {
 
     const tasks = todoRes.tasks || [];
     const comp = todoRes.completions || new Map();
-    const totalTasks = tasks.length;
-    const doneTasks = tasks.filter((t) => comp.get(t.id)?.completed).length;
-    const autoCount = tasks.filter((t) => comp.get(t.id)?.completed && comp.get(t.id)?.verified_by === 'auto').length;
-    const pendingTasks = tasks.filter((t) => !comp.get(t.id)?.completed);
-    const pct = totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 0;
-    const nextTask = pendingTasks[0] || null;
+    const { orderedTasks, completedTasks, incompleteTasks } = orderRouteTasks(tasks, comp);
+    const totalTasks = orderedTasks.length;
+    const doneTasks = completedTasks.length;
+    const autoCount = completedTasks.filter((t) => comp.get(t.id)?.verified_by === 'auto').length;
+    const pendingTasks = incompleteTasks;
+    const nextTask = incompleteTasks[0] || null;
     const nextDue = nextTask ? formatDueLabel(nextTask.due_at, nextTask.task_category === 'daily_skill_reminder') : null;
 
     // Show inline Download App banner ONLY on Mobile (<1024px) where header omits the install pill (zero duplication!)
@@ -134,9 +170,9 @@ export async function planView(root, { profile }) {
     const nextSkillIcon = nextTask?.linked_skill && SKILLS.includes(nextTask.linked_skill) ? nextTask.linked_skill : 'tracker';
 
     root.innerHTML = `
-      <div class="mx-auto max-w-5xl space-y-6">
+      <div class="bp-home-wrap mx-auto max-w-5xl space-y-4 sm:space-y-6">
         ${showAppNotice ? `
-          <section id="bp-app-banner" class="bp-enter neu-card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <section id="bp-app-banner" class="bp-enter neu-card flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4 sm:px-5">
             <div class="flex items-center gap-3">
               <span class="skill-icon-well">${icon('smartphone', 'h-5 w-5')}</span>
               <div class="min-w-0">
@@ -154,18 +190,29 @@ export async function planView(root, { profile }) {
             </div>
           </section>` : ''}
 
-        <!-- Page Header: Greeting + Single Deadline Line -->
+        <!-- Page Header: Neumorphic Date/Time Pill + Greeting + Scannable Status Bar -->
         <section class="page-head">
-          <p id="bp-live-clock" class="font-mono text-xs uppercase tracking-widest text-[var(--bp-ink-muted)]">${esc(formatLiveClock())}</p>
-          <h1 class="mt-1">${getGreeting()}, ${esc(firstName)}</h1>
-          <p class="sub">
-            ${pendingTasks.length
-              ? `${pendingTasks.length} of ${totalTasks} tasks left today. Closes at 11:59 PM, <span id="bp-cutoff-cd" class="tnum font-semibold text-[var(--bp-ink-primary)]">${esc(formatCutoffCountdown())}</span>.`
-              : 'All tasks done for today. Your rank points are unlocked.'}
-          </p>
+          <div class="bp-date-pill pill pill-well">
+            ${icon('planner', 'h-3.5 w-3.5 text-[var(--bp-lime-start)]')}
+            <span id="bp-live-clock" class="font-mono text-[11px] tracking-wider">${esc(formatLiveClock())}</span>
+          </div>
+          <h1 class="mt-2">${getGreeting()}, ${esc(firstName)}</h1>
+          <div class="bp-status-bar" aria-label="Daily task status">
+            <a href="#/student/daily-todo" class="pill pill-well bp-status-chip">
+              <span class="${pendingTasks.length ? 'text-[var(--bp-amber)]' : 'text-[var(--bp-lime-start)]'}">${icon(pendingTasks.length ? 'tracker' : 'check', 'h-3.5 w-3.5')}</span>
+              <span class="tnum">${pendingTasks.length ? `${pendingTasks.length} of ${totalTasks} left` : `All ${totalTasks} done`}</span>
+            </a>
+            ${pendingTasks.length ? `
+              <div class="pill pill-well bp-status-chip">
+                <span class="text-[var(--bp-ink-secondary)]">${icon('clock', 'h-3.5 w-3.5')}</span>
+                <span>Closes 11:59 PM</span>
+                <span id="bp-cutoff-cd" class="pill pill-lime bp-countdown-pill tnum">${esc(formatCutoffCountdown())}</span>
+              </div>` : `
+              <span class="pill pill-lime bp-status-chip">Rank points unlocked</span>`}
+          </div>
         </section>
 
-        <!-- Primary 2-Column Home Grid: Today's Route (left) + Vertical Stats List (right) -->
+        <!-- Primary 2-Column Home Grid: Today's Route (left) + Stats (right on desktop, compact container on mobile) -->
         <div class="home-grid">
           <section class="neu-card today-card">
             <div class="today-head">
@@ -173,7 +220,7 @@ export async function planView(root, { profile }) {
               <span class="m tnum">${doneTasks} of ${totalTasks} done${autoCount ? ` · ${autoCount} verified` : ''}</span>
             </div>
 
-            ${renderFlightTrack(tasks, comp)}
+            ${renderFlightTrack(orderedTasks, comp)}
 
             ${nextTask ? `
               <div class="next-up${nextDue?.overdue ? ' late' : ''}">
@@ -185,20 +232,20 @@ export async function planView(root, { profile }) {
                     ${nextTask.description ? `${esc(nextTask.description)} · ` : ''}<span class="due${nextDue?.overdue ? ' late' : ''}">${esc(nextDue?.text || 'Due Today · 11:59 PM')}</span>
                   </div>
                 </div>
-                <a href="${taskHref(nextTask)}" class="btn btn-lime btn-sm shrink-0">Start practice</a>
+                <a href="${taskHref(nextTask)}" class="btn btn-lime btn-sm shrink-0 next-cta">Start practice</a>
               </div>` : `
               <div class="next-up won">
                 <span class="skill-icon-well">${icon('check', 'h-5 w-5')}</span>
                 <div class="next-txt">
-                  <div class="next-title">All tasks verified</div>
+                  <div class="next-title">All tasks completed for today</div>
                   <div class="m">${myRank.points > 0 ? `${myRank.points} verified pts · Rank #${myRank.rank}` : 'Daily completion 100% — great work today!'}</div>
                 </div>
-                <a href="#/student/profile?tab=overview&section=leaderboard" class="btn btn-neu btn-sm shrink-0">View rank</a>
+                <a href="#/student/profile?tab=overview&section=leaderboard" class="btn btn-neu btn-sm shrink-0 next-cta">View rank</a>
               </div>`}
           </section>
 
           <section class="neu-card stats" aria-label="Your stats">
-            <button type="button" id="bp-step-target" class="stat" title="Click to adjust Target Band (+0.5)">
+            <button type="button" id="bp-step-target" class="stat stat-band" title="Click to adjust Target Band (+0.5)">
               ${icon('target', 'h-5 w-5')}
               <div class="stat-b">
                 <div class="stat-k">Current band</div>
@@ -207,55 +254,57 @@ export async function planView(root, { profile }) {
               </div>
             </button>
 
-            ${editingDate
-              ? `<div class="stat">
-                  ${icon('planner', 'h-5 w-5')}
-                  <div class="stat-b">
-                    <div class="stat-k">IELTS exam date</div>
-                    <div class="mt-1 flex items-center gap-2">
-                      <input id="bp-exam-input" type="date" class="neu-inset-sm min-w-0 flex-1 rounded-xl px-2.5 py-1.5 font-mono text-xs text-[var(--bp-ink-primary)] focus:outline-none" value="${esc(exam.saved)}">
-                      <button type="button" id="bp-exam-save" class="btn btn-lime btn-sm">Save</button>
+            <div class="stats-subgrid">
+              ${editingDate
+                ? `<div class="stat stat-sub stat-sub-edit">
+                    ${icon('planner', 'h-5 w-5')}
+                    <div class="stat-b">
+                      <div class="stat-k">IELTS exam</div>
+                      <div class="mt-1 flex items-center gap-2">
+                        <input id="bp-exam-input" type="date" class="neu-inset-sm min-w-0 flex-1 rounded-xl px-2.5 py-1.5 font-mono text-xs text-[var(--bp-ink-primary)] focus:outline-none" value="${esc(exam.saved)}">
+                        <button type="button" id="bp-exam-save" class="btn btn-lime btn-sm">Save</button>
+                      </div>
                     </div>
-                  </div>
-                </div>`
-              : `<button type="button" id="bp-exam-btn" class="stat" title="Set your IELTS exam date">
-                  ${icon('planner', 'h-5 w-5')}
-                  <div class="stat-b">
-                    <div class="stat-k">IELTS exam</div>
-                    <div class="stat-v tnum">${exam.days != null ? `${exam.days} days left` : 'Set your exam date'}</div>
-                  </div>
-                </button>`
-            }
+                  </div>`
+                : `<button type="button" id="bp-exam-btn" class="stat stat-sub" title="Set your IELTS exam date">
+                    ${icon('planner', 'h-5 w-5')}
+                    <div class="stat-b">
+                      <div class="stat-k">IELTS exam</div>
+                      <div class="stat-v tnum">${exam.days != null ? `${exam.days}d left` : 'Set date'}</div>
+                    </div>
+                  </button>`
+              }
 
-            <div class="stat" title="Active Hours Practiced (auto-pauses when idle)">
-              ${icon('clock', 'h-5 w-5')}
-              <div class="stat-b">
-                <div class="stat-k">Practice time</div>
-                <div class="stat-v tnum" data-practice-hrs>${esc(formatPracticeHours(myRank.practice_seconds || profile.practice_seconds))}</div>
-              </div>
-            </div>
-
-            <a href="#/student/profile?tab=overview&section=leaderboard" class="stat" title="View your ranking & class leaderboard">
-              ${icon(isLocked ? 'lock' : 'trophy', 'h-5 w-5')}
-              <div class="stat-b">
-                <div class="stat-k">Rank</div>
-                <div class="stat-v">
-                  ${esc(myRank.tierInfo.tier)}
-                  <small class="tnum">
-                    ${isLocked
-                      ? `· finish ${Math.max(1, myRank.tasks_total - myRank.tasks_completed)} more to unlock`
-                      : myRank.points > 0
-                        ? `· #${myRank.rank} (${myRank.points} pts)`
-                        : '· 0 pts'}
-                  </small>
+              <div class="stat stat-sub" title="Active Hours Practiced (auto-pauses when idle)">
+                ${icon('clock', 'h-5 w-5')}
+                <div class="stat-b">
+                  <div class="stat-k">Practice time</div>
+                  <div class="stat-v tnum" data-practice-hrs>${esc(formatPracticeHours(myRank.practice_seconds || profile.practice_seconds))}</div>
                 </div>
               </div>
-            </a>
+
+              <a href="#/student/profile?tab=overview&section=leaderboard" class="stat stat-sub" title="View your ranking & class leaderboard">
+                ${icon(isLocked ? 'lock' : 'trophy', 'h-5 w-5')}
+                <div class="stat-b">
+                  <div class="stat-k">Rank</div>
+                  <div class="stat-v">
+                    <span class="stat-rank-main">${isLocked ? 'Locked' : myRank.points > 0 ? `#${myRank.rank}` : esc(myRank.tierInfo.tier)}</span>
+                    <small class="tnum stat-rank-sub">
+                      ${isLocked
+                        ? `· ${Math.max(1, myRank.tasks_total - myRank.tasks_completed)} left`
+                        : myRank.points > 0
+                          ? `· ${esc(myRank.tierInfo.tier)}`
+                          : '· 0 pts'}
+                    </small>
+                  </div>
+                </div>
+              </a>
+            </div>
           </section>
         </div>
 
         <!-- 4-Skill Practice Row -->
-        <div>
+        <div class="bp-practice-sec">
           <h2 class="sec-h">Practice</h2>
           ${renderSkillTiles(tasks, comp)}
         </div>
