@@ -217,6 +217,16 @@ html, body, .neu-raised, .neu-raised-sm, .neu-pressed, .neu-inset, .neu-inset-sm
   box-shadow: var(--raise);
   transition: box-shadow 0.2s ease, transform 0.2s var(--ease), border-color 0.15s, background-color 0.3s;
 }
+/* Subtle visible borders on Home dashboard boxes (both desktop & mobile) */
+.bp-home-wrap .neu-card {
+  border: 1.5px solid var(--rim);
+}
+.bp-home-wrap .next-up {
+  border: 1.5px solid var(--rim);
+}
+.bp-home-wrap .bp-status-chip {
+  border: 1px solid var(--rim);
+}
 .neu-card.click:hover {
   transform: translateY(-2px);
   box-shadow: 10px 10px 22px var(--sh-d), -10px -10px 22px var(--sh-l);
@@ -589,7 +599,7 @@ button.stat:hover .stat-v, a.stat:hover .stat-v { color: var(--lime); }
     overflow: visible;
   }
   .stats-subgrid .stat-sub {
-    border-top: 0;
+    border: 1.5px solid var(--rim);
     border-radius: 14px;
     background: var(--bp-surface-base);
     box-shadow: var(--raise-sm);
