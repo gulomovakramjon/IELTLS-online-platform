@@ -248,7 +248,7 @@ export function openProfileInspectorModal(row, { isMe = false } = {}) {
           <p class="font-mono text-[11px] text-[var(--bp-ink-secondary)]">
             ${t.nextTier
               ? (r.points === 0
-                ? 'Complete 100% of assigned daily tasks to unlock Bronze tier'
+                ? 'Complete a graded IELTS CDI test to unlock Bronze tier'
                 : `${t.pointsToNext} pts to reach ${esc(t.nextTier)}`)
               : 'Top IELTS tier unlocked — Band 8+ Club!'}
           </p>
