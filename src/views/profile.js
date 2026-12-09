@@ -86,22 +86,7 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
             </div>
           </section>
 
-          ${me.tasks_total > 0 && me.tasks_completed < me.tasks_total ? `
-            <!-- Mandatory 100% Daily Tasks Gate Banner -->
-            <section class="bp-enter bp-delay-2 neu-raised flex flex-col gap-3 rounded-[24px] border border-[var(--bp-amber)]/45 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div class="flex items-start gap-3">
-                <span class="neu-raised-sm grid h-10 w-10 shrink-0 place-items-center rounded-2xl text-[var(--bp-amber)]">${icon('lock', 'h-5 w-5')}</span>
-                <div>
-                  <p class="font-display text-base font-bold uppercase text-[var(--bp-ink-primary)]">Rank Points Locked Until All Daily Tasks Are Verified</p>
-                  <p class="mt-0.5 text-xs text-[var(--bp-ink-secondary)]">
-                    <strong>${me.tasks_completed} of ${me.tasks_total}</strong> assigned daily tasks completed — finish all tasks to unlock your rank points.
-                  </p>
-                </div>
-              </div>
-              <a href="#/student/daily-todo" class="btn btn-primary min-h-[44px] shrink-0 px-4 py-2 text-xs">Finish Daily Tasks →</a>
-            </section>` : ''}
-
-          <!-- Student Ranking Progression Card -->
+          <!-- Student Ranking Progression Card (Strictly CDI IELTS Test Results) -->
           <section class="bp-enter bp-delay-2 neu-raised space-y-4 rounded-[24px] p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2.5">
@@ -114,7 +99,7 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
                   <p class="text-xs text-[var(--bp-ink-secondary)]">
                     ${tierInfo.nextTier
                       ? (me.points === 0
-                        ? 'Complete 100% of assigned daily tasks or a graded CDI mock to unlock Bronze tier'
+                        ? 'Complete a graded IELTS CDI test to unlock Bronze tier'
                         : `${tierInfo.pointsToNext} more verified points to reach ${esc(tierInfo.nextTier)}`)
                       : 'Maximum BandPilot Rank achieved — Band 8+ Club!'}
                   </p>
@@ -125,18 +110,14 @@ export async function profileView(root, { profile, query, initialTab } = {}) {
 
             ${neuProgressHtml(tierInfo.pct, 100)}
 
-            <div class="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
+            <div class="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
               <div class="neu-inset-sm rounded-2xl px-3.5 py-2.5">
-                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">100% Daily Tasks Gate</p>
-                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">+20 on-time · +5 overdue · +25 bonus</p>
-              </div>
-              <div class="neu-inset-sm rounded-2xl px-3.5 py-2.5">
-                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">CDI Test Quality</p>
-                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">Band score × 15 verified pts</p>
+                <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">CDI Test Results Only</p>
+                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">Calculated strictly from graded IELTS CDI tests</p>
               </div>
               <div class="neu-inset-sm rounded-2xl px-3.5 py-2.5">
                 <p class="font-mono text-[10px] uppercase text-[var(--bp-ink-muted)]">Tie-Breakers</p>
-                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">Avg Band → Hours → On-Time → Speed</p>
+                <p class="mt-0.5 font-semibold text-[var(--bp-ink-primary)]">Avg Band → Hours Practiced → Speed</p>
               </div>
             </div>
           </section>

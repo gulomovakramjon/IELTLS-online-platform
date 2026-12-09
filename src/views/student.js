@@ -165,8 +165,6 @@ export async function planView(root, { profile }) {
 
     // Show inline Download App banner ONLY on Mobile (<1024px) where header omits the install pill (zero duplication!)
     const showAppNotice = window.innerWidth < 1024 && !isAppInstalled() && localStorage.getItem('bp-app-notice-dismissed') !== '1';
-    const isLocked = myRank.tasks_total > 0 && myRank.tasks_completed < myRank.tasks_total;
-    const bandPct = estOverall != null ? Math.min(100, Math.round((Number(estOverall) / Math.max(1, targetBand)) * 100)) : 0;
     const nextSkillIcon = nextTask?.linked_skill && SKILLS.includes(nextTask.linked_skill) ? nextTask.linked_skill : 'tracker';
 
     root.innerHTML = `
@@ -204,7 +202,7 @@ export async function planView(root, { profile }) {
                 <span>Closes 11:59 PM</span>
                 <span id="bp-cutoff-cd" class="pill pill-lime bp-countdown-pill tnum">${esc(formatCutoffCountdown())}</span>
               </div>` : `
-              <span class="pill pill-lime bp-status-chip">Rank points unlocked</span>`}
+              <span class="pill pill-lime bp-status-chip">All daily tasks complete</span>`}
           </div>
         </section>
 
@@ -241,15 +239,6 @@ export async function planView(root, { profile }) {
           </section>
 
           <section class="neu-card stats" aria-label="Your stats">
-            <button type="button" id="bp-step-target" class="stat stat-band" title="Click to adjust Target Band (+0.5)">
-              ${icon('target', 'h-5 w-5')}
-              <div class="stat-b">
-                <div class="stat-k">Current band</div>
-                <div class="stat-v tnum">${fmtBand(estOverall)} <small>of ${targetBand.toFixed(1)} target</small></div>
-                <div class="prog-track"><div class="prog-fill" style="width:${bandPct}%"></div></div>
-              </div>
-            </button>
-
             <div class="stats-subgrid">
               ${editingDate
                 ? `<div class="stat stat-sub stat-sub-edit">
@@ -279,18 +268,16 @@ export async function planView(root, { profile }) {
                 </div>
               </div>
 
-              <a href="#/student/profile?tab=overview&section=leaderboard" class="stat stat-sub" title="View your ranking & class leaderboard">
-                ${icon(isLocked ? 'lock' : 'trophy', 'h-5 w-5')}
+              <a href="#/student/profile?tab=overview&section=leaderboard" class="stat stat-sub" title="View your CDI test ranking & class leaderboard">
+                ${icon('trophy', 'h-5 w-5')}
                 <div class="stat-b">
                   <div class="stat-k">Rank</div>
                   <div class="stat-v">
-                    <span class="stat-rank-main">${isLocked ? 'Locked' : myRank.points > 0 ? `#${myRank.rank}` : esc(myRank.tierInfo.tier)}</span>
+                    <span class="stat-rank-main">${myRank.points > 0 ? `#${myRank.rank}` : esc(myRank.tierInfo.tier)}</span>
                     <small class="tnum stat-rank-sub">
-                      ${isLocked
-                        ? `· ${Math.max(1, myRank.tasks_total - myRank.tasks_completed)} left`
-                        : myRank.points > 0
-                          ? `· ${esc(myRank.tierInfo.tier)}`
-                          : '· 0 pts'}
+                      ${myRank.points > 0
+                        ? `· ${esc(myRank.tierInfo.tier)} (${myRank.points} pts)`
+                        : '· CDI tests only'}
                     </small>
                   </div>
                 </div>
