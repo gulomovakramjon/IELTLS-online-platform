@@ -118,7 +118,6 @@ export const NAV_GROUPS = {
       label: 'PROGRESS',
       items: [
         ['/student/profile?tab=overview&section=leaderboard', 'Leaderboard', 'trophy'],
-        ['/student/profile', 'Profile', 'user'],
       ],
     },
   ],
