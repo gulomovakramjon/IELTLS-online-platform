@@ -12,8 +12,7 @@ import {
   home,
   defaultTeacherHome,
   getFilteredNavGroups,
-  displayPopoverHtml,
-  inlineDisplayControlsHtml,
+  themeToggleButtonHtml,
   wireSharedShellBehaviors,
 } from './shared-shell.js';
 
@@ -57,7 +56,7 @@ export function mountDesktopShell(app, { profile, portal, studentFocus = false }
             </button>` : ''}
           ${messagesButtonHtml(portal)}
           ${notificationBellHtml()}
-          ${studentFocus ? inlineDisplayControlsHtml() : displayPopoverHtml({ compact: false })}
+          ${themeToggleButtonHtml({ compact: false })}
           <button type="button" id="signout" class="bp-nav-icon-btn neu-raised-sm inline-flex h-10 items-center justify-center gap-1.5 rounded-2xl px-3 text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer" title="Sign out" aria-label="Sign out">
             ${icon('logout', 'h-4 w-4')}<span class="bp-nav-label">Exit</span>
           </button>

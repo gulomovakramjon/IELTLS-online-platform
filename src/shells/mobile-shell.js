@@ -9,7 +9,7 @@ import {
   home,
   defaultTeacherHome,
   getFilteredNavGroups,
-  displayPopoverHtml,
+  themeToggleButtonHtml,
   wireSharedShellBehaviors,
 } from './shared-shell.js';
 
@@ -49,7 +49,7 @@ export function mountMobileShell(app, { profile, portal, studentFocus = false })
     </div>` : '';
 
   app.innerHTML = `
-  <div class="bp-mobile-shell min-h-[100dvh] w-full overflow-x-hidden">
+  <div class="bp-mobile-shell min-h-[100dvh] w-full overflow-x-clip">
     <!-- Spacious Mobile Scroll-Adaptive Top Bar (safe-area-inset-top aware) -->
     <header id="bp-top-header" data-scrolled="false" data-nav-compact="false" class="bp-mobile-header fixed inset-x-0 top-0 z-30 border-b border-[var(--bp-border)] bg-bg/95 backdrop-blur-md">
       <div class="mx-auto flex h-16 w-full items-center justify-between gap-3 px-3.5 sm:px-5">
@@ -63,7 +63,7 @@ export function mountMobileShell(app, { profile, portal, studentFocus = false })
         <div class="flex shrink-0 items-center gap-1.5 sm:gap-2">
           ${messagesButtonHtml(portal)}
           ${notificationBellHtml()}
-          ${displayPopoverHtml({ compact: true })}
+          ${themeToggleButtonHtml({ compact: true })}
           <button type="button" id="signout" class="bp-nav-icon-btn neu-raised-sm inline-flex h-10 w-10 items-center justify-center rounded-2xl text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer" title="Sign out" aria-label="Sign out">
             ${icon('logout', 'h-4 w-4')}
           </button>
@@ -72,7 +72,7 @@ export function mountMobileShell(app, { profile, portal, studentFocus = false })
     </header>
 
     <!-- Mobile Workspace (clears fixed top header + safe area + bottom dock) -->
-    <div class="bp-mobile-workspace mx-auto w-full px-3.5 ${studentFocus ? 'pb-12' : 'pb-28'} sm:px-5">
+    <div class="bp-mobile-workspace mx-auto w-full px-3.5 ${studentFocus ? 'pb-12' : 'pb-32'} sm:px-5">
       ${mobileRoleSwitcher}
       <main id="view" class="min-w-0 w-full">
         <div id="view-inner" class="space-y-5"></div>

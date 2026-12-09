@@ -7,17 +7,16 @@ import { avatarHtml } from '../lib/profile-utils.js';
 import { formatPracticeHours } from '../lib/practice-tracker.js';
 import { mountInstallCornerPopup, triggerAppInstall } from '../lib/pwa.js';
 
-/* ---------- Theme Engine (Light / Dark / Contrast) & Font Scaler (16px-24px) ---------- */
+/* ---------- Theme Engine (Direct Light / Dark Toggle) & Font Scaler ---------- */
 export const THEMES = [
   ['light', 'Light', 'sun'],
   ['dark', 'Dark', 'moon'],
-  ['contrast', 'CDI', 'contrast'],
 ];
 export const FONT_STEPS = [16, 18, 20, 22, 24];
 
 export function getTheme() {
   const saved = localStorage.getItem('bp-theme');
-  if (saved && ['light', 'dark', 'contrast'].includes(saved)) return saved;
+  if (saved === 'light' || saved === 'dark') return saved;
   try {
     if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
   } catch { /* ignore */ }
@@ -25,14 +24,18 @@ export function getTheme() {
 }
 
 export function applyTheme(t) {
-  const safe = ['light', 'dark', 'contrast'].includes(t) ? t : 'light';
+  const safe = t === 'dark' ? 'dark' : 'light';
   localStorage.setItem('bp-theme', safe);
   document.documentElement.dataset.theme = safe;
-  qsa('[data-set-theme]').forEach((b) => {
-    const active = b.dataset.setTheme === safe;
-    b.className = `inline-flex items-center justify-center gap-1 rounded-xl px-2.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-      active ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]'
-    }`;
+  qsa('[data-theme-toggle]').forEach((b) => {
+    const isDark = safe === 'dark';
+    const icSlot = b.querySelector('[data-theme-icon]');
+    if (icSlot) icSlot.innerHTML = icon(isDark ? 'moon' : 'sun', 'h-4 w-4');
+    const lblSlot = b.querySelector('[data-theme-label]');
+    if (lblSlot) lblSlot.textContent = isDark ? 'Dark' : 'Light';
+    b.title = isDark ? 'Switch to Light mode' : 'Switch to Dark mode';
+    b.setAttribute('aria-label', isDark ? 'Switch to Light mode' : 'Switch to Dark mode');
+    b.setAttribute('aria-pressed', String(isDark));
   });
 }
 
@@ -171,47 +174,17 @@ export const NAV = Object.fromEntries(
   Object.entries(NAV_GROUPS).map(([k, groups]) => [k, groups.flatMap((g) => g.items)])
 );
 
-export function inlineDisplayControlsHtml() {
+export function themeToggleButtonHtml({ compact = false } = {}) {
+  const isDark = getTheme() === 'dark';
+  const btnSize = compact ? 'h-10 w-10' : 'h-10 w-10 sm:w-auto sm:px-3';
+  const label = isDark ? 'Dark' : 'Light';
+  const title = isDark ? 'Switch to Light mode' : 'Switch to Dark mode';
   return `
-    <div class="neu-inset hidden items-center gap-0.5 rounded-2xl p-1 sm:flex" role="group" aria-label="Reading font size">
-      <button type="button" data-fs="dec" class="rounded-xl px-2 py-1 font-mono text-xs font-bold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] cursor-pointer" aria-label="Decrease reading font size">A-</button>
-      <button type="button" data-fs="reset" class="rounded-xl px-2 py-1 font-mono text-xs font-bold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] cursor-pointer" aria-label="Reset reading font size">A</button>
-      <button type="button" data-fs="inc" class="rounded-xl px-2 py-1 font-mono text-xs font-bold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] cursor-pointer" aria-label="Increase reading font size">A+</button>
-    </div>
-    <div class="neu-inset hidden items-center gap-0.5 rounded-2xl p-1 md:flex" role="group" aria-label="Theme mode">
-      ${THEMES.map(([id, lbl, ic]) => `<button type="button" data-set-theme="${id}" title="${lbl} mode">${icon(ic, 'h-3.5 w-3.5')}<span class="hidden lg:inline">${lbl}</span></button>`).join('')}
-    </div>`;
-}
-
-export function displayPopoverHtml({ compact = false } = {}) {
-  const btnSize = compact ? 'h-9 w-9' : 'h-10 w-10 sm:w-auto sm:px-3';
-  return `
-    <div class="relative" id="bp-display-wrap">
-      <button type="button" id="bp-display-btn" class="bp-nav-icon-btn neu-raised-sm inline-flex ${btnSize} items-center justify-center gap-1.5 rounded-2xl text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] cursor-pointer" aria-haspopup="true" aria-expanded="false" title="Display settings" aria-label="Display settings">
-        ${icon('sliders', 'h-4 w-4')}${compact ? '' : '<span class="bp-nav-label hidden sm:inline">Display</span>'}
-      </button>
-      <div id="bp-display-pop" class="neu-raised hidden absolute right-0 top-12 z-40 w-64 max-w-[calc(100vw-2rem)] space-y-4 rounded-[22px] p-4" role="dialog" aria-label="Display settings">
-        <div>
-          <div class="mb-2 flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Theme</span>
-          </div>
-          <div class="neu-inset grid grid-cols-3 gap-1 rounded-2xl p-1" role="group" aria-label="Theme mode">
-            ${THEMES.map(([id, lbl, ic]) => `<button type="button" data-set-theme="${id}" title="${lbl} mode">${icon(ic, 'h-3.5 w-3.5')}<span>${lbl}</span></button>`).join('')}
-          </div>
-        </div>
-        <div>
-          <div class="mb-2 flex items-center justify-between">
-            <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Reading Size</span>
-            <span data-fs-label class="font-mono text-[11px] font-bold text-[var(--bp-ink-primary)]">${getFontSize()}px</span>
-          </div>
-          <div class="neu-inset grid grid-cols-3 gap-1 rounded-2xl p-1" role="group" aria-label="Reading font size">
-            <button type="button" data-fs="dec" class="rounded-xl py-1.5 font-mono text-xs font-bold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer" aria-label="Decrease reading font size">A-</button>
-            <button type="button" data-fs="reset" class="rounded-xl py-1.5 font-mono text-xs font-bold text-[var(--bp-ink-primary)] cursor-pointer" aria-label="Reset reading font size">A</button>
-            <button type="button" data-fs="inc" class="rounded-xl py-1.5 font-mono text-xs font-bold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer" aria-label="Increase reading font size">A+</button>
-          </div>
-        </div>
-      </div>
-    </div>`;
+    <button type="button" id="bp-theme-toggle" data-theme-toggle
+      class="bp-nav-icon-btn neu-raised-sm inline-flex ${btnSize} items-center justify-center gap-1.5 rounded-2xl text-xs font-semibold text-[var(--bp-ink-primary)] transition-transform duration-150 active:scale-[0.98] motion-reduce:transition-none cursor-pointer"
+      title="${title}" aria-label="${title}" aria-pressed="${isDark}">
+      <span data-theme-icon class="inline-flex items-center justify-center">${icon(isDark ? 'moon' : 'sun', 'h-4 w-4')}</span>${compact ? '' : `<span data-theme-label class="bp-nav-label hidden sm:inline">${label}</span>`}
+    </button>`;
 }
 
 /**
@@ -272,28 +245,11 @@ export function wireSharedShellBehaviors({ profile, studentFocus = false }) {
 
   qs('#bp-top-install')?.addEventListener('click', () => triggerAppInstall());
 
-  const dispBtn = qs('#bp-display-btn');
-  const dispPop = qs('#bp-display-pop');
-  const dispWrap = qs('#bp-display-wrap');
-  const closeDisplayPop = () => {
-    if (!dispPop || dispPop.classList.contains('hidden')) return;
-    dispPop.classList.add('hidden');
-    dispBtn?.setAttribute('aria-expanded', 'false');
-  };
-  const onDocClick = (e) => {
-    if (dispWrap && !dispWrap.contains(e.target)) closeDisplayPop();
-  };
-  const onDocKey = (e) => {
-    if (e.key === 'Escape') closeDisplayPop();
-  };
-  if (dispBtn && dispPop) {
-    dispBtn.onclick = (e) => {
-      e.stopPropagation();
-      const open = dispPop.classList.toggle('hidden');
-      dispBtn.setAttribute('aria-expanded', String(!open));
+  qsa('[data-theme-toggle]').forEach((b) => {
+    b.onclick = () => {
+      applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
     };
-    document.addEventListener('click', onDocClick);
-  }
+  });
 
   const stopNotifs = initNotificationCenter(profile);
   const stopHeaderMsgs = initHeaderMessages(profile);
@@ -301,16 +257,7 @@ export function wireSharedShellBehaviors({ profile, studentFocus = false }) {
     setTimeout(() => mountInstallCornerPopup(), 700);
   }
 
-  document.addEventListener('keydown', onDocKey);
   qs('#signout')?.addEventListener('click', () => supabase.auth.signOut());
-  qsa('[data-set-theme]').forEach((b) => { b.onclick = () => applyTheme(b.dataset.setTheme); });
-  qsa('[data-fs]').forEach((b) => {
-    b.onclick = () => {
-      const cur = getFontSize();
-      const act = b.dataset.fs;
-      applyFontSize(act === 'inc' ? cur + 2 : act === 'dec' ? cur - 2 : 18);
-    };
-  });
   applyTheme(getTheme());
   applyFontSize(getFontSize());
 
@@ -319,8 +266,6 @@ export function wireSharedShellBehaviors({ profile, studentFocus = false }) {
     window.removeEventListener('scroll', onScroll);
     window.removeEventListener('bp:profile-updated', onProfileUpdated);
     window.removeEventListener('bp:practice-updated', onPracticeUpdated);
-    document.removeEventListener('click', onDocClick);
-    document.removeEventListener('keydown', onDocKey);
     stopNotifs();
     stopHeaderMsgs();
   };
