@@ -347,11 +347,27 @@ html, body, .neu-raised, .neu-raised-sm, .neu-pressed, .neu-inset, .neu-inset-sm
   z-index: 0;
 }
 .route-fill {
+  position: relative;
   height: 100%;
-  border-radius: 3px;
-  background: var(--lime-bright);
-  transition: width 0.45s var(--ease);
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--bp-lime-start), var(--lime-bright), #bef264, var(--lime-bright));
+  background-size: 220% 100%;
+  transition: width 0.55s var(--ease);
 }
+.route-fill::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translate(30%, -50%);
+  background: #ffffff;
+  box-shadow: 0 0 8px 2px rgba(132, 204, 22, 0.85);
+  opacity: 0.9;
+}
+.route-fill[style*="width:0%"]::after { display: none; }
 .stop {
   position: relative;
   z-index: 1;
@@ -384,7 +400,20 @@ html, body, .neu-raised, .neu-raised-sm, .neu-pressed, .neu-inset, .neu-inset-sm
 }
 .stop.active .stop-dot {
   color: var(--btn);
-  box-shadow: var(--raise-sm), 0 0 0 4px var(--lime-soft);
+  box-shadow: var(--raise-sm), 0 0 0 3px var(--lime-soft);
+}
+.stop-dot.stop-dot-avatar {
+  width: 38px;
+  height: 38px;
+  padding: 2px;
+  overflow: hidden;
+  border: 2px solid var(--btn);
+  margin-top: -2px;
+}
+.stop-dot.stop-dot-avatar [data-avatar-box] {
+  width: 100%;
+  height: 100%;
+  box-shadow: none;
 }
 .stop-lbl {
   font-size: 12px;
@@ -555,6 +584,11 @@ button.stat:hover .stat-v, a.stat:hover .stat-v { color: var(--lime); }
     width: 30px;
     height: 30px;
     font-size: 12px;
+  }
+  .stop-dot.stop-dot-avatar {
+    width: 34px;
+    height: 34px;
+    margin-top: -2px;
   }
   .route-track {
     top: 12px;
