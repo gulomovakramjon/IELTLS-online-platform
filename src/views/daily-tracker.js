@@ -5,6 +5,7 @@ import { fetchSectionMaterials, renderMaterialsSection } from '../lib/course-mat
 import { loadAndAutoVerifyTodo, formatDueLabel } from '../lib/todo-engine.js';
 import { dailyDrillsView } from './daily-drills.js';
 import { startPracticeSession } from '../lib/practice-tracker.js';
+import { avatarHtml } from '../lib/profile-utils.js';
 
 function skillRouteFor(skill) {
   if (['listening', 'reading', 'writing', 'speaking'].includes(skill)) {
@@ -93,20 +94,38 @@ export async function dailyTrackerView(root, { profile, query }) {
                 ? `<span class="pill pill-warn">${icon('clock', 'h-3.5 w-3.5')}${pendingCount} pending · Auto-verifies on submit</span>`
                 : `<span class="pill pill-ok">${icon('check', 'h-3.5 w-3.5')}All daily tasks verified!</span>`}
             </div>
-            ${tasks.length ? `
-              <div class="route" role="progressbar" aria-label="Daily tasks completed" aria-valuenow="${doneSkill + doneCustom}" aria-valuemin="0" aria-valuemax="${tasks.length}">
-                ${tasks.slice(0, 6).map((t, i) => {
-                  const isDone = Boolean(completions.get(t.id)?.completed);
-                  const firstPending = tasks.slice(0, 6).find((x) => !completions.get(x.id)?.completed);
-                  const isActive = Boolean(firstPending && firstPending.id === t.id);
-                  const lbl = t.linked_skill ? t.linked_skill.charAt(0).toUpperCase() + t.linked_skill.slice(1) : (t.title || `Task ${i + 1}`).split(/\s+/)[0].slice(0, 9);
-                  return `
-                    <a href="${skillRouteFor(t.linked_skill)}" class="stop${isDone ? ' done' : isActive ? ' active' : ''}" title="${esc(t.title)}">
-                      <span class="stop-dot tnum">${isDone ? icon('check', 'h-3.5 w-3.5') : isActive ? icon('plane', 'h-4 w-4') : i + 1}</span>
-                      <span class="stop-lbl">${esc(lbl)}</span>
-                    </a>`;
-                }).join('')}
-              </div>` : ''}
+            ${tasks.length ? (() => {
+              const doneArr = [];
+              const todoArr = [];
+              tasks.forEach((t, idx) => {
+                const rec = completions.get(t.id);
+                if (rec?.completed) {
+                  const ts = rec.completed_at ? new Date(rec.completed_at).getTime() : Number.MAX_SAFE_INTEGER;
+                  doneArr.push({ t, ts: Number.isNaN(ts) ? Number.MAX_SAFE_INTEGER : ts, idx });
+                } else todoArr.push(t);
+              });
+              doneArr.sort((a, b) => (a.ts !== b.ts ? a.ts - b.ts : a.idx - b.idx));
+              const ordered = [...doneArr.map((x) => x.t), ...todoArr].slice(0, 6);
+              const totalS = ordered.length;
+              const doneS = ordered.filter((x) => completions.get(x.id)?.completed).length;
+              const firstPending = ordered.find((x) => !completions.get(x.id)?.completed);
+              const fillPct = totalS <= 0 || doneS <= 0 ? 0 : doneS >= totalS || totalS === 1 ? 100 : Math.min(100, Math.max(0, ((doneS - 0.5) / (totalS - 1)) * 100));
+              const edgePct = totalS > 1 ? 100 / (2 * totalS) : 0;
+              return `
+                <div class="route" role="progressbar" aria-label="Daily tasks completed" aria-valuenow="${doneS}" aria-valuemin="0" aria-valuemax="${totalS}">
+                  ${totalS > 1 ? `<div class="route-track" style="left:${edgePct}%;right:${edgePct}%;"><div class="route-fill" style="width:${fillPct}%"></div></div>` : ''}
+                  ${ordered.map((t, i) => {
+                    const isDone = Boolean(completions.get(t.id)?.completed);
+                    const isActive = Boolean(firstPending && firstPending.id === t.id);
+                    const lbl = t.linked_skill ? t.linked_skill.charAt(0).toUpperCase() + t.linked_skill.slice(1) : (t.title || `Task ${i + 1}`).split(/\s+/)[0].slice(0, 9);
+                    return `
+                      <a href="${skillRouteFor(t.linked_skill)}" class="stop${isDone ? ' done' : isActive ? ' active' : ''}" title="${esc(t.title)}">
+                        <span class="stop-dot${isActive ? ' stop-dot-avatar' : ''} tnum">${isDone ? icon('check', 'h-3.5 w-3.5') : isActive ? avatarHtml(profile, 'h-full w-full', 'text-[11px]') : i + 1}</span>
+                        <span class="stop-lbl">${esc(lbl)}</span>
+                      </a>`;
+                  }).join('')}
+                </div>`;
+            })() : ''}
             ${neuProgressHtml(pct, 100)}
           </section>
 

@@ -7,7 +7,7 @@ import { lineChart } from '../lib/chart.js';
 import { isAppInstalled, triggerAppInstall } from '../lib/pwa.js';
 import { fetchSectionMaterials, renderMaterialsSection } from '../lib/course-materials.js';
 import { loadAndAutoVerifyTodo, formatDueLabel } from '../lib/todo-engine.js';
-import { fetchLeaderboardAndMyRank } from '../lib/profile-utils.js';
+import { fetchLeaderboardAndMyRank, avatarHtml } from '../lib/profile-utils.js';
 import { formatPracticeHours, startPracticeSession } from '../lib/practice-tracker.js';
 
 function getExamDaysLeft(userId) {
@@ -81,7 +81,7 @@ function calcRouteFillPct(doneCount, totalCount) {
   return Math.min(100, Math.max(0, ((doneCount - 0.5) / (totalCount - 1)) * 100));
 }
 
-function renderFlightTrack(orderedTasks, comp) {
+function renderFlightTrack(orderedTasks, comp, profile) {
   if (!orderedTasks.length) return '';
   const shown = orderedTasks.slice(0, 6);
   const total = shown.length;
@@ -101,7 +101,7 @@ function renderFlightTrack(orderedTasks, comp) {
         const isActive = Boolean(next && next.id === t.id);
         return `
           <a href="${taskHref(t)}" class="stop${isDone ? ' done' : isActive ? ' active' : ''}" title="${esc(t.title)}">
-            <span class="stop-dot tnum">${isDone ? icon('check', 'h-3.5 w-3.5') : isActive ? icon('plane', 'h-4 w-4') : i + 1}</span>
+            <span class="stop-dot${isActive ? ' stop-dot-avatar' : ''} tnum">${isDone ? icon('check', 'h-3.5 w-3.5') : isActive ? avatarHtml(profile, 'h-full w-full', 'text-[11px]') : i + 1}</span>
             <span class="stop-lbl">${esc(shortStopLabel(t, i))}</span>
           </a>`;
       }).join('')}
@@ -214,7 +214,7 @@ export async function planView(root, { profile }) {
               <span class="m tnum">${doneTasks} of ${totalTasks} done${autoCount ? ` · ${autoCount} verified` : ''}</span>
             </div>
 
-            ${renderFlightTrack(orderedTasks, comp)}
+            ${renderFlightTrack(orderedTasks, comp, profile)}
 
             ${nextTask ? `
               <div class="next-up${nextDue?.overdue ? ' late' : ''}">
