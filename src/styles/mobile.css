@@ -26,9 +26,33 @@
 
 .bp-mobile-header #bp-msg-btn,
 .bp-mobile-header #bp-notif-btn,
-.bp-mobile-header #bp-theme-toggle {
-  width: 2.5rem;  /* 40px crisp tap target */
-  height: 2.5rem;
+.bp-mobile-header #bp-theme-toggle,
+.bp-mobile-header #signout {
+  width: 2.25rem;  /* 36px — fits Clock + Msg + Notif + Theme + Exit cleanly on 360px+ */
+  height: 2.25rem;
+  border-radius: 0.75rem;
+}
+
+@media (max-width: 399px) {
+  .bp-mobile-header #bp-msg-btn,
+  .bp-mobile-header #bp-notif-btn,
+  .bp-mobile-header #bp-theme-toggle,
+  .bp-mobile-header #signout {
+    width: 2.125rem;  /* 34px on extra-narrow phones (360px) */
+    height: 2.125rem;
+  }
+  .bp-mobile-header .bp-mobile-clock {
+    height: 2.125rem;
+    padding-left: 5px;
+    padding-right: 5px;
+  }
+  .bp-mobile-header .bp-mobile-brand img {
+    transform: scale(1.1);
+  }
+  .bp-mobile-header .bp-mobile-brand > span > span:first-child {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
 }
 
 .bp-mobile-header[data-scrolled="true"][data-nav-compact="false"] {
