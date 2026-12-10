@@ -608,37 +608,38 @@ as $$
      and c.completed_at >= cfg.epoch_at
     group by s.id
   ),
-  stu_mat as (
-    select
-      s.id as uid,
-      count(distinct m.id)::bigint as total_cnt,
-      count(distinct case when ms.status = 'completed' then m.id end)::bigint as done_cnt,
-      count(distinct case when ms.status = 'completed' and (m.due_at is null or ms.completed_at <= m.due_at) then m.id end)::bigint as ontime_cnt,
-      max(case when ms.status = 'completed' then ms.completed_at end) as last_done_at
-    from students s
-    cross join cfg
-    left join public.course_materials m
-      on m.section = 'todo'
-     and (m.assigned_to_all = true or s.id = any(coalesce(m.assigned_student_ids, '{}'::uuid[])))
-     and m.created_at >= cfg.epoch_at
-    left join public.material_submissions ms
-      on ms.material_id = m.id
-     and ms.student_id = s.id
-     and ms.status = 'completed'
-     and ms.completed_at >= cfg.epoch_at
-    group by s.id
-  ),
-  stu_att as (
+  all_test_bands as (
     select
       a.user_id as uid,
-      sum(round(a.band_score * 15))::bigint as quality_pts,
-      round(avg(a.band_score)::numeric, 1) as avg_band,
-      max(a.completed_at) as last_att_at
+      a.band_score::numeric as band_val,
+      a.completed_at as done_at
     from public.attempts a
     cross join cfg
     where a.band_score is not null
       and a.completed_at >= cfg.epoch_at
-    group by a.user_id
+    union all
+    select
+      ms.student_id as uid,
+      ms.score::numeric as band_val,
+      coalesce(ms.completed_at, ms.updated_at) as done_at
+    from public.material_submissions ms
+    join public.course_materials m on m.id = ms.material_id
+    cross join cfg
+    where ms.status = 'completed'
+      and ms.score is not null
+      and ms.score >= 0
+      and ms.score <= 9
+      and m.content_type in ('zip', 'html')
+      and coalesce(ms.completed_at, ms.updated_at) >= cfg.epoch_at
+  ),
+  stu_att as (
+    select
+      b.uid,
+      sum(round(b.band_val * 15))::bigint as quality_pts,
+      round(avg(b.band_val)::numeric, 1) as avg_band,
+      max(b.done_at) as last_att_at
+    from all_test_bands b
+    group by b.uid
   ),
   combined as (
     select
@@ -648,37 +649,25 @@ as $$
       s.target_band,
       s.exam_type,
       s.practice_seconds,
-      (coalesce(t.total_cnt, 0) + coalesce(m.total_cnt, 0))::bigint as tasks_total,
-      (coalesce(t.done_cnt, 0) + coalesce(m.done_cnt, 0))::bigint as tasks_completed,
-      (coalesce(t.ontime_cnt, 0) + coalesce(m.ontime_cnt, 0))::bigint as tasks_ontime,
+      coalesce(t.total_cnt, 0)::bigint as tasks_total,
+      coalesce(t.done_cnt, 0)::bigint as tasks_completed,
+      coalesce(t.ontime_cnt, 0)::bigint as tasks_ontime,
       a.avg_band,
       coalesce(a.quality_pts, 0)::bigint as quality_pts,
-      greatest(t.last_done_at, m.last_done_at, a.last_att_at) as last_completed_at
+      greatest(t.last_done_at, a.last_att_at) as last_completed_at
     from students s
     left join stu_todo t on t.uid = s.id
-    left join stu_mat m on m.uid = s.id
     left join stu_att a on a.uid = s.id
   ),
   scored as (
     select
       c.*,
-      case
-        when c.tasks_total = 0 then (c.quality_pts > 0)
-        else (c.tasks_completed >= c.tasks_total)
-      end as cycle_unlocked,
+      (c.quality_pts > 0) as cycle_unlocked,
       case
         when c.tasks_completed = 0 then 0::numeric
         else round((c.tasks_ontime::numeric / c.tasks_completed::numeric) * 100, 1)
       end as ontime_rate,
-      case
-        when c.tasks_total > 0 and c.tasks_completed < c.tasks_total then 0::bigint
-        else (
-          (c.tasks_ontime * 20)
-          + (greatest(0, c.tasks_completed - c.tasks_ontime) * 5)
-          + (case when c.tasks_total > 0 and c.tasks_completed >= c.tasks_total then 25 else 0 end)
-          + c.quality_pts
-        )::bigint
-      end as points
+      c.quality_pts::bigint as points
     from combined c
   )
   select
