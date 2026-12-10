@@ -488,6 +488,7 @@ export async function teacherTasksView(root, { profile }) {
         const file = selectedFile;
         const linkUrl = draftLink.trim();
         if (!title) return toast('Enter a title.', 'error');
+        if (!file && !linkUrl) return toast('Please attach an .html / .zip file or paste a URL first.', 'error');
 
         const targetIds = assignScope === 'all' ? students.map((s) => s.id) : [...selectedStudentIds];
         if (assignScope === 'specific' && !targetIds.length) {
