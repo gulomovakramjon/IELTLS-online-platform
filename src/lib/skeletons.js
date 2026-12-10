@@ -293,9 +293,9 @@ const PRESETS = {
       </div>
     </div>`,
 
-  /* 8. Student Roster (/teacher/students) */
+  /* 8. Student Management (/teacher/students) */
   students: () => `
-    <div class="bp-enter space-y-5" aria-busy="true" aria-label="Loading Student Roster">
+    <div class="bp-enter space-y-5" aria-busy="true" aria-label="Loading Student Management">
       ${headerBlock('w-48 sm:w-60', 'w-64 sm:w-80')}
       <div class="card flex flex-wrap items-center gap-3 p-4 sm:p-5">
         ${sk('h-11 flex-1 min-w-[200px] rounded-2xl')}
