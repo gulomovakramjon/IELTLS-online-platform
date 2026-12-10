@@ -784,7 +784,7 @@ export async function openContentViewerModal(material, { status = 'pending', pro
 
   const modal = document.createElement('div');
   modal.id = 'bp-content-viewer';
-  modal.className = 'fixed inset-0 z-50 flex h-[100dvh] flex-col bg-[var(--bp-bg)]';
+  modal.className = 'fixed inset-0 z-50 flex h-[100dvh] flex-col bg-[var(--bp-surface-base)] text-[var(--bp-ink-primary)]';
 
   let curDone = status === 'completed';
   const deadlineBadge = material.section === 'todo' ? formatDueBadge(material.due_at, curDone) : '';
@@ -808,7 +808,7 @@ export async function openContentViewerModal(material, { status = 'pending', pro
       </div>
     </header>
 
-    <div id="cv-body" class="relative flex-1 overflow-auto bg-[var(--bp-bg)]">
+    <div id="cv-body" class="relative flex-1 overflow-auto bg-[var(--bp-surface-base)]">
       <div class="flex h-full items-center justify-center p-8 text-sm text-[var(--bp-ink-muted)]">Loading content…</div>
     </div>`;
   document.body.appendChild(modal);
