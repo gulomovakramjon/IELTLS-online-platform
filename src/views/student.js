@@ -9,6 +9,8 @@ import { fetchSectionMaterials, renderMaterialsSection } from '../lib/course-mat
 import { loadAndAutoVerifyTodo, formatDueLabel } from '../lib/todo-engine.js';
 import { fetchLeaderboardAndMyRank, avatarHtml } from '../lib/profile-utils.js';
 import { formatPracticeHours, startPracticeSession } from '../lib/practice-tracker.js';
+import { dailyDrillsView } from './daily-drills.js';
+import { DRILL_MODULES } from '../lib/drillModules.js';
 
 function getExamDaysLeft(userId) {
   const saved = localStorage.getItem(`bp-exam-date-${userId}`);
@@ -424,10 +426,22 @@ export async function skillSectionView(root, { profile, skill = 'listening', que
     draw();
   }
 
-  function draw() {
+  let drillsCleanup = null;
+  function clearDrills() {
+    if (drillsCleanup) {
+      try { drillsCleanup(); } catch { /* ignore */ }
+      drillsCleanup = null;
+    }
+  }
+
+  async function draw() {
+    clearDrills();
     const isPodcastsTab = skill === 'listening' && activeSub === 'podcasts';
     const isArticlesTab = skill === 'reading' && activeSub === 'articles';
     const isTestsTab = !isPodcastsTab && !isArticlesTab;
+
+    const podcastDrillCount = DRILL_MODULES.filter((m) => (m.skill || 'listening') === 'listening').length;
+    const articleDrillCount = DRILL_MODULES.filter((m) => m.skill === 'reading').length;
 
     const testMaterials = sectionMaterials.filter((m) => {
       const ck = m.content_kind || (m.content_type === 'youtube' ? 'podcast' : 'test');
@@ -442,8 +456,8 @@ export async function skillSectionView(root, { profile, skill = 'listening', que
     const activeMaterials = isPodcastsTab ? podcastMaterials : isArticlesTab ? articleMaterials : testMaterials;
 
     const tabCount = (id) => {
-      if (id === 'podcasts') return podcastMaterials.length;
-      if (id === 'articles') return articleMaterials.length;
+      if (id === 'podcasts') return podcastMaterials.length + podcastDrillCount;
+      if (id === 'articles') return articleMaterials.length + articleDrillCount;
       return tests.length + testMaterials.length;
     };
 
@@ -462,6 +476,9 @@ export async function skillSectionView(root, { profile, skill = 'listening', que
                 </button>`).join('')}
             </div>
           </div>` : ''}
+
+        <!-- Interactive Practice Sets Studio (Connected to Listening Podcasts & Reading Articles) -->
+        ${(isPodcastsTab || isArticlesTab) ? '<div id="bp-skill-drills"></div>' : ''}
 
         <!-- Published Materials for Active Sub-Tab -->
         <div id="bp-skill-materials"></div>
@@ -523,9 +540,19 @@ export async function skillSectionView(root, { profile, skill = 'listening', que
           </section>
         ` : ''}
 
-        ${isPodcastsTab && !podcastMaterials.length ? emptyCard('No Podcasts uploaded yet. When your tutor publishes a Listening Podcast, it will appear right here.') : ''}
-        ${isArticlesTab && !articleMaterials.length ? emptyCard('No Articles uploaded yet. When your tutor publishes a Reading Article, it will appear right here.') : ''}
+        ${isPodcastsTab && !podcastMaterials.length && !podcastDrillCount ? emptyCard('No Podcasts uploaded yet. When your tutor publishes a Listening Podcast, it will appear right here.') : ''}
+        ${isArticlesTab && !articleMaterials.length && !articleDrillCount ? emptyCard('No Articles uploaded yet. When your tutor publishes a Reading Article, it will appear right here.') : ''}
       </div>`;
+
+    if (isPodcastsTab || isArticlesTab) {
+      const drillsHost = qs('#bp-skill-drills', root);
+      if (drillsHost) {
+        drillsCleanup = await dailyDrillsView(drillsHost, {
+          profile,
+          skillFilter: isPodcastsTab ? 'listening' : 'reading',
+        });
+      }
+    }
 
     renderMaterialsSection(qs('#bp-skill-materials', root), {
       section: 'skills',
@@ -547,9 +574,12 @@ export async function skillSectionView(root, { profile, skill = 'listening', que
     });
   }
 
-  draw();
+  await draw();
   const stopPractice = startPracticeSession(profile);
-  return () => stopPractice();
+  return () => {
+    clearDrills();
+    stopPractice();
+  };
 }
 
 /* ---------- Practice Hub (/student/skills — 4-Skill Picker for Mobile 5-Tab Bar) ---------- */

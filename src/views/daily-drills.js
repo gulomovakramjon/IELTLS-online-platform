@@ -24,9 +24,13 @@ const STAGE_TABS = [
   ['drills', '4. Practice Set'],
 ];
 
-export async function dailyDrillsView(root, { params = [], profile = null } = {}) {
+export async function dailyDrillsView(root, { params = [], profile = null, skillFilter = 'all' } = {}) {
+  const modules = skillFilter === 'all'
+    ? DRILL_MODULES
+    : DRILL_MODULES.filter((m) => (m.skill || 'listening') === skillFilter);
+  const activeList = modules.length ? modules : DRILL_MODULES;
   const initialSlug = params[0] || '';
-  let modIdx = Math.max(0, DRILL_MODULES.findIndex((m) => m.id === initialSlug));
+  let modIdx = Math.max(0, activeList.findIndex((m) => m.id === initialSlug));
   if (modIdx < 0) modIdx = 0;
 
   const stateMap = new Map();
@@ -54,7 +58,7 @@ export async function dailyDrillsView(root, { params = [], profile = null } = {}
     return stateMap.get(mod.id);
   }
 
-  let timerBase = DRILL_MODULES[modIdx].timerDefault;
+  let timerBase = activeList[modIdx].timerDefault;
   let timerSecs = timerBase;
   let timerHandle = null;
   let isDocked = false;
@@ -84,7 +88,7 @@ export async function dailyDrillsView(root, { params = [], profile = null } = {}
 
   const onKeyDown = (e) => {
     if (e.key === 'Escape') {
-      const st = getState(DRILL_MODULES[modIdx]);
+      const st = getState(activeList[modIdx]);
       if (st.activeRecall) {
         st.activeRecall = false;
         syncRecallToggle(false);
@@ -162,21 +166,25 @@ export async function dailyDrillsView(root, { params = [], profile = null } = {}
 
   function draw() {
     cleanupDock();
-    const mod = DRILL_MODULES[modIdx];
+    const mod = activeList[modIdx];
     const st = getState(mod);
     const mastery = calcMastery(mod, st);
     const modeObj = mod.drill3.modes.find((m) => m.id === st.simMode) || mod.drill3.modes[0];
     const radar = getRadarTargets(mod);
+    const isReadingMod = !mod.youtubeId;
+    const stageTabs = STAGE_TABS.map(([id, lbl]) => (
+      id === 'script' && isReadingMod ? ['script', '1. Article & Notes'] : [id, lbl]
+    ));
 
     root.innerHTML = `
       <div class="space-y-5">
         <!-- Compact Focus Mode Toolbar: Practice Set Switcher + Timer + Mastery -->
         <section class="bp-enter neu-raised flex flex-col gap-3 rounded-[20px] p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:rounded-[22px] sm:px-4 sm:py-3">
           <div class="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:pb-0" role="tablist" aria-label="Practice Sets">
-            ${DRILL_MODULES.map((m, idx) => `
+            ${activeList.map((m, idx) => `
               <button type="button" role="tab" aria-selected="${idx === modIdx}" data-mod="${idx}"
                 class="btn shrink-0 ${idx === modIdx ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-3.5 py-2 text-xs sm:py-1.5">
-                ${icon('youtube', 'h-3.5 w-3.5 shrink-0')}<span>${esc(m.shortTitle)}</span>
+                ${icon(m.skill === 'reading' ? 'article' : 'podcast', 'h-3.5 w-3.5 shrink-0')}<span>${esc(m.shortTitle)}</span>
               </button>`).join('')}
           </div>
 
@@ -210,12 +218,21 @@ export async function dailyDrillsView(root, { params = [], profile = null } = {}
             <div class="neu-raised space-y-3 rounded-[24px] p-4">
               <div class="flex items-center justify-between gap-2">
                 <h1 class="truncate font-display text-lg font-bold uppercase text-[var(--bp-ink-primary)]">${esc(mod.title)}</h1>
+                ${isReadingMod ? `<span class="chip neu-lime-pill shrink-0 font-mono text-[10px]">Article</span>` : `
                 <div class="flex shrink-0 items-center gap-1.5">
                   <button type="button" id="dd-pin-video" class="neu-raised-sm rounded-xl px-2.5 py-1 text-[11px] font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)] cursor-pointer" title="Pin floating mini-player">Pin</button>
                   <a href="${esc(mod.youtubeUrl)}" target="_blank" rel="noopener noreferrer" class="neu-raised-sm rounded-xl px-2.5 py-1 text-[11px] font-semibold text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]">YT ↗</a>
-                </div>
+                </div>`}
               </div>
 
+              ${isReadingMod ? `
+                <div class="neu-inset space-y-2.5 rounded-2xl p-4">
+                  <p class="font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--bp-lime-start)]">${esc(mod.kicker)}</p>
+                  <p class="text-xs leading-relaxed text-[var(--bp-ink-secondary)]">${esc(mod.description)}</p>
+                  <div class="flex flex-wrap gap-1.5 pt-1">
+                    ${(mod.badges || []).map((b) => `<span class="chip neu-raised-sm font-mono text-[10px]">${esc(b)}</span>`).join('')}
+                  </div>
+                </div>` : `
               <!-- 16:9 YouTube Player Slot (stays mounted while switching right-hand tabs) -->
               <div id="dd-video-slot" class="neu-inset flex min-h-[190px] items-center justify-center rounded-2xl p-1">
                 <div id="dd-dock-placeholder" class="hidden p-5 text-center">
@@ -235,7 +252,7 @@ export async function dailyDrillsView(root, { params = [], profile = null } = {}
                       allowfullscreen></iframe>
                   </div>
                 </div>
-              </div>
+              </div>`}
 
               <!-- Chapter Timestamp Buttons -->
               <div class="space-y-1.5">
@@ -256,7 +273,7 @@ export async function dailyDrillsView(root, { params = [], profile = null } = {}
           <div class="bp-enter bp-delay-2 min-w-0 space-y-5 lg:col-span-7">
             <!-- 4 Clean Inner Stage Tabs -->
             <div class="neu-inset grid grid-cols-2 gap-1.5 rounded-2xl p-1.5 sm:grid-cols-4" role="tablist" aria-label="Practice Set stages">
-              ${STAGE_TABS.map(([id, lbl]) => `
+              ${stageTabs.map(([id, lbl]) => `
                 <button type="button" role="tab" data-stage-tab="${id}" aria-selected="${st.activeStage === id}"
                   class="rounded-xl px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${st.activeStage === id ? 'neu-lime-pill' : 'text-[var(--bp-ink-secondary)] hover:text-[var(--bp-ink-primary)]'}">
                   ${lbl}
@@ -634,7 +651,7 @@ export async function dailyDrillsView(root, { params = [], profile = null } = {}
         const nextIdx = Number(btn.dataset.mod);
         if (nextIdx === modIdx) return;
         modIdx = nextIdx;
-        applyTimerPreset(DRILL_MODULES[modIdx].timerDefault, false);
+        applyTimerPreset(activeList[modIdx].timerDefault, false);
         draw();
       };
     });
@@ -669,9 +686,12 @@ export async function dailyDrillsView(root, { params = [], profile = null } = {}
         dockedEl = null;
       }
     };
-    qs('#dd-pin-video', root).onclick = toggleDock;
-    qs('#dd-unpin-inline', root).onclick = toggleDock;
-    qs('#dd-unpin-bar', root).onclick = toggleDock;
+    const pinBtnEl = qs('#dd-pin-video', root);
+    if (pinBtnEl) pinBtnEl.onclick = toggleDock;
+    const unpinInEl = qs('#dd-unpin-inline', root);
+    if (unpinInEl) unpinInEl.onclick = toggleDock;
+    const unpinBarEl = qs('#dd-unpin-bar', root);
+    if (unpinBarEl) unpinBarEl.onclick = toggleDock;
 
     // Chapters
     qsa('[data-chapter]', root).forEach((btn) => {
@@ -679,7 +699,7 @@ export async function dailyDrillsView(root, { params = [], profile = null } = {}
         st.activeChapter = Number(btn.dataset.chapter);
         const sec = Number(btn.dataset.sec);
         const iframe = qs('#dd-yt-iframe');
-        if (iframe) iframe.src = `https://www.youtube.com/embed/${mod.youtubeId}?start=${sec}&autoplay=1&enablejsapi=1&rel=0`;
+        if (iframe && mod.youtubeId) iframe.src = `https://www.youtube.com/embed/${mod.youtubeId}?start=${sec}&autoplay=1&enablejsapi=1&rel=0`;
         qsa('[data-chapter]', root).forEach((x) => {
           const on = x === btn;
           x.classList.toggle('neu-pressed', on);
