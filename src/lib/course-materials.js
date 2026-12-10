@@ -191,6 +191,14 @@ export async function upsertMaterialStatus(materialId, studentId, status, score 
 
 export async function deleteMaterial(materialId) {
   try {
+    const { data: row } = await supabase
+      .from('course_materials')
+      .select('storage_path')
+      .eq('id', materialId)
+      .maybeSingle();
+    if (row?.storage_path) {
+      try { await supabase.storage.from(BUCKET).remove([row.storage_path]); } catch { /* ignore */ }
+    }
     const { error } = await supabase.from('course_materials').delete().eq('id', materialId);
     return { error };
   } catch (e) {
@@ -716,6 +724,59 @@ export function mountTeacherDropzone(container, { section, profile, onPublished 
   };
 }
 
+function raw40ToBand(raw40) {
+  const n = Math.max(0, Math.min(40, Math.round(Number(raw40) || 0)));
+  if (n >= 39) return 9.0;
+  if (n >= 37) return 8.5;
+  if (n >= 35) return 8.0;
+  if (n >= 33) return 7.5;
+  if (n >= 30) return 7.0;
+  if (n >= 27) return 6.5;
+  if (n >= 23) return 6.0;
+  if (n >= 19) return 5.5;
+  if (n >= 15) return 5.0;
+  if (n >= 13) return 4.5;
+  if (n >= 10) return 4.0;
+  if (n >= 8) return 3.5;
+  if (n >= 6) return 3.0;
+  if (n >= 4) return 2.5;
+  return n > 0 ? 2.0 : 0.0;
+}
+
+function normalizeBandScore(rawData, fallbackText = '') {
+  if (rawData && typeof rawData === 'object') {
+    const direct = rawData.band_score ?? rawData.band;
+    if (direct != null && !Number.isNaN(Number(direct))) {
+      return Math.min(9, Math.max(0, Math.round(Number(direct) * 2) / 2));
+    }
+    if (rawData.correct != null && rawData.total != null && Number(rawData.total) > 0) {
+      return raw40ToBand((Number(rawData.correct) / Number(rawData.total)) * 40);
+    }
+    if (rawData.score != null && !Number.isNaN(Number(rawData.score))) {
+      const s = Number(rawData.score);
+      if (s <= 9) return Math.min(9, Math.max(0, Math.round(s * 2) / 2));
+      if (rawData.total != null && Number(rawData.total) > 0) {
+        return raw40ToBand((s / Number(rawData.total)) * 40);
+      }
+      if (s <= 40) return raw40ToBand(s);
+      return raw40ToBand((s / 100) * 40);
+    }
+  }
+  const txt = String(fallbackText || '');
+  const bandMatch = txt.match(/\bBand(?:\s*Score)?\s*[:\-–]?\s*([0-9](?:\.[05])?)\b/i);
+  if (bandMatch) {
+    const b = Number(bandMatch[1]);
+    if (b >= 0 && b <= 9) return Math.round(b * 2) / 2;
+  }
+  const fracMatch = txt.match(/\b(\d{1,2})\s*\/\s*(40|20|14|13|10)\b/);
+  if (fracMatch) {
+    const c = Number(fracMatch[1]);
+    const tot = Number(fracMatch[2]);
+    if (tot > 0 && c <= tot) return raw40ToBand((c / tot) * 40);
+  }
+  return null;
+}
+
 export async function openContentViewerModal(material, { status = 'pending', profile = null, onStatusChange } = {}) {
   document.getElementById('bp-content-viewer')?.remove();
 
@@ -726,7 +787,8 @@ export async function openContentViewerModal(material, { status = 'pending', pro
   modal.className = 'fixed inset-0 z-50 flex h-[100dvh] flex-col bg-[var(--bp-bg)]';
 
   let curDone = status === 'completed';
-  const deadlineBadge = formatDueBadge(material.due_at, curDone);
+  const deadlineBadge = material.section === 'todo' ? formatDueBadge(material.due_at, curDone) : '';
+  let activeIframe = null;
 
   modal.innerHTML = `
     <!-- Slim Non-Intrusive BandPilot Runner Bar -->
@@ -761,17 +823,17 @@ export async function openContentViewerModal(material, { status = 'pending', pro
     const d = ev?.data;
     if (!d || typeof d !== 'object') return;
     if (d.type === 'ielts-embedded-result' || d.type === 'bandpilot-result' || d.type === 'test-complete') {
-      const scoreVal = d.band_score ?? d.band ?? d.score ?? (d.correct != null && d.total != null ? Math.round((Number(d.correct) / Math.max(1, Number(d.total))) * 100) : null);
+      const bandVal = normalizeBandScore(d);
       curDone = true;
       if (typeof onStatusChange === 'function') {
-        await onStatusChange('completed', scoreVal);
+        await onStatusChange('completed', bandVal);
       }
       const btn = qs('#cv-complete', modal);
       if (btn) {
         btn.className = 'btn neu-pressed text-[var(--bp-lime-start)] px-3.5 py-2 text-xs';
-        btn.querySelector('span').textContent = scoreVal != null ? `Completed · ${scoreVal}` : 'Completed';
+        btn.querySelector('span').textContent = bandVal != null ? `Band ${bandVal.toFixed(1)}` : 'Completed';
       }
-      toast(scoreVal != null ? `Auto-verified! Score: ${scoreVal}` : 'Activity auto-verified as Completed!');
+      toast(bandVal != null ? `Saved! Band ${bandVal.toFixed(1)} synced to ranking.` : 'Activity completed!');
     }
   };
   window.addEventListener('message', onIframeMsg);
@@ -785,14 +847,19 @@ export async function openContentViewerModal(material, { status = 'pending', pro
   qs('#cv-back', modal).onclick = closeViewer;
   qs('#cv-complete', modal).onclick = async (e) => {
     if (curDone) return;
+    let detectedBand = null;
+    try {
+      const docText = activeIframe?.contentDocument?.body?.innerText || '';
+      detectedBand = normalizeBandScore(null, docText);
+    } catch { /* cross-origin iframe */ }
     curDone = true;
     if (typeof onStatusChange === 'function') {
-      await onStatusChange('completed', null);
+      await onStatusChange('completed', detectedBand);
     }
     const btn = e.currentTarget;
     btn.className = 'btn neu-pressed text-[var(--bp-lime-start)] px-3.5 py-2 text-xs';
-    btn.querySelector('span').textContent = 'Completed';
-    toast('Submitted & verified as Completed!');
+    btn.querySelector('span').textContent = detectedBand != null ? `Band ${detectedBand.toFixed(1)}` : 'Completed';
+    toast(detectedBand != null ? `Submitted! Band ${detectedBand.toFixed(1)} synced to ranking.` : 'Submitted & saved!');
   };
 
   const body = qs('#cv-body', modal);
@@ -815,6 +882,7 @@ export async function openContentViewerModal(material, { status = 'pending', pro
 
       // Render untouched HTML natively inside sandboxed srcdoc iframe (zero CSS/DOM interference)
       const iframe = document.createElement('iframe');
+      activeIframe = iframe;
       iframe.className = 'h-full w-full border-0 bg-white';
       iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups');
       iframe.setAttribute('allow', 'autoplay');
@@ -910,7 +978,8 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
     return;
   }
 
-  const urgentHtml = renderUrgentDeadlineBanner(filtered, submissions);
+  const isSkillsSection = section === 'skills';
+  const urgentHtml = isSkillsSection ? '' : renderUrgentDeadlineBanner(filtered, submissions);
   const headingText = customHeading || (
     section === 'todo'
       ? `Published Daily Tasks (${filtered.length})`
@@ -930,7 +999,8 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
 
       <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
         ${filtered.map((m) => {
-          const st = submissions.get(m.id)?.status || 'pending';
+          const subRec = submissions.get(m.id);
+          const st = subRec?.status || 'pending';
           const isDone = st === 'completed';
           const typeLabel = m.content_kind === 'podcast'
             ? 'Podcast'
@@ -953,7 +1023,7 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
                     ${m.module && m.module !== 'general' ? skillChip(m.module) : '<span class="chip neu-inset-sm text-[10px]">General</span>'}
                     <span class="chip neu-inset-sm font-mono text-[10px] text-[var(--bp-ink-muted)]">${esc(typeLabel)}</span>
                   </div>
-                  ${formatDueBadge(m.due_at, isDone)}
+                  ${isSkillsSection ? '' : formatDueBadge(m.due_at, isDone)}
                 </div>
 
                 <h3 class="font-semibold text-[var(--bp-ink-primary)]">${esc(m.title)}</h3>
@@ -970,11 +1040,20 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
               </div>
 
               <div class="space-y-3 border-t border-[var(--bp-border)] pt-3">
-                <!-- Read-Only System Status Badge (No manual student status toggling) -->
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   ${(() => {
-                    const subRec = submissions.get(m.id);
-                    const scoreTxt = subRec?.score != null ? ` · Score ${subRec.score}` : '';
+                    if (isSkillsSection) {
+                      if (subRec?.score != null) {
+                        const bNum = Number(subRec.score);
+                        const label = bNum <= 9 ? `Band ${bNum.toFixed(1)}` : `Score ${bNum}`;
+                        return `<span class="chip neu-lime-pill font-mono text-[10px] font-bold">${esc(label)}</span>`;
+                      }
+                      if (isDone) {
+                        return `<span class="chip neu-inset-sm font-mono text-[10px] text-[var(--bp-lime-start)]">${icon('check', 'h-3 w-3')}Completed</span>`;
+                      }
+                      return `<span class="chip neu-inset-sm font-mono text-[10px] text-[var(--bp-ink-muted)]">Not attempted</span>`;
+                    }
+                    const scoreTxt = subRec?.score != null ? ` · Band ${Number(subRec.score) <= 9 ? Number(subRec.score).toFixed(1) : subRec.score}` : '';
                     const isOverdue = !isDone && m.due_at && new Date(m.due_at).getTime() < Date.now();
                     if (isDone) {
                       return `<span class="chip neu-lime-pill font-mono text-[10px]">${icon('check', 'h-3 w-3')}Completed${esc(scoreTxt)}</span>`;
@@ -990,7 +1069,7 @@ export function renderMaterialsSection(container, { section, moduleFilter = 'all
                   <div class="flex items-center gap-2">
                     <button type="button" data-mat-open="${m.id}" class="btn btn-primary min-h-[44px] px-4 py-2 text-xs">
                       ${icon(m.content_type === 'youtube' ? 'play' : m.content_type === 'link' ? 'link' : 'arrowRight', 'h-3.5 w-3.5')}
-                      <span>${m.content_type === 'youtube' ? 'Watch / Listen' : m.content_kind === 'article' ? 'Read Article' : m.content_type === 'zip' ? 'Start Test' : 'Open Material'}</span>
+                      <span>${m.content_type === 'youtube' ? 'Watch / Listen' : m.content_kind === 'article' ? 'Read Article' : m.content_type === 'zip' ? (isDone ? 'Retake' : 'Start Test') : 'Open Material'}</span>
                     </button>
                     ${isStaff ? `<button type="button" data-mat-del="${m.id}" class="neu-raised-sm grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[var(--bp-danger)] cursor-pointer" title="Delete material">${icon('trash', 'h-4 w-4')}</button>` : ''}
                   </div>
