@@ -280,7 +280,7 @@ export async function adminPanelView(root, { profile }) {
           </div>
         </div>
         <div id="nu-teacher-banner" class="hidden neu-inset-sm mt-3 rounded-2xl px-3.5 py-2.5 text-xs text-[var(--bp-ink-secondary)]">
-          <strong class="text-[var(--bp-lime-start)]">Teacher Access Included:</strong> Full Tutor Studio permissions — Task Hub, Grading Studio, Student Roster, Assignments, Handouts &amp; Direct Messages.
+          <strong class="text-[var(--bp-lime-start)]">Teacher Access Included:</strong> Full Tutor Studio permissions — Task Hub, Grading Studio, Student Management, Assignments &amp; Direct Messages.
         </div>
         <form id="add-user-form" class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <input id="nu-name" class="input" placeholder="Full name *" required>

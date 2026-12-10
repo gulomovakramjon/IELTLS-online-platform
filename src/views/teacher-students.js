@@ -20,13 +20,13 @@ export async function studentsView(root) {
     if (em) seenEmails.add(em);
     return true;
   });
-  if (!students.length) { root.innerHTML = pageHeader('Students') + emptyCard('No students yet. Students create their own account on the sign-in page and will appear here.'); return; }
+  if (!students.length) { root.innerHTML = pageHeader('Student Management') + emptyCard('No students yet. Students create their own account on the sign-in page and will appear here.'); return; }
   if (!students.find((s) => s.id === selected)) selected = students[0].id;
 
   let searchQuery = '';
   let examFilter = 'all';
 
-  root.innerHTML = pageHeader('Student progress') + `
+  root.innerHTML = pageHeader('Student Management') + `
     <!-- Top Filter & Search Bar -->
     <section class="bp-enter card mb-4 flex flex-wrap items-center gap-3 p-4 sm:p-5 lg:mb-6">
       <div class="min-w-[200px] flex-1">
