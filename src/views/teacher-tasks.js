@@ -47,6 +47,7 @@ export async function teacherTasksView(root, { profile }) {
   let selectedStudentIds = new Set();
   let selectedFile = null;
   let draftTitle = '';
+  let hasDeadline = true;
   let draftDue = defaultEndOfDayLocal();
   let draftLink = '';
 
@@ -67,6 +68,7 @@ export async function teacherTasksView(root, { profile }) {
   function resetDraft() {
     selectedFile = null;
     draftTitle = '';
+    hasDeadline = true;
     draftDue = defaultEndOfDayLocal();
     draftLink = '';
     selectedStudentIds.clear();
@@ -190,18 +192,32 @@ export async function teacherTasksView(root, { profile }) {
                       </select>
                     </div>
                   ` : `
-                    <!-- 2. Submission Date & Time (paired cleanly when no sub-type) -->
+                    <!-- 2. Submission Date & Time (Optional: Set Deadline or No Deadline) -->
                     <div>
-                      <label class="label" for="gt-due">2. Submission Date &amp; Time</label>
-                      <input id="gt-due" type="datetime-local" class="input font-mono text-xs" value="${esc(draftDue)}">
+                      <div class="mb-1.5 flex items-center justify-between gap-2">
+                        <label class="label !mb-0" for="gt-due">2. Submission Date &amp; Time</label>
+                        <button type="button" id="gt-toggle-due" class="rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold cursor-pointer ${hasDeadline ? 'neu-lime-pill' : 'neu-inset-sm text-[var(--bp-ink-muted)]'}">
+                          ${hasDeadline ? 'Deadline: On' : 'No Deadline'}
+                        </button>
+                      </div>
+                      ${hasDeadline
+                        ? `<input id="gt-due" type="datetime-local" class="input font-mono text-xs" value="${esc(draftDue)}">`
+                        : `<div class="neu-inset-sm flex h-[42px] items-center rounded-xl px-3 font-mono text-xs text-[var(--bp-ink-muted)]">No due date — open access</div>`}
                     </div>
                   `}
                 </div>
 
                 ${['listening', 'reading'].includes(sectionChoice) ? `
                   <div>
-                    <label class="label" for="gt-due">2. Submission Date &amp; Time</label>
-                    <input id="gt-due" type="datetime-local" class="input font-mono text-xs" value="${esc(draftDue)}">
+                    <div class="mb-1.5 flex items-center justify-between gap-2">
+                      <label class="label !mb-0" for="gt-due">2. Submission Date &amp; Time</label>
+                      <button type="button" id="gt-toggle-due" class="rounded-full px-2.5 py-0.5 font-mono text-[10px] font-bold cursor-pointer ${hasDeadline ? 'neu-lime-pill' : 'neu-inset-sm text-[var(--bp-ink-muted)]'}">
+                        ${hasDeadline ? 'Deadline: On' : 'No Deadline'}
+                      </button>
+                    </div>
+                    ${hasDeadline
+                      ? `<input id="gt-due" type="datetime-local" class="input font-mono text-xs" value="${esc(draftDue)}">`
+                      : `<div class="neu-inset-sm flex h-[42px] items-center rounded-xl px-3 font-mono text-xs text-[var(--bp-ink-muted)]">No due date — open access</div>`}
                   </div>
                 ` : ''}
               </div>
@@ -378,6 +394,11 @@ export async function teacherTasksView(root, { profile }) {
       qs('#gt-kind', root)?.addEventListener('change', (e) => {
         subKind = e.target.value;
       });
+      qs('#gt-toggle-due', root)?.addEventListener('click', () => {
+        snapshotDraftFromDom();
+        hasDeadline = !hasDeadline;
+        draw();
+      });
       qsa('[data-up-scope]', root).forEach((b) => {
         b.onclick = () => { snapshotDraftFromDom(); assignScope = b.dataset.upScope; draw(); };
       });
@@ -427,7 +448,9 @@ export async function teacherTasksView(root, { profile }) {
         btn.disabled = true;
 
         try {
-          const dueIso = dueVal ? new Date(dueVal).toISOString() : new Date(defaultEndOfDayLocal()).toISOString();
+          const dueIso = hasDeadline
+            ? (dueVal ? new Date(dueVal).toISOString() : new Date(defaultEndOfDayLocal()).toISOString())
+            : null;
           const videoId = linkUrl ? parseYouTubeId(linkUrl) : null;
           const destSection = sectionChoice === 'todo' ? 'todo' : 'skills';
           const mod = sectionChoice === 'todo' ? 'general' : sectionChoice;
@@ -476,7 +499,7 @@ export async function teacherTasksView(root, { profile }) {
                 user_id: uid,
                 kind: 'assignment',
                 title: `New Task: ${title}`,
-                body: formatDueLabel(dueIso, false).text,
+                body: dueIso ? formatDueLabel(dueIso, false).text : 'Available now · No deadline',
                 link,
               }))
             );
