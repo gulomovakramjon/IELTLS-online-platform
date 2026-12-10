@@ -32,6 +32,7 @@ export async function dailyDrillsView(root, { params = [], profile = null, skill
   const initialSlug = params[0] || '';
   let modIdx = Math.max(0, activeList.findIndex((m) => m.id === initialSlug));
   if (modIdx < 0) modIdx = 0;
+  let showList = !initialSlug;
 
   const stateMap = new Map();
   function getState(mod) {
@@ -166,6 +167,62 @@ export async function dailyDrillsView(root, { params = [], profile = null, skill
 
   function draw() {
     cleanupDock();
+
+    if (showList) {
+      const listHeading = skillFilter === 'listening'
+        ? 'Listening Podcasts'
+        : skillFilter === 'reading'
+          ? 'Reading Articles'
+          : 'Practice Sets';
+      const listIcon = skillFilter === 'reading' ? 'article' : 'podcast';
+      root.innerHTML = `
+        <section class="bp-enter neu-card space-y-4 p-4 sm:p-6">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <span class="skill-icon-well">${icon(listIcon, 'h-4 w-4')}</span>
+              <h2 class="text-lg font-bold tracking-tight text-[var(--bp-ink-primary)]">${listHeading}</h2>
+            </div>
+            <span class="pill pill-well tnum">${activeList.length}</span>
+          </div>
+
+          <ul class="space-y-2.5">
+            ${activeList.map((m, idx) => {
+              const isArt = m.skill === 'reading';
+              return `
+                <li>
+                  <button type="button" data-open-mod="${idx}"
+                    class="neu-inset-sm flex w-full flex-col gap-3 rounded-2xl p-4 text-left transition-all duration-150 hover:neu-raised-sm active:scale-[0.99] sm:flex-row sm:items-center sm:justify-between cursor-pointer">
+                    <div class="flex min-w-0 flex-1 items-start gap-3.5 sm:items-center">
+                      <span class="skill-icon-well shrink-0">${icon(isArt ? 'article' : 'podcast', 'h-4 w-4')}</span>
+                      <div class="min-w-0 flex-1 space-y-1">
+                        <div class="flex flex-wrap items-center gap-2">
+                          <span class="text-sm font-bold text-[var(--bp-ink-primary)]">${esc(m.title)}</span>
+                          <span class="pill pill-lime text-[10px]">${isArt ? 'Article' : 'Podcast'}</span>
+                        </div>
+                        <p class="line-clamp-2 text-xs text-[var(--bp-ink-secondary)]">${esc(m.description)}</p>
+                        <p class="font-mono text-[10.5px] text-[var(--bp-ink-muted)]">${esc(m.statsLabel)}</p>
+                      </div>
+                    </div>
+                    <span class="btn btn-lime btn-sm shrink-0 self-start sm:self-center">
+                      <span>Open</span>${icon('arrowRight', 'h-3.5 w-3.5')}
+                    </span>
+                  </button>
+                </li>`;
+            }).join('')}
+          </ul>
+        </section>`;
+
+      qsa('[data-open-mod]', root).forEach((btn) => {
+        btn.onclick = () => {
+          modIdx = Number(btn.dataset.openMod);
+          showList = false;
+          applyTimerPreset(activeList[modIdx].timerDefault, false);
+          draw();
+        };
+      });
+      return;
+    }
+
     const mod = activeList[modIdx];
     const st = getState(mod);
     const mastery = calcMastery(mod, st);
@@ -178,14 +235,17 @@ export async function dailyDrillsView(root, { params = [], profile = null, skill
 
     root.innerHTML = `
       <div class="space-y-5">
-        <!-- Compact Focus Mode Toolbar: Practice Set Switcher + Timer + Mastery -->
+        <!-- Compact Focus Mode Toolbar: Back to List + Switcher + Timer + Mastery -->
         <section class="bp-enter neu-raised flex flex-col gap-3 rounded-[20px] p-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:rounded-[22px] sm:px-4 sm:py-3">
           <div class="no-scrollbar flex flex-nowrap items-center gap-2 overflow-x-auto pb-0.5 sm:flex-wrap sm:pb-0" role="tablist" aria-label="Practice Sets">
-            ${activeList.map((m, idx) => `
+            <button type="button" id="dd-back-list" class="btn btn-neu shrink-0 px-3 py-1.5 text-xs">
+              ${icon('arrowLeft', 'h-3.5 w-3.5')}<span>All ${skillFilter === 'listening' ? 'Podcasts' : skillFilter === 'reading' ? 'Articles' : 'Sets'}</span>
+            </button>
+            ${activeList.length > 1 ? activeList.map((m, idx) => `
               <button type="button" role="tab" aria-selected="${idx === modIdx}" data-mod="${idx}"
                 class="btn shrink-0 ${idx === modIdx ? 'neu-lime-pill' : 'neu-raised-sm text-[var(--bp-ink-secondary)]'} px-3.5 py-2 text-xs sm:py-1.5">
                 ${icon(m.skill === 'reading' ? 'article' : 'podcast', 'h-3.5 w-3.5 shrink-0')}<span>${esc(m.shortTitle)}</span>
-              </button>`).join('')}
+              </button>`).join('') : ''}
           </div>
 
           <div class="flex items-center justify-between gap-2 sm:justify-end sm:gap-3">
@@ -280,42 +340,51 @@ export async function dailyDrillsView(root, { params = [], profile = null, skill
                 </button>`).join('')}
             </div>
 
-            <!-- STAGE 1: SCRIPT & LISTEN -->
+            <!-- STAGE 1: SCRIPT & LISTEN / ARTICLE PASSAGE -->
             <section data-stage-panel="script" class="${st.activeStage === 'script' ? '' : 'hidden'} space-y-4">
-              <div class="neu-raised space-y-3 rounded-[24px] p-5 sm:p-6">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="font-mono text-[11px] font-bold uppercase tracking-widest text-[var(--bp-lime-start)]">${esc(mod.source)}</span>
+              ${!isReadingMod ? `
+                <div class="neu-raised flex flex-wrap items-center justify-between gap-2 rounded-[20px] px-4 py-3">
+                  <span class="font-mono text-[11px] font-bold uppercase tracking-wider text-[var(--bp-lime-start)]">${esc(mod.source)}</span>
                   <span class="font-mono text-[11px] text-[var(--bp-ink-muted)]">${esc(mod.statsLabel)}</span>
-                </div>
-                <p class="reading-scale text-[var(--bp-ink-primary)]">${esc(mod.description)}</p>
-                <div class="flex flex-wrap gap-1.5 pt-1">
-                  ${mod.badges.map((b) => `<span class="chip neu-inset-sm text-[11px] text-[var(--bp-ink-secondary)]">${esc(b)}</span>`).join('')}
-                </div>
-              </div>
+                </div>` : ''}
 
               ${mod.transcript ? `
-                <div class="neu-raised space-y-4 rounded-[24px] p-5 sm:p-6">
+                <div class="neu-raised space-y-3 rounded-[24px] p-4 sm:p-5">
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="font-display text-lg font-bold uppercase text-[var(--bp-ink-primary)]">Transcript</h2>
-                    <button type="button" id="dd-toggle-script" class="btn btn-secondary px-3 py-1.5 text-xs">
-                      ${st.scriptHidden ? 'Show Transcript' : 'Hide Transcript (Test Listening)'}
-                    </button>
+                    <div class="flex items-center gap-2">
+                      <h2 class="font-display text-base font-bold uppercase text-[var(--bp-ink-primary)] sm:text-lg">${isReadingMod ? 'Article Passage' : 'Transcript'}</h2>
+                      <span class="pill pill-well font-mono text-[10px]">${mod.transcript.length} ${isReadingMod ? 'sections' : 'lines'}</span>
+                    </div>
+                    ${isReadingMod ? '' : `
+                      <button type="button" id="dd-toggle-script" class="btn btn-secondary px-3 py-1 text-xs">
+                        ${st.scriptHidden ? 'Show Transcript' : 'Hide Transcript'}
+                      </button>`}
                   </div>
-                  <div id="dd-script-body" class="${st.scriptHidden ? 'hidden' : 'space-y-3'}">
-                    ${mod.transcript.map((line) => `
-                      <div class="neu-inset-sm rounded-2xl p-4 ${line.role === 'alex' ? 'bp-dialogue-alex' : 'bp-dialogue-anna'}">
-                        <span class="block font-mono text-[10px] font-bold uppercase tracking-wider ${line.role === 'alex' ? 'text-[var(--bp-lime-start)]' : 'text-[var(--bp-teacher)]'}">${esc(line.speaker)}</span>
-                        <p class="reading-scale mt-1 text-[var(--bp-ink-primary)]">${line.html}</p>
-                      </div>`).join('')}
+                  <div id="dd-script-body" class="${st.scriptHidden ? 'hidden' : 'neu-inset max-h-[300px] overflow-y-auto rounded-2xl p-3.5 sm:max-h-[390px] sm:p-4'}">
+                    ${isReadingMod
+                      ? `<div class="space-y-4">
+                          ${mod.transcript.map((line, pIdx) => `
+                            <article data-para-idx="${pIdx}" class="space-y-1">
+                              <span class="inline-block font-mono text-[10px] font-bold uppercase tracking-widest text-[var(--lime-ink)]">${esc(line.speaker)}</span>
+                              <p class="text-[14.5px] leading-relaxed text-[var(--bp-ink-primary)] sm:text-[15px]">${line.html}</p>
+                            </article>`).join('')}
+                        </div>`
+                      : `<div class="divide-y divide-[var(--line)]">
+                          ${mod.transcript.map((line) => `
+                            <div class="flex flex-col gap-0.5 py-2 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:gap-3">
+                              <span class="w-12 shrink-0 font-mono text-[10px] font-bold uppercase tracking-wider ${line.role === 'alex' ? 'text-[var(--lime-ink)]' : 'text-[var(--bp-teacher)]'}">${esc(line.speaker)}</span>
+                              <p class="text-[13.5px] leading-snug text-[var(--bp-ink-primary)]">${line.html}</p>
+                            </div>`).join('')}
+                        </div>`}
                   </div>
                 </div>` : `
-                <div class="neu-raised space-y-3 rounded-[24px] p-5 sm:p-6">
-                  <h2 class="font-display text-lg font-bold uppercase text-[var(--bp-ink-primary)]">Listening Guide</h2>
-                  <div class="space-y-2.5">
+                <div class="neu-raised space-y-3 rounded-[24px] p-4 sm:p-5">
+                  <h2 class="font-display text-base font-bold uppercase text-[var(--bp-ink-primary)]">Listening Guide</h2>
+                  <div class="neu-inset max-h-[300px] space-y-2 overflow-y-auto rounded-2xl p-3.5 sm:max-h-[380px]">
                     ${mod.chapters.map((ch) => `
-                      <div class="neu-inset-sm rounded-2xl p-3.5">
-                        <p class="font-mono text-xs font-bold text-[var(--bp-lime-start)]">${esc(ch.time)} · ${esc(ch.title)}</p>
-                        <p class="reading-scale mt-1 text-[var(--bp-ink-secondary)]">${esc(ch.cue)}</p>
+                      <div class="border-b border-[var(--line)] pb-2 last:border-b-0 last:pb-0">
+                        <p class="font-mono text-xs font-bold text-[var(--lime-ink)]">${esc(ch.time)} · ${esc(ch.title)}</p>
+                        <p class="mt-0.5 text-xs leading-relaxed text-[var(--bp-ink-secondary)]">${esc(ch.cue)}</p>
                       </div>`).join('')}
                   </div>
                 </div>`}
@@ -645,6 +714,13 @@ export async function dailyDrillsView(root, { params = [], profile = null, skill
     renderSimPrompt();
     updateSimulator();
 
+    // Back to list button
+    qs('#dd-back-list', root)?.addEventListener('click', () => {
+      stopTimer();
+      showList = true;
+      draw();
+    });
+
     // Module switcher
     qsa('[data-mod]', root).forEach((btn) => {
       btn.onclick = () => {
@@ -699,7 +775,12 @@ export async function dailyDrillsView(root, { params = [], profile = null, skill
         st.activeChapter = Number(btn.dataset.chapter);
         const sec = Number(btn.dataset.sec);
         const iframe = qs('#dd-yt-iframe');
-        if (iframe && mod.youtubeId) iframe.src = `https://www.youtube.com/embed/${mod.youtubeId}?start=${sec}&autoplay=1&enablejsapi=1&rel=0`;
+        if (iframe && mod.youtubeId) {
+          iframe.src = `https://www.youtube.com/embed/${mod.youtubeId}?start=${sec}&autoplay=1&enablejsapi=1&rel=0`;
+        } else {
+          const para = qs(`[data-para-idx="${st.activeChapter}"]`, root);
+          if (para) para.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
         qsa('[data-chapter]', root).forEach((x) => {
           const on = x === btn;
           x.classList.toggle('neu-pressed', on);
@@ -712,8 +793,12 @@ export async function dailyDrillsView(root, { params = [], profile = null, skill
     qs('#dd-toggle-script', root)?.addEventListener('click', () => {
       st.scriptHidden = !st.scriptHidden;
       const bodyEl = qs('#dd-script-body', root);
-      if (bodyEl) bodyEl.className = st.scriptHidden ? 'hidden' : 'space-y-3';
-      qs('#dd-toggle-script', root).textContent = st.scriptHidden ? 'Show Transcript' : 'Hide Transcript (Test Listening)';
+      if (bodyEl) {
+        bodyEl.className = st.scriptHidden
+          ? 'hidden'
+          : 'neu-inset max-h-[300px] overflow-y-auto rounded-2xl p-3.5 sm:max-h-[390px] sm:p-4';
+      }
+      qs('#dd-toggle-script', root).textContent = st.scriptHidden ? 'Show Transcript' : 'Hide Transcript';
     });
 
     // Vocab search & blur

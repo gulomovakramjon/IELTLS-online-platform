@@ -554,20 +554,25 @@ export async function skillSectionView(root, { profile, skill = 'listening', que
       }
     }
 
-    renderMaterialsSection(qs('#bp-skill-materials', root), {
-      section: 'skills',
-      moduleFilter: skill,
-      customHeading: isPodcastsTab
-        ? `Listening Podcasts (${activeMaterials.length})`
-        : isArticlesTab
-          ? `Reading Articles (${activeMaterials.length})`
-          : `Uploaded ${meta.title} Practice Packages (${activeMaterials.length})`,
-      embedYouTubeInline: isPodcastsTab,
-      profile,
-      materials: activeMaterials,
-      submissions: sectionSubmissions,
-      onRefresh: refreshMaterials,
-    });
+    const matHost = qs('#bp-skill-materials', root);
+    if (matHost && activeMaterials.length) {
+      renderMaterialsSection(matHost, {
+        section: 'skills',
+        moduleFilter: skill,
+        customHeading: isPodcastsTab
+          ? `Tutor Uploaded Podcasts (${activeMaterials.length})`
+          : isArticlesTab
+            ? `Tutor Uploaded Articles (${activeMaterials.length})`
+            : `Uploaded ${meta.title} Practice Packages (${activeMaterials.length})`,
+        embedYouTubeInline: isPodcastsTab,
+        profile,
+        materials: activeMaterials,
+        submissions: sectionSubmissions,
+        onRefresh: refreshMaterials,
+      });
+    } else if (matHost) {
+      matHost.innerHTML = '';
+    }
 
     qsa('[data-skill-sub]', root).forEach((b) => {
       b.onclick = () => { activeSub = b.dataset.skillSub; draw(); };
