@@ -43,6 +43,7 @@ export async function teacherTasksView(root, { profile }) {
   // Ultra-minimal persistent state (never wiped on re-render)
   let sectionChoice = 'todo'; // 'todo' | 'listening' | 'reading' | 'writing' | 'speaking'
   let subKind = 'test';       // 'test' | 'podcast' | 'article'
+  let fileFormatChoice = 'zip'; // 'html' | 'zip' (Reading locks to 'html')
   let assignScope = 'all';    // 'all' | 'specific'
   let selectedStudentIds = new Set();
   let selectedFile = null;
@@ -107,8 +108,16 @@ export async function teacherTasksView(root, { profile }) {
     const nowMs = Date.now();
 
     if (sectionChoice === 'listening' && !['test', 'podcast'].includes(subKind)) subKind = 'test';
-    if (sectionChoice === 'reading' && !['test', 'article'].includes(subKind)) subKind = 'test';
+    if (sectionChoice === 'reading') {
+      if (!['test', 'article'].includes(subKind)) subKind = 'test';
+      fileFormatChoice = 'html';
+    }
     if (!['listening', 'reading'].includes(sectionChoice)) subKind = 'test';
+
+    const acceptAttr = fileFormatChoice === 'html' ? '.html,.htm,text/html' : '.zip,application/zip,application/x-zip-compressed';
+    const dropHint = fileFormatChoice === 'html'
+      ? 'Drop <span class="font-mono text-[var(--bp-lime-start)]">.html</span> file or <span class="underline">Browse</span>'
+      : 'Drop <span class="font-mono text-[var(--bp-lime-start)]">.zip</span> package (with audio/assets) or <span class="underline">Browse</span>';
 
     root.innerHTML = `
       <div class="mx-auto max-w-5xl space-y-6">
@@ -147,13 +156,20 @@ export async function teacherTasksView(root, { profile }) {
                   ` : `
                     <span class="neu-raised-sm grid h-10 w-10 place-items-center rounded-full text-[var(--bp-lime-start)]">${icon('plus', 'h-5 w-5')}</span>
                     <p class="text-xs font-semibold text-[var(--bp-ink-primary)]">
-                      Drop <span class="font-mono text-[var(--bp-lime-start)]">.html, .zip, .pdf, .docx</span> or <span class="underline">Browse</span>
+                      ${dropHint}
                     </p>
                   `}
-                  <input id="gt-file" type="file" class="hidden">
+                  <input id="gt-file" type="file" accept="${acceptAttr}" class="hidden">
                 </div>
 
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label class="label" for="gt-format">File Format</label>
+                    <select id="gt-format" class="input text-sm">
+                      <option value="html" ${fileFormatChoice === 'html' ? 'selected' : ''}>HTML File (.html)</option>
+                      ${sectionChoice === 'reading' ? '' : `<option value="zip" ${fileFormatChoice === 'zip' ? 'selected' : ''}>ZIP Package (.zip with audio)</option>`}
+                    </select>
+                  </div>
                   <div>
                     <label class="label" for="gt-link">Or Paste Link / YouTube URL</label>
                     <input id="gt-link" type="url" class="input text-xs" value="${esc(draftLink)}" placeholder="https://...">
@@ -272,12 +288,15 @@ export async function teacherTasksView(root, { profile }) {
               ${skillMaterials.length ? `<ul class="space-y-2.5">${skillMaterials.map((m) => {
                 const kindLbl = m.content_kind === 'podcast' ? 'Podcast' : m.content_kind === 'article' ? 'Article' : m.content_type === 'zip' ? 'ZIP Test' : m.content_type === 'html' ? 'HTML' : m.content_type === 'link' ? 'Link' : 'Material';
                 const scopeLbl = m.assigned_to_all !== false ? 'All Students' : `${(m.assigned_student_ids || []).length} student(s)`;
+                const dueLbl = m.due_at ? formatDueLabel(m.due_at, false).text : 'No Deadline';
                 return `<li class="neu-inset-sm flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
                   <div class="min-w-0 flex-1 space-y-1">
                     <div class="flex flex-wrap items-center gap-1.5">
-                      ${m.section === 'todo' ? '<span class="chip neu-raised-sm font-mono text-[10px]">Daily Tasks</span>' : skillChip(m.module || 'listening')}
+                      ${m.section === 'todo' ? '<span class="chip neu-raised-sm font-mono text-[10px] text-[var(--bp-amber)]">Deadlines</span>' : ''}
+                      ${m.module && m.module !== 'general' ? skillChip(m.module) : '<span class="chip neu-raised-sm font-mono text-[10px]">Daily Tasks</span>'}
                       <span class="chip neu-raised-sm font-mono text-[10px] text-[var(--bp-lime-start)]">${esc(kindLbl)}</span>
                       <span class="chip neu-inset-sm font-mono text-[10px] text-[var(--bp-ink-muted)]">${esc(scopeLbl)}</span>
+                      <span class="chip neu-inset-sm font-mono text-[10px] ${m.due_at ? 'text-[var(--bp-amber)]' : 'text-[var(--bp-ink-muted)]'}">${esc(dueLbl)}</span>
                     </div>
                     <p class="font-semibold text-[var(--bp-ink-primary)]">${esc(m.title)}</p>
                   </div>
@@ -342,8 +361,15 @@ export async function teacherTasksView(root, { profile }) {
 
       const acceptPickedFile = (file) => {
         if (!file) return;
+        const ct = detectContentType(file);
+        if (fileFormatChoice === 'html' && ct !== 'html') {
+          return toast('Please choose an .html file for HTML File format.', 'error');
+        }
+        if (fileFormatChoice === 'zip' && ct !== 'zip') {
+          return toast('Please choose a .zip package file for ZIP Package format.', 'error');
+        }
         if (!isSupportedUploadFile(file)) {
-          return toast('Unsupported file type. Allowed: .zip, .html, .pdf, .docx, images, audio/video.', 'error');
+          return toast('Unsupported file type. Allowed: .html or .zip.', 'error');
         }
         if (file.size > 50 * 1024 * 1024) {
           return toast('File exceeds 50 MB limit.', 'error');
@@ -389,6 +415,18 @@ export async function teacherTasksView(root, { profile }) {
         snapshotDraftFromDom();
         sectionChoice = e.target.value;
         subKind = 'test';
+        if (sectionChoice === 'reading') {
+          fileFormatChoice = 'html';
+          if (selectedFile && detectContentType(selectedFile) !== 'html') selectedFile = null;
+        }
+        draw();
+      });
+      qs('#gt-format', root)?.addEventListener('change', (e) => {
+        snapshotDraftFromDom();
+        fileFormatChoice = e.target.value;
+        if (selectedFile && detectContentType(selectedFile) !== fileFormatChoice) {
+          selectedFile = null;
+        }
         draw();
       });
       qs('#gt-kind', root)?.addEventListener('change', (e) => {
@@ -452,9 +490,11 @@ export async function teacherTasksView(root, { profile }) {
             ? (dueVal ? new Date(dueVal).toISOString() : new Date(defaultEndOfDayLocal()).toISOString())
             : null;
           const videoId = linkUrl ? parseYouTubeId(linkUrl) : null;
-          const destSection = sectionChoice === 'todo' ? 'todo' : 'skills';
+          // When a deadline is set, route to Daily To-Do -> Deadlines automatically;
+          // otherwise keep it permanently in the chosen Skill section.
+          const destSection = dueIso ? 'todo' : (sectionChoice === 'todo' ? 'todo' : 'skills');
           const mod = sectionChoice === 'todo' ? 'general' : sectionChoice;
-          const finalKind = destSection === 'skills' ? subKind : 'test';
+          const finalKind = sectionChoice === 'todo' ? 'test' : subKind;
 
           let contentType = videoId ? 'youtube' : linkUrl ? 'link' : 'file';
           let storagePath = null;
