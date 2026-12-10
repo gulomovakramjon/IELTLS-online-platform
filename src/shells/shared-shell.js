@@ -60,8 +60,8 @@ export function applyFontSize(px) {
 export const TEACHER_PERMISSIONS = [
   { key: 'manage_tasks', label: 'Task Hub (Upload Tasks & Skill Content)', desc: 'Create Daily Tasks, Listening Podcasts, Reading Articles & Skill materials' },
   { key: 'grade_submissions', label: 'Grading Studio', desc: 'Grade Writing & Speaking attempts and leave tutor feedback' },
-  { key: 'view_students', label: 'Student Roster & Progress', desc: 'View student list, band progress, and study logs' },
-  { key: 'manage_assignments', label: 'Assignments, Handouts & Tests', desc: 'Assign tests, manage schedules, and edit CDI test library' },
+  { key: 'view_students', label: 'Student Management & Progress', desc: 'View student list, band progress, and study logs' },
+  { key: 'manage_assignments', label: 'Assignments & Schedules', desc: 'Assign tests and manage student schedules' },
   { key: 'message_students', label: 'Direct Messages', desc: 'Send and reply to direct messages with students' },
 ];
 
@@ -124,7 +124,7 @@ export const NAV_GROUPS = {
   teacher: [
     {
       label: 'OVERVIEW',
-      items: [['/teacher/students', 'Student Roster', 'students', 'view_students']],
+      items: [['/teacher/students', 'Student Management', 'students', 'view_students']],
     },
     {
       label: 'DAILY ROUTINE',
@@ -138,7 +138,6 @@ export const NAV_GROUPS = {
       label: 'EXAM & DRILLS',
       items: [
         ['/teacher/grading', 'Grading Studio', 'grading', 'grade_submissions'],
-        ['/teacher/tests', 'Handout & Tests', 'tests', 'manage_assignments'],
       ],
     },
   ],
@@ -151,7 +150,7 @@ export const NAV_GROUPS = {
       label: 'MANAGEMENT',
       items: [
         ['/teacher/tasks', 'Task Hub', 'drills'],
-        ['/teacher/students', 'Student Roster', 'students'],
+        ['/teacher/students', 'Student Management', 'students'],
         ['/teacher/grading', 'Grading Studio', 'grading'],
       ],
     },
