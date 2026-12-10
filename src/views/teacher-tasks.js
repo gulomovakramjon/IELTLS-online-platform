@@ -43,7 +43,7 @@ export async function teacherTasksView(root, { profile }) {
   // Ultra-minimal persistent state (never wiped on re-render)
   let sectionChoice = 'todo'; // 'todo' | 'listening' | 'reading' | 'writing' | 'speaking'
   let subKind = 'test';       // 'test' | 'podcast' | 'article'
-  let fileFormatChoice = 'zip'; // 'html' | 'zip' (Reading locks to 'html')
+  let fileFormatChoice = 'both'; // 'both' | 'html' | 'zip' (Reading locks to 'html')
   let assignScope = 'all';    // 'all' | 'specific'
   let selectedStudentIds = new Set();
   let selectedFile = null;
@@ -114,10 +114,16 @@ export async function teacherTasksView(root, { profile }) {
     }
     if (!['listening', 'reading'].includes(sectionChoice)) subKind = 'test';
 
-    const acceptAttr = fileFormatChoice === 'html' ? '.html,.htm,text/html' : '.zip,application/zip,application/x-zip-compressed';
+    const acceptAttr = fileFormatChoice === 'html'
+      ? '.html,.htm,text/html'
+      : fileFormatChoice === 'zip'
+        ? '.zip,application/zip,application/x-zip-compressed'
+        : '.html,.htm,text/html,.zip,application/zip,application/x-zip-compressed';
     const dropHint = fileFormatChoice === 'html'
       ? 'Drop <span class="font-mono text-[var(--bp-lime-start)]">.html</span> file or <span class="underline">Browse</span>'
-      : 'Drop <span class="font-mono text-[var(--bp-lime-start)]">.zip</span> package (with audio/assets) or <span class="underline">Browse</span>';
+      : fileFormatChoice === 'zip'
+        ? 'Drop <span class="font-mono text-[var(--bp-lime-start)]">.zip</span> package (with audio/assets) or <span class="underline">Browse</span>'
+        : 'Drop <span class="font-mono text-[var(--bp-lime-start)]">.html</span> or <span class="font-mono text-[var(--bp-lime-start)]">.zip</span> (with audio) or <span class="underline">Browse</span>';
 
     root.innerHTML = `
       <div class="mx-auto max-w-5xl space-y-6">
@@ -166,6 +172,7 @@ export async function teacherTasksView(root, { profile }) {
                   <div>
                     <label class="label" for="gt-format">File Format</label>
                     <select id="gt-format" class="input text-sm">
+                      ${sectionChoice === 'reading' ? '' : `<option value="both" ${fileFormatChoice === 'both' ? 'selected' : ''}>HTML (.html) or ZIP (.zip)</option>`}
                       <option value="html" ${fileFormatChoice === 'html' ? 'selected' : ''}>HTML File (.html)</option>
                       ${sectionChoice === 'reading' ? '' : `<option value="zip" ${fileFormatChoice === 'zip' ? 'selected' : ''}>ZIP Package (.zip with audio)</option>`}
                     </select>
@@ -362,6 +369,9 @@ export async function teacherTasksView(root, { profile }) {
       const acceptPickedFile = (file) => {
         if (!file) return;
         const ct = detectContentType(file);
+        if (fileFormatChoice === 'both' && !['html', 'zip'].includes(ct)) {
+          return toast('Please choose an .html or .zip file.', 'error');
+        }
         if (fileFormatChoice === 'html' && ct !== 'html') {
           return toast('Please choose an .html file for HTML File format.', 'error');
         }
@@ -418,14 +428,19 @@ export async function teacherTasksView(root, { profile }) {
         if (sectionChoice === 'reading') {
           fileFormatChoice = 'html';
           if (selectedFile && detectContentType(selectedFile) !== 'html') selectedFile = null;
+        } else if (fileFormatChoice === 'html') {
+          fileFormatChoice = 'both';
         }
         draw();
       });
       qs('#gt-format', root)?.addEventListener('change', (e) => {
         snapshotDraftFromDom();
         fileFormatChoice = e.target.value;
-        if (selectedFile && detectContentType(selectedFile) !== fileFormatChoice) {
-          selectedFile = null;
+        if (selectedFile) {
+          const ct = detectContentType(selectedFile);
+          if (fileFormatChoice !== 'both' && ct !== fileFormatChoice) {
+            selectedFile = null;
+          }
         }
         draw();
       });
