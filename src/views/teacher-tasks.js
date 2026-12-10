@@ -121,7 +121,7 @@ export async function teacherTasksView(root, { profile }) {
 
     root.innerHTML = `
       <div class="mx-auto max-w-5xl space-y-6">
-        ${pageHeader('Upload Task', 'Minimal publisher: choose content, deadline, and who receives it.')}
+        ${pageHeader('Assignments', 'Publish daily tasks, deadlines, and IELTS skill materials for students.')}
 
         <!-- Clean 2-Tab Switch -->
         <div class="bp-enter neu-inset grid grid-cols-2 gap-1 rounded-2xl p-1 sm:inline-flex" role="tablist">
