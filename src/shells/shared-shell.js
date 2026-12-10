@@ -58,10 +58,9 @@ export function applyFontSize(px) {
 
 /* ---------- Shared Roles, Granular Teacher Permissions & Portal Navigation ---------- */
 export const TEACHER_PERMISSIONS = [
-  { key: 'manage_tasks', label: 'Task Hub (Upload Tasks & Skill Content)', desc: 'Create Daily Tasks, Listening Podcasts, Reading Articles & Skill materials' },
+  { key: 'manage_tasks', label: 'Assignments (Upload Tasks & Skill Content)', desc: 'Create Daily Tasks, Deadlines, Listening Podcasts, Reading Articles & Skill materials' },
   { key: 'grade_submissions', label: 'Grading Studio', desc: 'Grade Writing & Speaking attempts and leave tutor feedback' },
   { key: 'view_students', label: 'Student Management & Progress', desc: 'View student list, band progress, and study logs' },
-  { key: 'manage_assignments', label: 'Assignments & Schedules', desc: 'Assign tests and manage student schedules' },
   { key: 'message_students', label: 'Direct Messages', desc: 'Send and reply to direct messages with students' },
 ];
 
@@ -84,7 +83,6 @@ export function defaultTeacherHome(profile) {
   if (hasTeacherPerm(profile, 'manage_tasks')) return '/teacher/tasks';
   if (hasTeacherPerm(profile, 'view_students')) return '/teacher/students';
   if (hasTeacherPerm(profile, 'grade_submissions')) return '/teacher/grading';
-  if (hasTeacherPerm(profile, 'manage_assignments')) return '/teacher/planner';
   if (hasTeacherPerm(profile, 'message_students')) return '/teacher/messages';
   return '/student/dashboard';
 }
@@ -129,8 +127,7 @@ export const NAV_GROUPS = {
     {
       label: 'DAILY ROUTINE',
       items: [
-        ['/teacher/tasks', 'Task Hub', 'drills', 'manage_tasks'],
-        ['/teacher/planner', 'Assignments', 'planner', 'manage_assignments'],
+        ['/teacher/tasks', 'Assignments', 'drills', 'manage_tasks'],
         ['/teacher/messages', 'Messages', 'feedback', 'message_students'],
       ],
     },
@@ -149,7 +146,7 @@ export const NAV_GROUPS = {
     {
       label: 'MANAGEMENT',
       items: [
-        ['/teacher/tasks', 'Task Hub', 'drills'],
+        ['/teacher/tasks', 'Assignments', 'drills'],
         ['/teacher/students', 'Student Management', 'students'],
         ['/teacher/grading', 'Grading Studio', 'grading'],
       ],
