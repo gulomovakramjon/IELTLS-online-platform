@@ -782,6 +782,49 @@ function normalizeBandScore(rawData, fallbackText = '') {
   return null;
 }
 
+function sanitizeCdiHtml(html) {
+  if (!html || typeof html !== 'string') return html;
+  let out = html;
+
+  // Fix premature extra </div> closing .panels-container right before #resizer in uploaded Reading CDI HTMLs
+  if (out.includes('panels-container') && out.includes('id="resizer"')) {
+    out = out.replace(
+      /(<\/div>\s*<\/div>\s*<\/div>)\s*<\/div>(\s*(?:<!--[\s\S]*?-->\s*)?<div\b[^>]*\bid=["']resizer["'])/i,
+      '$1$2'
+    );
+    out = out.replace(
+      /(<\/div>\s*<\/div>\s*<\/div>)\s*<\/div>(\s*<!--\s*Bottom Navigation)/i,
+      '$1$2'
+    );
+
+    const layoutFixCss = `<style id="bp-cdi-layout-fix">
+@media (min-width: 860px) {
+  .panels-container { display: flex !important; flex-direction: row !important; align-items: stretch !important; min-height: 0 !important; overflow: hidden !important; }
+  .passage-panel, .questions-panel { height: 100% !important; min-height: 0 !important; overflow-y: auto !important; }
+  .resizer { flex: 0 0 10px !important; position: relative !important; cursor: col-resize !important; }
+}
+.matching-table td { transition: background 0.15s ease; }
+.matching-table td:has(.table-radio) { position: relative; cursor: pointer; }
+.matching-table td:has(.table-radio):hover { background: rgba(25, 118, 210, 0.10) !important; }
+.matching-table td:has(.table-radio)::after {
+  content: ''; display: inline-block; width: 15px; height: 15px; border-radius: 50%;
+  border: 2px solid #94a3b8; background: transparent; vertical-align: middle; transition: all 0.15s ease;
+}
+.matching-table td:has(.table-radio:checked)::after {
+  border-color: #1976d2; background: #1976d2; box-shadow: inset 0 0 0 3px #ffffff;
+}
+.bottom-nav { overflow-x: auto !important; scrollbar-width: thin; }
+</style>`;
+
+    if (/<\/head>/i.test(out)) {
+      out = out.replace(/<\/head>/i, `${layoutFixCss}\n</head>`);
+    } else {
+      out = layoutFixCss + out;
+    }
+  }
+  return out;
+}
+
 export async function openContentViewerModal(material, { status = 'pending', profile = null, onStatusChange } = {}) {
   document.getElementById('bp-content-viewer')?.remove();
 
@@ -892,7 +935,7 @@ export async function openContentViewerModal(material, { status = 'pending', pro
       iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-modals allow-popups');
       iframe.setAttribute('allow', 'autoplay');
       iframe.title = material.title;
-      iframe.srcdoc = htmlText;
+      iframe.srcdoc = sanitizeCdiHtml(htmlText);
       body.innerHTML = '';
       body.appendChild(iframe);
     } catch (err) {
