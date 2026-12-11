@@ -228,6 +228,11 @@ function rewriteHtmlAssetRefs(html, pathMap, baseMap) {
     const next = resolveRef(val);
     return `url(${q}${next}${q})`;
   });
+  // Also rewrite quoted asset paths/filenames inside inline <script> (e.g. AUDIO_PLAYLIST = ['audiopart1.mp3', ...])
+  out = out.replace(/(["'])([^"'\r\n<>]+?\.(?:mp3|wav|ogg|m4a|aac|flac|webm|mp4|png|jpe?g|gif|webp|svg)(?:[?#][^"'\r\n<>]*)?)\1/gi, (full, q, val) => {
+    const next = resolveRef(val);
+    return next === val ? full : `${q}${next}${q}`;
+  });
   return out;
 }
 
