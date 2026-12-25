@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabaseClient.js';
 import { esc, qs, qsa, loading, pageHeader, errorCard, emptyCard, fmtDate, toast, statusChip, skillChip } from '../lib/ui.js';
 import { icon } from '../lib/icons.js';
+import { neuToggleHtml } from '../lib/neu.js';
 import { getOnlineMap, onPresenceChange } from '../lib/presence.js';
 
 let activeTab = 'overview';
@@ -228,10 +229,10 @@ export async function adminPanelView(root, { profile }) {
             <h2 class="font-display text-xl">Platform access settings</h2>
             <p class="text-sm text-muted">Control whether new students can self-register on the sign-in page, and set an optional banner message.</p>
           </div>
-          <label class="flex cursor-pointer items-center gap-2 text-sm font-medium">
-            <input type="checkbox" id="pub-signup" class="h-4 w-4 accent-primary" ${settingsCache.allow_public_signup ? 'checked' : ''}>
-            Allow public student sign-up
-          </label>
+          <div class="flex items-center gap-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-[var(--bp-ink-muted)]">Public Sign-Up</span>
+            ${neuToggleHtml({ id: 'pub-signup', checked: Boolean(settingsCache.allow_public_signup), label: 'Allow public student sign-up' })}
+          </div>
         </div>
         <div class="mt-4 flex flex-wrap gap-3">
           <input id="ann-input" class="input flex-1" placeholder="Optional announcement shown to students (leave blank to hide)" value="${esc(settingsCache.announcement || '')}">
@@ -271,9 +272,18 @@ export async function adminPanelView(root, { profile }) {
 
       <div id="edit-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4"></div>`;
 
+    let pubSignupVal = Boolean(settingsCache.allow_public_signup);
+    qs('#pub-signup', body).onclick = () => {
+      pubSignupVal = !pubSignupVal;
+      const sw = qs('#pub-signup', body);
+      sw.setAttribute('aria-checked', String(pubSignupVal));
+      const knob = sw.firstElementChild;
+      knob.className = `block h-6 w-6 rounded-full transition-transform duration-200 ${pubSignupVal ? 'translate-x-6 neu-lime-pill' : 'translate-x-0 neu-raised-sm'}`;
+    };
+
     qs('#save-settings', body).onclick = async (e) => {
       e.target.disabled = true;
-      const allow = qs('#pub-signup', body).checked;
+      const allow = pubSignupVal;
       const ann = qs('#ann-input', body).value.trim() || null;
       const { error } = await supabase.from('platform_settings').update({
         allow_public_signup: allow,

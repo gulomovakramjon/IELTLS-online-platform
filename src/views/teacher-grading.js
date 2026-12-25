@@ -47,19 +47,38 @@ export async function graderView(root, { params }) {
       <h1 class="font-display text-2xl">${esc(a.profiles?.full_name || 'Student')} <span class="text-muted">· ${esc(a.tests.title)}</span></h1>${statusChip(a.status)}</div>
     <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
       <section class="min-w-0">${left}</section>
-      <aside class="card h-fit p-5 lg:sticky lg:top-6">
-        <h2 class="font-display text-xl">Band criteria</h2>
-        <div class="mt-3 space-y-3">${criteria.map((c) => `<div><label class="label" for="c-${c.key}">${c.label}</label>
-          <select id="c-${c.key}" data-c="${c.key}" class="input"><option value="">Select…</option>${BAND_OPTIONS.map((v) => `<option value="${v}" ${String(prior[c.key]) === String(v) ? 'selected' : ''}>${v.toFixed(1)}</option>`).join('')}</select></div>`).join('')}</div>
-        <p class="mt-4 text-sm text-muted">Overall band (average, nearest half)</p><p id="overall" class="font-display text-5xl">–</p>
-        <label class="label mt-4" for="fb">Comments for the student</label>
-        <textarea id="fb" class="input" rows="6" placeholder="What worked, what to fix next…">${esc(a.teacher_feedback || '')}</textarea>
+      <aside class="neu-raised h-fit rounded-[24px] p-6 lg:sticky lg:top-24">
+        <h2 class="font-display text-xl font-bold uppercase tracking-wide">IELTS Band Rubric</h2>
+        <p class="mt-1 text-xs text-[var(--bp-ink-secondary)]">Slide each criterion (4.0 – 9.0) to compute the official half-band score.</p>
+        <div class="mt-4 space-y-4">${criteria.map((c) => {
+          const val = prior[c.key] != null && prior[c.key] !== '' ? Number(prior[c.key]) : 6.5;
+          return `<div>
+            <div class="mb-1.5 flex items-center justify-between">
+              <label class="label mb-0" for="c-${c.key}">${c.label}</label>
+              <span id="cv-${c.key}" class="neu-inset-sm rounded-lg px-2 py-0.5 font-mono text-xs font-bold text-[var(--bp-ink-primary)]">${val.toFixed(1)}</span>
+            </div>
+            <input id="c-${c.key}" data-c="${c.key}" type="range" min="4" max="9" step="0.5" value="${val}" class="neu-range">
+          </div>`;
+        }).join('')}</div>
+        <div class="neu-inset mt-5 rounded-2xl p-4 text-center">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-[var(--bp-ink-muted)]">Overall Band (Nearest Half)</p>
+          <p id="overall" class="mt-1 font-display text-5xl font-bold bp-lime-text">–</p>
+        </div>
+        <label class="label mt-5" for="fb">Comments for the student</label>
+        <textarea id="fb" class="input" rows="5" placeholder="What worked, what to fix next…">${esc(a.teacher_feedback || '')}</textarea>
         ${skill === 'speaking' ? `<div class="mt-4"><p class="label">Voice note (optional)</p><div id="vn" class="flex flex-wrap items-center gap-2"></div></div>` : ''}
         <button id="pub" class="btn btn-primary mt-5 w-full">${a.status === 'graded' ? 'Update grade' : 'Publish grade'}</button></aside></div>`;
 
-  const read = () => Object.fromEntries(criteria.map((c) => [c.key, qs(`#c-${c.key}`, root).value === '' ? '' : Number(qs(`#c-${c.key}`, root).value)]));
-  const upd = () => { qs('#overall', root).textContent = fmtBand(criteriaBand(read())); };
-  qsa('[data-c]', root).forEach((s) => s.addEventListener('change', upd));
+  const read = () => Object.fromEntries(criteria.map((c) => [c.key, Number(qs(`#c-${c.key}`, root).value)]));
+  const upd = () => {
+    criteria.forEach((c) => {
+      const v = Number(qs(`#c-${c.key}`, root).value);
+      const lbl = qs(`#cv-${c.key}`, root);
+      if (lbl) lbl.textContent = v.toFixed(1);
+    });
+    qs('#overall', root).textContent = fmtBand(criteriaBand(read()));
+  };
+  qsa('[data-c]', root).forEach((s) => s.addEventListener('input', upd));
   upd();
   bindLeft(root, a);
 
