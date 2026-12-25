@@ -25,6 +25,16 @@ let cleanup = null;
 let shellCleanup = null;
 let token = 0;
 
+function dismissBootSplash() {
+  const splash = document.getElementById('bp-boot-splash');
+  if (!splash || splash.dataset.dismissed) return;
+  splash.dataset.dismissed = '1';
+  requestAnimationFrame(() => {
+    splash.classList.add('is-leaving');
+    setTimeout(() => splash.remove(), 380);
+  });
+}
+
 applyTheme(getTheme());
 applyFontSize(getFontSize());
 
@@ -133,7 +143,7 @@ async function route() {
   const [rawPath, queryStr = ''] = isOAuthFragment ? ['/', ''] : rawHash.split('?');
 
   let session = null;
-  try { session = await getSession(); } catch (e) { app.innerHTML = `<div class="p-8">${errorCard(e)}</div>`; return; }
+  try { session = await getSession(); } catch (e) { app.innerHTML = `<div class="p-8">${errorCard(e)}</div>`; dismissBootSplash(); return; }
   if (my !== token) return;
 
   if (isOAuthFragment && session) {
@@ -155,7 +165,7 @@ async function route() {
     if (path !== '/login' && path !== '/intro') return nav(shouldShowLandingIntro() ? '/intro' : '/login');
   } else {
     if (!profile || profile.id !== session.user.id) {
-      try { profile = await getMyProfile(); } catch (e) { app.innerHTML = `<div class="p-8">${errorCard(e)}</div>`; return; }
+      try { profile = await getMyProfile(); } catch (e) { app.innerHTML = `<div class="p-8">${errorCard(e)}</div>`; dismissBootSplash(); return; }
       if (my !== token) return;
       initPresence(profile);
     }
@@ -163,6 +173,7 @@ async function route() {
       app.dataset.shell = '';
       app.innerHTML = `<div class="mx-auto max-w-md p-8"><div class="card p-6"><h1 class="font-display text-2xl font-bold uppercase text-[var(--bp-danger)]">Account suspended</h1><p class="mt-2 text-sm text-[var(--bp-ink-secondary)]">Your account has been paused by your instructor.</p><button class="btn btn-secondary mt-4" id="susp-out">Sign out</button></div></div>`;
       qs('#susp-out').onclick = () => supabase.auth.signOut();
+      dismissBootSplash();
       return;
     }
     trackPath(path);
@@ -195,6 +206,8 @@ async function route() {
   } catch (e) {
     console.error(e);
     target.innerHTML = `<div class="mx-auto max-w-xl p-8">${errorCard(e)}<a class="btn btn-secondary mt-4" href="#${home(profile?.role)}">Back</a></div>`;
+  } finally {
+    dismissBootSplash();
   }
 }
 
