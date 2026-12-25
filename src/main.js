@@ -3,7 +3,7 @@ import { supabase, getSession, getMyProfile } from './lib/supabaseClient.js';
 import { qs, qsa, nav, errorCard } from './lib/ui.js';
 import { initPresence, trackPath, stopPresence } from './lib/presence.js';
 import { loginView } from './views/login.js';
-import { introView, shouldPlayIntro } from './views/intro.js';
+import { introView, shouldPlayIntro, shouldShowLandingIntro } from './views/intro.js';
 import { planView, skillsHubView, skillSectionView } from './views/student.js';
 import { profileView } from './views/profile.js';
 import { dailyTrackerView } from './views/daily-tracker.js';
@@ -151,7 +151,8 @@ async function route() {
   if (!session) {
     profile = null;
     stopPresence();
-    if (path !== '/login' && path !== '/intro') return nav('/login');
+    if (path === '/' && shouldShowLandingIntro()) return nav('/intro');
+    if (path !== '/login' && path !== '/intro') return nav(shouldShowLandingIntro() ? '/intro' : '/login');
   } else {
     if (!profile || profile.id !== session.user.id) {
       try { profile = await getMyProfile(); } catch (e) { app.innerHTML = `<div class="p-8">${errorCard(e)}</div>`; return; }
