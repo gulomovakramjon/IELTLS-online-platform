@@ -2,7 +2,7 @@ name: Deploy IELTS Practice Hub to GitHub Pages
 
 on:
   push:
-    branches: ['main']
+    branches: ['feat/neumorphism-day08-redesign']
   workflow_dispatch:
 
 permissions:
