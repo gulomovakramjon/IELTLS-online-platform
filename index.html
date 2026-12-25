@@ -12,14 +12,227 @@
     <link rel="apple-touch-icon" href="./brand/logo-dark.jpg" />
     <link rel="icon" type="image/jpeg" href="./brand/logo-dark.jpg" />
     <title>BandPilot · IELTS CDI Platform</title>
+    <!-- Apply saved Light/Dark theme before first paint to prevent flash -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem('ielts-theme');
+          if (t === 'dark' || t === 'contrast' || t === 'light') {
+            document.documentElement.dataset.theme = t;
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      /* Instant 0ms Daily-User Boot Splash (pure inline CSS, zero external deps) */
+      #bp-boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        background: #F3F5EF;
+        color: #17211A;
+        font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+        transition: opacity 0.35s cubic-bezier(0.16, 1, 0.3, 1), transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      html[data-theme="dark"] #bp-boot-splash {
+        background: #0F1511;
+        color: #EEF3EF;
+      }
+      html[data-theme="contrast"] #bp-boot-splash {
+        background: #000000;
+        color: #FFFF00;
+      }
+      #bp-boot-splash.is-leaving {
+        opacity: 0;
+        transform: scale(1.035);
+        pointer-events: none;
+      }
+
+      .bp-boot-stage {
+        position: relative;
+        width: 112px;
+        height: 112px;
+        display: grid;
+        place-items: center;
+      }
+
+      /* Expanding cockpit radar pulses */
+      .bp-boot-pulse {
+        position: absolute;
+        inset: -8px;
+        border-radius: 9999px;
+        border: 1.5px solid rgba(142, 228, 44, 0.45);
+        animation: bp-boot-radar 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+      }
+      .bp-boot-pulse-2 {
+        animation-delay: 1s;
+      }
+      @keyframes bp-boot-radar {
+        0%   { transform: scale(0.86); opacity: 0.75; }
+        100% { transform: scale(1.48); opacity: 0; }
+      }
+
+      /* Neumorphic emblem badge */
+      .bp-boot-core {
+        position: relative;
+        z-index: 2;
+        width: 86px;
+        height: 86px;
+        border-radius: 9999px;
+        display: grid;
+        place-items: center;
+        background: linear-gradient(145deg, #ffffff, #e5eae0);
+        box-shadow: 8px 8px 18px #d4dacd, -8px -8px 18px #ffffff;
+      }
+      html[data-theme="dark"] .bp-boot-core {
+        background: linear-gradient(145deg, #1b271f, #0d130f);
+        box-shadow: 8px 8px 18px #070a08, -6px -6px 16px #1c2920;
+      }
+
+      /* Sweeping lime orbit arc */
+      .bp-boot-orbit {
+        position: absolute;
+        inset: 0;
+        z-index: 3;
+        animation: bp-boot-spin 1.15s cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+      }
+      @keyframes bp-boot-spin {
+        from { transform: rotate(0deg); }
+        to   { transform: rotate(360deg); }
+      }
+
+      /* Subtle floating jet inside the emblem */
+      .bp-boot-plane {
+        animation: bp-boot-float 1.6s ease-in-out infinite;
+      }
+      @keyframes bp-boot-float {
+        0%, 100% { transform: translate(0, 0); }
+        50%      { transform: translate(2.5px, -2.5px); }
+      }
+
+      /* 5-bar mini audio equalizer */
+      .bp-boot-eq {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: 4px;
+        height: 16px;
+      }
+      .bp-boot-eq i {
+        display: block;
+        width: 3.5px;
+        border-radius: 9999px;
+        background: linear-gradient(to top, #58c718, #9be83b);
+        animation: bp-boot-bar 0.9s ease-in-out infinite alternate;
+      }
+      .bp-boot-eq i:nth-child(1) { height: 7px;  animation-delay: 0.00s; }
+      .bp-boot-eq i:nth-child(2) { height: 14px; animation-delay: 0.16s; }
+      .bp-boot-eq i:nth-child(3) { height: 10px; animation-delay: 0.32s; }
+      .bp-boot-eq i:nth-child(4) { height: 16px; animation-delay: 0.48s; }
+      .bp-boot-eq i:nth-child(5) { height: 8px;  animation-delay: 0.64s; }
+      @keyframes bp-boot-bar {
+        0%   { transform: scaleY(0.35); opacity: 0.55; }
+        100% { transform: scaleY(1);    opacity: 1; }
+      }
+
+      /* Wordmark + shimmering lime progress track */
+      .bp-boot-meta {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      .bp-boot-title {
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        opacity: 0.88;
+      }
+      .bp-boot-track {
+        width: 128px;
+        height: 3.5px;
+        border-radius: 9999px;
+        overflow: hidden;
+        background: rgba(126, 211, 33, 0.18);
+      }
+      .bp-boot-fill {
+        width: 48%;
+        height: 100%;
+        border-radius: 9999px;
+        background: linear-gradient(90deg, #58c718, #9be83b, #cfff70);
+        animation: bp-boot-slide 1.1s ease-in-out infinite;
+      }
+      @keyframes bp-boot-slide {
+        0%   { transform: translateX(-110%); }
+        100% { transform: translateX(220%); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .bp-boot-pulse, .bp-boot-orbit, .bp-boot-plane, .bp-boot-eq i, .bp-boot-fill {
+          animation: none !important;
+        }
+      }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <!-- Instant Daily-User Cockpit Preloader (auto-dismissed once app mounts) -->
+    <div id="bp-boot-splash" role="status" aria-label="Loading BandPilot">
+      <div class="bp-boot-stage">
+        <div class="bp-boot-pulse"></div>
+        <div class="bp-boot-pulse bp-boot-pulse-2"></div>
+
+        <!-- Sweeping lime arc -->
+        <svg class="bp-boot-orbit" viewBox="0 0 112 112" fill="none">
+          <defs>
+            <linearGradient id="bpBootArc" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#9be83b" />
+              <stop offset="100%" stop-color="#58c718" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <circle cx="56" cy="56" r="51" stroke="url(#bpBootArc)" stroke-width="3" stroke-linecap="round" stroke-dasharray="110 220" />
+        </svg>
+
+        <!-- Raised neumorphic core with BandPilot jet icon -->
+        <div class="bp-boot-core">
+          <svg class="bp-boot-plane" width="40" height="40" viewBox="-26 -26 52 52" fill="none">
+            <line x1="-18" y1="11" x2="-9" y2="5" stroke="#8ee42c" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.45" />
+            <line x1="-15" y1="16" x2="-5" y2="10" stroke="#8ee42c" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.75" />
+            <path d="M 16,-15 L -16,-3 L -4,2 L 16,-15 Z M 16,-15 L 4,15 L -4,2 L 16,-15 Z"
+              stroke="#7ed321" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M -4,2 L -3,11 L 2,6"
+              stroke="#7ed321" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+      </div>
+
+      <div class="bp-boot-eq" aria-hidden="true">
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+
+      <div class="bp-boot-meta">
+        <span class="bp-boot-title">BandPilot</span>
+        <div class="bp-boot-track"><div class="bp-boot-fill"></div></div>
+      </div>
+    </div>
+
     <div id="app"></div>
     <script type="module" src="/src/main.js"></script>
     <script>
+      // Safety fallback so the splash never hangs if offline/errored
+      setTimeout(function () {
+        var el = document.getElementById('bp-boot-splash');
+        if (el) { el.classList.add('is-leaving'); setTimeout(function () { el.remove(); }, 380); }
+      }, 4500);
+
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('./sw.js').catch(() => {});
