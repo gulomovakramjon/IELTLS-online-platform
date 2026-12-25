@@ -112,8 +112,8 @@ export async function introView(root, { profile } = {}) {
       display: grid;
       place-items: center;
       opacity: 0;
-      transform: scale(0.84);
-      animation: bp-emblem-in 1.4s cubic-bezier(0.16, 1, 0.3, 1) 0.15s forwards;
+      transform: scale(0.86);
+      animation: bp-emblem-in 0.75s cubic-bezier(0.16, 1, 0.3, 1) 0.05s forwards;
     }
 
     @keyframes bp-emblem-in {
@@ -129,7 +129,7 @@ export async function introView(root, { profile } = {}) {
       background: radial-gradient(circle, rgba(142, 228, 44, 0.28) 0%, rgba(142, 228, 44, 0.06) 52%, transparent 74%);
       filter: blur(22px);
       opacity: 0;
-      animation: bp-glow-ignite 1.6s ease-out 0.9s forwards, bp-glow-pulse 3.6s ease-in-out 2.5s infinite;
+      animation: bp-glow-ignite 0.9s ease-out 0.3s forwards, bp-glow-pulse 2.8s ease-in-out 1.2s infinite;
       pointer-events: none;
     }
 
@@ -149,9 +149,9 @@ export async function introView(root, { profile } = {}) {
       transform-origin: center;
       animation: bp-wave-pulse 2.2s ease-out infinite;
     }
-    .bp-wave-1 { animation-delay: 1.3s; }
-    .bp-wave-2 { animation-delay: 1.65s; }
-    .bp-wave-3 { animation-delay: 2.0s; }
+    .bp-wave-1 { animation-delay: 0.45s; }
+    .bp-wave-2 { animation-delay: 0.72s; }
+    .bp-wave-3 { animation-delay: 0.98s; }
 
     @keyframes bp-wave-pulse {
       0%   { opacity: 0;   transform: scale(0.92); }
@@ -449,7 +449,7 @@ export async function introView(root, { profile } = {}) {
   let autoEntered = false;
   let manualReplay = false;
   let rafId = 0;
-  const INTRO_DURATION = 9.0; // 9-second hero sequence (matches original clip)
+  const INTRO_DURATION = 4.0; // Crisp 4-second hero sequence
 
   const resetSequence = () => {
     startTime = performance.now();
@@ -461,30 +461,41 @@ export async function introView(root, { profile } = {}) {
     copyEl.classList.remove('is-visible');
   };
 
-  // Compute the 3D-feel jet flight path around the BandPilot emblem
-  function getJetPosition(t) {
-    // t in seconds; jet launches at 1.2s and loops gracefully through 9.0s+
-    if (t < 1.15) return null;
-    const f = t - 1.15;
+  // Compute the 4-second jet flight path that swoops around the emblem and docks in place
+  function getJetState(t) {
+    const restX = cx + radius * 0.42;
+    const restY = cy - radius * 0.34;
+    const restAngle = -0.66; // Iconic BandPilot upward-right diagonal heading
 
-    // Phase 1 (0 -> 1.8s): Launch diagonally across emblem from bottom-left to top-right
-    if (f < 1.8) {
-      const p = f / 1.8;
-      const ease = 1 - Math.pow(1 - p, 2.4);
-      const x = cx - radius * 0.55 + ease * radius * 1.48;
-      const y = cy + radius * 0.42 - ease * radius * 1.18 - Math.sin(p * Math.PI) * radius * 0.16;
-      return { x, y, scale: 0.72 + ease * 0.35, alpha: Math.min(1, p * 3) };
+    if (t < 0.42) return null;
+    const f = t - 0.42;
+
+    // Phase 1 (0.42s -> 2.75s): Fast, sweeping orbital loop around the emblem
+    if (f < 2.33) {
+      const p = f / 2.33;
+      const angle = Math.PI * 0.78 - p * Math.PI * 2.05;
+      const rx = radius * (1.24 - 0.14 * p);
+      const ry = radius * (0.96 - 0.1 * p);
+      const x = cx + Math.cos(angle) * rx;
+      const y = cy + Math.sin(angle) * ry;
+      const scale = 0.88 + 0.18 * Math.sin(p * Math.PI);
+      return { x, y, scale, alpha: Math.min(1, f * 5), docked: false };
     }
 
-    // Phase 2 (1.8s -> 7.6s): Sweeping orbital figure-8 & halo loop around the emblem
-    const o = f - 1.8;
-    const angle = -Math.PI * 0.32 + o * 1.42;
-    const rx = radius * (1.26 + 0.12 * Math.sin(o * 1.6));
-    const ry = radius * (0.94 + 0.18 * Math.cos(o * 1.1));
-    const x = cx + Math.cos(angle) * rx;
-    const y = cy + Math.sin(angle) * ry * Math.cos(o * 0.25);
-    const depth = 0.85 + 0.25 * Math.sin(angle);
-    return { x, y, scale: depth, alpha: 1 };
+    // Phase 2 (2.75s -> 3.45s): Smoothly swoop inward and dock onto its BandPilot spot
+    if (f < 3.03) {
+      const p = (f - 2.33) / 0.7;
+      const ease = 1 - Math.pow(1 - p, 3);
+      const startAngle = Math.PI * 0.78 - Math.PI * 2.05;
+      const sx = cx + Math.cos(startAngle) * radius * 1.1;
+      const sy = cy + Math.sin(startAngle) * radius * 0.86;
+      const x = sx + (restX - sx) * ease;
+      const y = sy + (restY - sy) * ease;
+      return { x, y, scale: 0.92 + 0.08 * ease, alpha: 1, docked: false, targetAngle: restAngle, blend: ease };
+    }
+
+    // Phase 3 (3.45s+): Docked cleanly in place on the BandPilot emblem
+    return { x: restX, y: restY, scale: 1, alpha: 1, docked: true, fixedAngle: restAngle };
   }
 
   // Draw sleek vector jet directly on canvas at (x, y) oriented along heading angle
@@ -538,8 +549,8 @@ export async function introView(root, { profile } = {}) {
   function tick(now) {
     const t = (now - startTime) / 1000;
 
-    // Reveal the headline + Enter CTA cleanly around 2.6s so users never feel stuck
-    if (!revealedCopy && t >= 2.4) {
+    // Reveal the headline + Enter CTA cleanly around 1.2s
+    if (!revealedCopy && t >= 1.2) {
       revealedCopy = true;
       copyEl.classList.add('is-visible');
     }
@@ -547,20 +558,20 @@ export async function introView(root, { profile } = {}) {
     // Update bottom progress bar
     progressBar.style.width = `${Math.min(100, (t / INTRO_DURATION) * 100)}%`;
 
-    // On first automatic landing, smoothly transition to Sign In when the 9s intro completes
-    if (!isLoggedIn && !manualReplay && !autoEntered && t >= INTRO_DURATION + 0.4) {
+    // On first automatic landing, smoothly transition to Sign In right after the 4s intro completes
+    if (!isLoggedIn && !manualReplay && !autoEntered && t >= INTRO_DURATION + 0.15) {
       autoEntered = true;
       const rootEl = qs('.bp-intro-root', root);
       if (rootEl) {
-        rootEl.style.transition = 'opacity 0.55s ease';
+        rootEl.style.transition = 'opacity 0.4s ease';
         rootEl.style.opacity = '0';
       }
-      setTimeout(enterDestination, 550);
+      setTimeout(enterDestination, 400);
       return;
     }
 
     // 1. Animate 9-column LED Equalizer bars inside the emblem
-    const eqIntensity = Math.min(1, Math.max(0, (t - 0.5) / 0.9));
+    const eqIntensity = Math.min(1, Math.max(0, (t - 0.18) / 0.55));
     for (let c = 0; c < COLS; c++) {
       const wave =
         0.5 +
@@ -610,52 +621,67 @@ export async function introView(root, { profile } = {}) {
     }
 
     // Update & render jet + luminous plasma ribbon
-    const jet = getJetPosition(t);
+    const jet = getJetState(t);
     if (jet) {
       const prev = trail[trail.length - 1];
-      const angle = prev ? Math.atan2(jet.y - prev.y, jet.x - prev.x) : -0.65;
-      trail.push({ x: jet.x, y: jet.y, age: 0 });
-      if (trail.length > 52) trail.shift();
+      let angle = jet.fixedAngle ?? (prev ? Math.atan2(jet.y - prev.y, jet.x - prev.x) : -0.66);
+      if (jet.blend != null && jet.targetAngle != null) {
+        let diff = jet.targetAngle - angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        angle += diff * jet.blend;
+      }
 
-      // Emit glowing emerald-lime sparks off the jet
-      for (let k = 0; k < 3; k++) {
-        sparks.push({
-          x: jet.x + (Math.random() - 0.5) * 10,
-          y: jet.y + (Math.random() - 0.5) * 10,
-          vx: (Math.random() - 0.5) * 1.8 - Math.cos(angle) * 0.9,
-          vy: (Math.random() - 0.5) * 1.8 - Math.sin(angle) * 0.9,
-          r: 1 + Math.random() * 2.4,
-          life: 1,
-          decay: 0.014 + Math.random() * 0.018,
-        });
+      if (!jet.docked) {
+        trail.push({ x: jet.x, y: jet.y });
+        if (trail.length > 40) trail.shift();
+
+        // Emit glowing emerald-lime sparks while flying
+        for (let k = 0; k < 3; k++) {
+          sparks.push({
+            x: jet.x + (Math.random() - 0.5) * 9,
+            y: jet.y + (Math.random() - 0.5) * 9,
+            vx: (Math.random() - 0.5) * 1.8 - Math.cos(angle) * 0.9,
+            vy: (Math.random() - 0.5) * 1.8 - Math.sin(angle) * 0.9,
+            r: 1 + Math.random() * 2.2,
+            life: 1,
+            decay: 0.02 + Math.random() * 0.02,
+          });
+        }
+      } else if (trail.length > 0) {
+        // Taper the ribbon smoothly once the jet docks in place
+        trail.shift();
+        if (trail.length > 0) trail.shift();
       }
 
       // Draw additive neon plasma ribbon
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      for (let i = 1; i < trail.length; i++) {
-        const p0 = trail[i - 1];
-        const p1 = trail[i];
-        const ratio = i / trail.length;
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.strokeStyle = `rgba(142, 228, 44, ${ratio * 0.72})`;
-        ctx.lineWidth = ratio * 9.5;
-        ctx.lineCap = 'round';
-        ctx.stroke();
+      if (trail.length > 1) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 1; i < trail.length; i++) {
+          const p0 = trail[i - 1];
+          const p1 = trail[i];
+          const ratio = i / trail.length;
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = `rgba(142, 228, 44, ${ratio * 0.72})`;
+          ctx.lineWidth = ratio * 9.0;
+          ctx.lineCap = 'round';
+          ctx.stroke();
 
-        ctx.beginPath();
-        ctx.moveTo(p0.x, p0.y);
-        ctx.lineTo(p1.x, p1.y);
-        ctx.strokeStyle = `rgba(235, 255, 200, ${ratio * 0.85})`;
-        ctx.lineWidth = ratio * 3.0;
-        ctx.lineCap = 'round';
-        ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.strokeStyle = `rgba(235, 255, 200, ${ratio * 0.85})`;
+          ctx.lineWidth = ratio * 2.8;
+          ctx.lineCap = 'round';
+          ctx.stroke();
+        }
+        ctx.restore();
       }
-      ctx.restore();
 
-      // Draw jet on top of ribbon
+      // Draw jet on top of ribbon (stays docked cleanly in its spot once landed)
       drawJet(jet.x, jet.y, angle, jet.scale, jet.alpha);
     }
 
