@@ -5,7 +5,6 @@ import { icon } from './lib/icons.js';
 import { brandWordmark } from './lib/neu.js';
 import { initPresence, trackPath, stopPresence } from './lib/presence.js';
 import { loginView } from './views/login.js';
-import { shouldPlayIntro, showIntroOverlay } from './views/intro.js';
 import { planView, progressView, feedbackView, mistakesView } from './views/student.js';
 import { dailyTrackerView } from './views/daily-tracker.js';
 import { dailyDrillsView } from './views/daily-drills.js';
@@ -251,7 +250,6 @@ async function route() {
       try { profile = await getMyProfile(); } catch (e) { app.innerHTML = `<div class="p-8">${errorCard(e)}</div>`; return; }
       if (my !== token) return;
       initPresence(profile);
-      if (shouldPlayIntro(profile)) showIntroOverlay(profile.id);
     }
     if (profile.is_suspended && !isStaff(profile.role)) {
       app.dataset.shell = '';
