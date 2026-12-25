@@ -1,7 +1,22 @@
 import { qs, nav } from '../lib/ui.js';
 
 const PENDING_KEY = 'bandpilot_pending_intro';
+const SESSION_SEEN_KEY = 'bandpilot_intro_seen_session';
 const seenKey = (userId) => `bandpilot_intro_seen:${userId}`;
+
+export function shouldShowLandingIntro() {
+  try {
+    return sessionStorage.getItem(SESSION_SEEN_KEY) !== '1';
+  } catch {
+    return true;
+  }
+}
+
+export function markLandingIntroSeen() {
+  try {
+    sessionStorage.setItem(SESSION_SEEN_KEY, '1');
+  } catch { /* ignore */ }
+}
 
 export function markIntroPending() {
   try {
@@ -41,6 +56,7 @@ export async function introView(root, { profile } = {}) {
   const firstName = (profile?.full_name || '').trim().split(/\s+/)[0] || '';
 
   const enterDestination = () => {
+    markLandingIntroSeen();
     markIntroSeen(profile?.id || null);
     nav(isLoggedIn ? '/' : '/login');
   };
@@ -430,6 +446,8 @@ export async function introView(root, { profile } = {}) {
   let sparks = [];
   let startTime = performance.now();
   let revealedCopy = false;
+  let autoEntered = false;
+  let manualReplay = false;
   let rafId = 0;
   const INTRO_DURATION = 9.0; // 9-second hero sequence (matches original clip)
 
@@ -438,6 +456,8 @@ export async function introView(root, { profile } = {}) {
     trail = [];
     sparks = [];
     revealedCopy = false;
+    autoEntered = false;
+    manualReplay = true;
     copyEl.classList.remove('is-visible');
   };
 
@@ -526,6 +546,18 @@ export async function introView(root, { profile } = {}) {
 
     // Update bottom progress bar
     progressBar.style.width = `${Math.min(100, (t / INTRO_DURATION) * 100)}%`;
+
+    // On first automatic landing, smoothly transition to Sign In when the 9s intro completes
+    if (!isLoggedIn && !manualReplay && !autoEntered && t >= INTRO_DURATION + 0.4) {
+      autoEntered = true;
+      const rootEl = qs('.bp-intro-root', root);
+      if (rootEl) {
+        rootEl.style.transition = 'opacity 0.55s ease';
+        rootEl.style.opacity = '0';
+      }
+      setTimeout(enterDestination, 550);
+      return;
+    }
 
     // 1. Animate 9-column LED Equalizer bars inside the emblem
     const eqIntensity = Math.min(1, Math.max(0, (t - 0.5) / 0.9));
