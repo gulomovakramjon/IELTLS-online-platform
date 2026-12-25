@@ -3,6 +3,7 @@ import { supabase, getSession, getMyProfile } from './lib/supabaseClient.js';
 import { qs, qsa, nav, errorCard } from './lib/ui.js';
 import { initPresence, trackPath, stopPresence } from './lib/presence.js';
 import { loginView } from './views/login.js';
+import { introView, shouldPlayIntro } from './views/intro.js';
 import { planView, skillsHubView, skillSectionView } from './views/student.js';
 import { profileView } from './views/profile.js';
 import { dailyTrackerView } from './views/daily-tracker.js';
@@ -34,6 +35,7 @@ const getDeviceMode = () => (desktopMedia.matches ? 'desktop' : 'mobile');
 /* ---------- 3-Portal Routing ---------- */
 const routes = [
   { re: /^\/login$/, view: loginView, roles: null, portal: 'student', shell: false },
+  { re: /^\/intro$/, view: introView, roles: null, portal: 'student', shell: false },
 
   // Command Center (/admin) — Strictly Admin Only (separate from Teachers)
   { re: /^\/admin$/, view: adminPanelView, roles: ['admin'], portal: 'admin', shell: true },
@@ -149,7 +151,7 @@ async function route() {
   if (!session) {
     profile = null;
     stopPresence();
-    if (path !== '/login') return nav('/login');
+    if (path !== '/login' && path !== '/intro') return nav('/login');
   } else {
     if (!profile || profile.id !== session.user.id) {
       try { profile = await getMyProfile(); } catch (e) { app.innerHTML = `<div class="p-8">${errorCard(e)}</div>`; return; }
@@ -163,6 +165,7 @@ async function route() {
       return;
     }
     trackPath(path);
+    if (path !== '/intro' && shouldPlayIntro(profile)) return nav('/intro');
     if (path === '/' || path === '/login') return nav(home(profile.role));
   }
 
