@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabaseClient.js';
 import { qs, nav } from '../lib/ui.js';
 import { logActivity } from '../lib/presence.js';
+import { markIntroPending } from './intro.js';
 
 const LOGO_SVG = `
 <svg viewBox="0 0 120 120" class="w-full h-full block" role="img" aria-label="BandPilot IELTS CDI Logo">
@@ -164,6 +165,13 @@ export async function loginView(root) {
           </svg>
           <span id="googleBtnText">Continue with Google</span>
         </button>
+
+        <div class="mt-5 text-center">
+          <a href="#/intro" class="inline-flex items-center gap-1.5 text-xs font-bold transition-colors hover:text-[#7ed321]" style="color: var(--text-muted);">
+            <svg class="w-3.5 h-3.5 text-[#7ed321]" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+            <span>Watch Platform Intro</span>
+          </a>
+        </div>
       </div>
     </main>
   </div>`;
@@ -309,6 +317,7 @@ export async function loginView(root) {
         password,
         options: { data: { full_name: fullName } },
       });
+      if (!error) markIntroPending();
       submitBtn.disabled = false;
       submitBtnText.textContent = 'Create Account';
       submitBtnBadge.innerHTML = ARROW_SVG;
