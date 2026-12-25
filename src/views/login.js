@@ -3,6 +3,7 @@ import { esc, qs, qsa, nav } from '../lib/ui.js';
 import { icon } from '../lib/icons.js';
 import { brandWordmark, brandLogoImg } from '../lib/neu.js';
 import { logActivity } from '../lib/presence.js';
+import { markIntroPending } from './intro.js';
 
 const THEMES = [
   ['light', 'Light', 'sun'],
@@ -147,8 +148,8 @@ export async function loginView(root) {
       } else {
         const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name } } });
         if (error) { btn.disabled = false; return draw(error.message); }
-        if (data.session) { await logActivity('login', { email, signup: true }); nav('/'); }
-        else { mode = 'in'; draw('Account created. Check your email to confirm it, then sign in.', 'ok'); }
+        if (data.session) { markIntroPending(); await logActivity('login', { email, signup: true }); nav('/'); }
+        else { markIntroPending(); mode = 'in'; draw('Account created. Check your email to confirm it, then sign in.', 'ok'); }
       }
     };
   };
