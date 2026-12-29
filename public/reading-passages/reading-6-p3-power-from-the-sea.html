@@ -1,0 +1,1682 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reading 6 · P3 — Power from the Sea | BandPilot CDI</title>
+    <style>
+        :root {
+            --bg-page: #f7f6f2;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f1f0ea;
+            --bg-hover: #eae8e0;
+            --text-primary: #171717;
+            --text-secondary: #525252;
+            --text-muted: #737373;
+            --border-color: #e2e0d8;
+            --border-strong: #c8c5b9;
+            --accent: #14532d;
+            --accent-hover: #166534;
+            --accent-soft: #ecfdf5;
+            --accent-border: #86efac;
+            --warn-bg: #fef3c7;
+            --warn-text: #92400e;
+            --warn-border: #f59e0b;
+            --danger: #b91c1c;
+            --danger-soft: #fef2f2;
+            --danger-border: #fca5a5;
+            --blue: #1d4ed8;
+            --blue-soft: #eff6ff;
+            --hl-yellow: #fef08a;
+            --hl-green: #bbf7d0;
+            --hl-note: #dbeafe;
+            --hl-note-border: #3b82f6;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-serif: Georgia, "Times New Roman", serif;
+            --base-size: 18px;
+        }
+
+        body.theme-dark {
+            --bg-page: #141517;
+            --bg-surface: #1d1f23;
+            --bg-subtle: #25282e;
+            --bg-hover: #2d3138;
+            --text-primary: #f3f4f6;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border-color: #32363e;
+            --border-strong: #4b5563;
+            --accent: #22c55e;
+            --accent-hover: #16a34a;
+            --accent-soft: #132a1e;
+            --accent-border: #166534;
+            --warn-bg: #451a03;
+            --warn-text: #fcd34d;
+            --warn-border: #d97706;
+            --danger: #f87171;
+            --danger-soft: #3b171b;
+            --danger-border: #991b1b;
+            --blue: #60a5fa;
+            --blue-soft: #172554;
+            --hl-yellow: #854d0e;
+            --hl-green: #14532d;
+            --hl-note: #1e3a5f;
+            --hl-note-border: #60a5fa;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        body.size-sm { --base-size: 16px; }
+        body.size-md { --base-size: 18px; }
+        body.size-lg { --base-size: 20.5px; }
+        body.size-xl { --base-size: 23px; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            font-family: var(--font-sans);
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            font-size: var(--base-size);
+            line-height: 1.65;
+            overflow: hidden;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        /* ── Header ── */
+        .header {
+            position: fixed; top: 0; left: 0; right: 0; height: 62px;
+            background: var(--bg-surface); border-bottom: 1px solid var(--border-color);
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+            padding: 0 20px; z-index: 100; user-select: none;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; justify-self: start; }
+        .brand-badge {
+            background: var(--accent); color: #ffffff; font-size: 12px; font-weight: 700;
+            letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px;
+        }
+        body.theme-dark .brand-badge { color: #052e16; }
+        .brand-title { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+
+        .timer-group { display: flex; align-items: center; gap: 6px; justify-self: center; }
+        .timer-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 6px 14px; font-family: inherit;
+            font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums;
+            color: var(--text-primary); cursor: pointer;
+        }
+        .timer-btn:hover { background: var(--bg-hover); }
+        .timer-btn.paused { opacity: 0.6; }
+        .timer-btn.warning { color: var(--danger); border-color: var(--danger); }
+        .timer-label { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+
+        .header-tools { display: flex; align-items: center; gap: 8px; justify-self: end; }
+        .tool-group {
+            display: inline-flex; align-items: center; background: var(--bg-subtle);
+            border: 1px solid var(--border-color); border-radius: 8px; padding: 2px;
+        }
+        .size-btn {
+            background: transparent; border: none; color: var(--text-secondary);
+            font-family: inherit; font-size: 13px; font-weight: 700; padding: 5px 9px;
+            border-radius: 6px; cursor: pointer;
+        }
+        .size-btn.active { background: var(--bg-surface); color: var(--accent); box-shadow: var(--shadow-sm); }
+
+        .icon-btn {
+            height: 36px; min-width: 36px; padding: 0 10px;
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 8px; color: var(--text-primary); font-family: inherit;
+            font-size: 13px; font-weight: 600; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .icon-btn:hover { background: var(--bg-subtle); }
+        .icon-btn svg { width: 17px; height: 17px; fill: currentColor; }
+
+        /* ── Mobile Pane Switcher ── */
+        .mobile-tabs {
+            display: none; background: var(--bg-surface); border-bottom: 1px solid var(--border-color);
+            padding: 8px 14px; gap: 8px; user-select: none;
+        }
+        .mobile-tab {
+            flex: 1; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color);
+            background: var(--bg-subtle); color: var(--text-secondary); font-family: inherit;
+            font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        .mobile-tab.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+        body.theme-dark .mobile-tab.active { color: #052e16; }
+
+        /* ── Main Container ── */
+        .main-container {
+            position: fixed; top: 62px; bottom: 74px; left: 0; right: 0;
+            display: flex; flex-direction: column;
+        }
+        .part-banner {
+            background: var(--bg-subtle); border-bottom: 1px solid var(--border-color);
+            padding: 10px 24px; display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; flex-shrink: 0; font-size: 14px; color: var(--text-secondary); user-select: none;
+        }
+        .part-banner strong { color: var(--text-primary); }
+        .banner-tip { font-size: 13px; color: var(--text-muted); }
+
+        .panels-container { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+        .passage-panel {
+            flex: 0 0 50%; min-width: 260px; overflow-y: auto;
+            padding: 28px 34px 56px; background: var(--bg-surface);
+        }
+        .questions-panel {
+            flex: 1; min-width: 280px; overflow-y: auto;
+            padding: 28px 34px 64px; background: var(--bg-page);
+        }
+
+        /* ── Resizer ── */
+        .resizer {
+            position: relative; width: 14px; flex-shrink: 0; cursor: col-resize;
+            background: var(--bg-subtle); border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color); user-select: none; touch-action: none;
+        }
+        .resizer::after {
+            content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 4px; height: 36px; border-radius: 99px; background: var(--border-strong);
+        }
+        .resizer:hover::after, body.resizing .resizer::after { background: var(--accent); }
+        body.resizing, body.resizing * { user-select: none !important; cursor: col-resize !important; }
+
+        /* ── Passage Typography ── */
+        .passage-kicker {
+            font-size: 13px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.08em; color: var(--accent); margin-bottom: 6px;
+        }
+        .passage-title {
+            font-family: var(--font-serif); font-size: 1.65em; font-weight: 700;
+            line-height: 1.25; letter-spacing: -0.015em; margin-bottom: 22px;
+        }
+        .passage-text p {
+            font-size: 1em; line-height: 1.85; margin-bottom: 1.15em; max-width: 68ch;
+        }
+        .para-tag {
+            display: inline-block; font-family: var(--font-sans); font-size: 11px; font-weight: 800;
+            color: var(--text-muted); background: var(--bg-subtle); border: 1px solid var(--border-color);
+            padding: 1px 6px; border-radius: 4px; margin-right: 6px; vertical-align: middle;
+        }
+
+        /* Evidence Highlight in Passage (Revealed after submission) */
+        .ev-span { border-radius: 3px; padding: 0 2px; transition: background-color 0.25s, box-shadow 0.25s; }
+        body.results-mode .ev-span { background: var(--hl-green); border-bottom: 2px solid var(--accent); cursor: pointer; }
+        body.results-mode .ev-span.active { background: #fde047; color: #111; box-shadow: 0 0 0 2px #ca8a04; }
+        .ev-q { display: none; }
+        body.results-mode .ev-q {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px;
+            background: var(--accent); color: #fff; font-family: var(--font-sans);
+            font-size: 10px; font-weight: 800; vertical-align: super; margin-right: 3px;
+        }
+        body.theme-dark.results-mode .ev-q { color: #052e16; }
+
+        /* ── Question Blocks ── */
+        .q-group {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 24px 26px; margin-bottom: 26px; box-shadow: var(--shadow-sm);
+        }
+        .q-group-header { font-size: 1.1em; font-weight: 700; margin-bottom: 8px; }
+        .q-instruction {
+            font-size: 0.92em; color: var(--text-secondary); background: var(--bg-subtle);
+            border-left: 3px solid var(--accent); padding: 12px 16px;
+            border-radius: 0 8px 8px 0; margin-bottom: 22px; line-height: 1.55;
+        }
+        .q-instruction p + p { margin-top: 6px; }
+
+        .tf-question { padding: 16px 0; border-bottom: 1px solid var(--border-color); }
+        .tf-question:last-child { border-bottom: none; padding-bottom: 4px; }
+        .tf-question-line { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+        .q-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 30px; height: 30px; border-radius: 7px; background: var(--bg-subtle);
+            border: 1px solid var(--border-color); font-size: 14px; font-weight: 700;
+            flex-shrink: 0; margin-top: 2px;
+        }
+        .tf-question.answered .q-badge { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+        .tf-question.is-correct .q-badge { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .tf-question.is-wrong .q-badge { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+        .tf-options { display: flex; flex-wrap: wrap; gap: 10px; padding-left: 42px; }
+        .tf-option {
+            display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
+            border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface);
+            font-size: 0.88em; font-weight: 600; cursor: pointer;
+        }
+        .tf-option:hover { background: var(--bg-subtle); }
+        .tf-option:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+        .tf-option.opt-correct { background: var(--accent-soft) !important; border-color: var(--accent) !important; color: var(--accent) !important; }
+        .tf-option.opt-wrong { background: var(--danger-soft) !important; border-color: var(--danger) !important; color: var(--danger) !important; }
+        .tf-option input[type="radio"] { accent-color: var(--accent); width: 16px; height: 16px; }
+
+        .review-hint {
+            display: none; margin: 10px 0 0 42px; font-size: 0.8em;
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 6px 12px; color: var(--text-secondary);
+        }
+        body.results-mode .review-hint { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .ev-jump-btn {
+            background: var(--accent); color: #fff; border: none; border-radius: 6px;
+            padding: 3px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        body.theme-dark .ev-jump-btn { color: #052e16; }
+
+        /* ── Notes Completion ── */
+        .notes-card { font-size: 1em; line-height: 2; }
+        .notes-title {
+            font-family: var(--font-serif); font-size: 1.2em; font-weight: 700;
+            text-align: center; padding-bottom: 12px; margin-bottom: 18px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .notes-heading { font-size: 0.96em; font-weight: 700; color: var(--accent); margin: 22px 0 8px; }
+        .notes-card ul { list-style: disc; padding-left: 26px; }
+        .notes-card li { margin-bottom: 12px; line-height: 1.95; }
+
+        .input-wrap { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; flex-wrap: wrap; }
+        .answer-input {
+            width: 180px; height: 36px; padding: 4px 12px; margin: 0 2px;
+            border: 1.5px solid var(--border-strong); border-radius: 7px;
+            background: var(--bg-surface); color: var(--text-primary);
+            font-family: inherit; font-size: 0.95em; font-weight: 600; text-align: center;
+        }
+        .answer-input:focus { outline: none; border-color: var(--accent); }
+        .answer-input.word-warn { border-color: var(--warn-border); background: var(--warn-bg); }
+        .answer-input.correct-inp { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+        .answer-input.wrong-inp { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+        .inline-correct { color: var(--accent); font-weight: 800; font-size: 0.85em; margin-left: 4px; }
+        .warn-tag {
+            display: none; font-size: 12px; font-weight: 700; color: var(--warn-text);
+            background: var(--warn-bg); padding: 2px 7px; border-radius: 5px; line-height: 1.4;
+        }
+        .warn-tag.visible { display: inline-block; }
+
+        /* ── Highlights & Notes ── */
+        .highlight { background-color: var(--hl-yellow); border-radius: 2px; padding: 0 1px; cursor: pointer; }
+        .comment-highlight { background-color: var(--hl-note); border-bottom: 2px solid var(--hl-note-border); border-radius: 2px; padding: 0 1px; cursor: pointer; }
+        .selection-toolbar {
+            position: fixed; display: none; align-items: center; gap: 4px;
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 10px; box-shadow: var(--shadow-md); padding: 5px; z-index: 1500;
+        }
+        .selection-toolbar button {
+            display: inline-flex; align-items: center; gap: 6px; background: none; border: none;
+            color: var(--text-primary); padding: 6px 12px; border-radius: 7px;
+            font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+        }
+        .selection-toolbar button:hover { background: var(--bg-subtle); }
+        .selection-toolbar svg { width: 15px; height: 15px; fill: currentColor; }
+
+        /* ── Notes Drawer ── */
+        .notes-drawer {
+            position: fixed; top: 0; right: 0; bottom: 0; width: 350px; max-width: 92vw;
+            background: var(--bg-surface); border-left: 1px solid var(--border-color);
+            box-shadow: -8px 0 28px rgba(0, 0, 0, 0.15); z-index: 2500;
+            display: flex; flex-direction: column; transform: translateX(105%); transition: transform 0.25s ease;
+        }
+        .notes-drawer.open { transform: translateX(0); }
+        .notes-drawer-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 18px; border-bottom: 1px solid var(--border-color);
+        }
+        .notes-list { flex: 1; overflow-y: auto; padding: 14px; }
+        .notes-empty { color: var(--text-muted); font-size: 14px; text-align: center; margin-top: 28px; }
+        .note-card { background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+        .note-card-quote { font-size: 13.5px; font-style: italic; color: var(--text-secondary); margin-bottom: 8px; cursor: pointer; }
+        .note-card textarea {
+            width: 100%; min-height: 70px; resize: vertical; border: 1px solid var(--border-strong);
+            border-radius: 7px; padding: 8px 10px; font-family: inherit; font-size: 14px;
+            background: var(--bg-surface); color: var(--text-primary);
+        }
+        .note-card-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
+        .note-delete { background: none; border: none; color: var(--danger); font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 8px; }
+
+        /* ── Bottom Navigation ── */
+        .nav-row {
+            position: fixed; bottom: 0; left: 0; right: 0; height: 74px;
+            background: var(--bg-surface); border-top: 1px solid var(--border-color);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; gap: 14px; z-index: 100; user-select: none;
+        }
+        .nav-questions { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 4px 2px; }
+        .nav-meta { font-size: 14px; font-weight: 700; color: var(--text-secondary); margin-right: 8px; white-space: nowrap; }
+        .sub-q {
+            width: 34px; height: 34px; border-radius: 7px; border: 1px solid var(--border-color);
+            background: var(--bg-surface); color: var(--text-primary); font-family: inherit;
+            font-size: 14px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+        }
+        .sub-q.answered { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+        .sub-q.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+        .sub-q.correct { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+        .sub-q.wrong { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+        body.theme-dark .sub-q.active, body.theme-dark .sub-q.correct { color: #052e16; }
+
+        .nav-right-btns { display: flex; align-items: center; gap: 10px; }
+        .hub-open-btn {
+            display: none; background: var(--blue); color: #fff; border: none;
+            border-radius: 9px; padding: 11px 18px; font-family: inherit;
+            font-size: 14.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+        }
+        body.results-mode .hub-open-btn { display: inline-flex; align-items: center; gap: 6px; }
+        .submit-btn {
+            background: var(--accent); color: #ffffff; border: none; border-radius: 9px;
+            padding: 11px 22px; font-family: inherit; font-size: 15px; font-weight: 700;
+            cursor: pointer; white-space: nowrap;
+        }
+        body.theme-dark .submit-btn { color: #052e16; }
+
+        /* ── Modals & Analysis Hub Overlay ── */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.58);
+            display: none; align-items: center; justify-content: center;
+            padding: 20px; z-index: 3000;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-card {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 14px; width: 100%; max-width: 520px; max-height: 88vh;
+            overflow-y: auto; padding: 26px 28px; box-shadow: var(--shadow-md);
+        }
+        .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+        .modal-head h2 { font-size: 20px; font-weight: 700; }
+        .modal-close { background: none; border: none; font-size: 26px; line-height: 1; color: var(--text-muted); cursor: pointer; }
+        .modal-desc { font-size: 15px; color: var(--text-secondary); line-height: 1.55; margin-bottom: 18px; }
+        .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+        .btn-secondary {
+            background: var(--bg-subtle); color: var(--text-primary);
+            border: 1px solid var(--border-color); border-radius: 8px;
+            padding: 9px 15px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+        }
+        .btn-primary {
+            background: var(--accent); color: #ffffff; border: none; border-radius: 8px;
+            padding: 9px 17px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        body.theme-dark .btn-primary { color: #052e16; }
+
+        /* ── Fullscreen Analysis Hub ── */
+        .hub-box {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 16px; width: min(1060px, 97vw); height: 90vh;
+            display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-md);
+        }
+        .hub-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 22px; border-bottom: 1px solid var(--border-color); flex-shrink: 0;
+        }
+        .hub-head-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
+        .hub-tabs {
+            display: flex; gap: 6px; padding: 10px 20px; border-bottom: 1px solid var(--border-color);
+            background: var(--bg-subtle); flex-wrap: wrap; flex-shrink: 0;
+        }
+        .hub-tab {
+            border: 1px solid var(--border-color); background: var(--bg-surface);
+            color: var(--text-secondary); padding: 7px 14px; border-radius: 99px;
+            font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+        }
+        .hub-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        body.theme-dark .hub-tab.active { color: #052e16; }
+        .hub-body { flex: 1; overflow-y: auto; padding: 22px 24px 36px; font-size: 15.5px; }
+
+        /* Overview Ring & Stats */
+        .ov-hero { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
+        .score-ring {
+            width: 112px; height: 112px; border-radius: 50%; flex-shrink: 0;
+            background: conic-gradient(var(--accent) calc(var(--pct) * 1%), var(--bg-subtle) 0);
+            display: grid; place-items: center;
+        }
+        .score-ring-inner {
+            width: 86px; height: 86px; border-radius: 50%; background: var(--bg-surface);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .score-ring-inner b { font-size: 22px; line-height: 1.1; }
+        .score-ring-inner span { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+
+        .stat-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px; margin-bottom: 18px;
+        }
+        .stat-tile {
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            border-radius: 10px; padding: 12px 14px;
+        }
+        .stat-tile .lbl { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .stat-tile .val { font-size: 20px; font-weight: 800; margin-top: 2px; }
+
+        .q-chip-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0 22px; }
+        .q-chip {
+            border: none; border-radius: 99px; padding: 5px 12px; font-size: 13px;
+            font-weight: 700; color: #fff; cursor: pointer;
+        }
+        .q-chip.ok { background: var(--accent); }
+        .q-chip.bad { background: var(--danger); }
+
+        .hub-table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin-top: 10px; }
+        .hub-table th, .hub-table td { border: 1px solid var(--border-color); padding: 9px 12px; text-align: left; vertical-align: top; }
+        .hub-table th { background: var(--bg-subtle); font-size: 13px; color: var(--text-secondary); }
+        .res-ok { color: var(--accent); font-weight: 700; }
+        .res-bad { color: var(--danger); font-weight: 700; }
+
+        /* Analysis Cards */
+        .ana-card {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-left: 5px solid var(--accent); border-radius: 10px;
+            padding: 16px 18px; margin-bottom: 14px;
+        }
+        .ana-card.bad { border-left-color: var(--danger); }
+        .ana-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+        .tag {
+            display: inline-block; font-size: 11.5px; font-weight: 700;
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            color: var(--text-secondary); border-radius: 99px; padding: 2px 9px; margin-right: 4px;
+        }
+        .pill-ok { background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
+        .pill-bad { background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
+        .x2-grid {
+            display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border-color);
+            border-radius: 8px; overflow: hidden; margin: 10px 0; font-size: 14px;
+        }
+        .x2-grid > div { padding: 10px 12px; background: var(--bg-subtle); }
+        .x2-grid > div + div { border-left: 1px solid var(--border-color); font-style: italic; background: var(--bg-surface); }
+        .x2-grid small { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); font-style: normal; margin-bottom: 3px; }
+        .trap-note { font-size: 13.5px; background: var(--warn-bg); color: var(--warn-text); padding: 8px 12px; border-radius: 7px; margin-top: 8px; }
+
+        /* Paraphrase Drilling Map */
+        .dm-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+        .dm-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .dm-table th, .dm-table td { border: 1.5px solid var(--border-strong); padding: 11px 14px; vertical-align: top; font-size: 15px; }
+        .dm-table th { background: var(--bg-subtle); font-size: 13px; text-transform: uppercase; }
+        .dm-table td.r { font-style: italic; }
+        .dm-table td.r.hid { cursor: pointer; background: var(--bg-subtle); }
+        .dm-table td.r.hid .rv { display: none; }
+        .dm-table td.r .ph { display: none; font-style: normal; font-size: 13px; color: var(--text-muted); }
+        .dm-table td.r.hid .ph { display: block; }
+        .dm-table mark { background: #fef08a; color: #111; padding: 0 3px; border-radius: 2px; }
+        .mini-btn {
+            border: 1px solid var(--border-strong); background: var(--bg-surface);
+            color: var(--text-primary); border-radius: 6px; padding: 3px 9px;
+            font-size: 12px; font-weight: 700; cursor: pointer; margin-right: 4px; margin-top: 6px;
+        }
+        .mini-btn.known { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .mini-btn.rev { background: var(--warn-border); color: #111; border-color: var(--warn-border); }
+
+        /* Vocab Flip Cards */
+        .vocab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+        .v-card {
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            border-radius: 10px; padding: 14px; cursor: pointer;
+        }
+        .v-card .v-back { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-strong); font-size: 14px; }
+        .v-card.open .v-back { display: block; }
+
+        .toast {
+            position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(16px);
+            background: #111827; color: #fff; padding: 10px 18px; border-radius: 99px;
+            font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s; z-index: 4000;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @keyframes flash { 0% { background-color: var(--accent-soft); } 100% { background-color: transparent; } }
+        .flash { animation: flash 0.9s ease-out; }
+
+        @media (max-width: 900px) {
+            .header { grid-template-columns: auto 1fr auto; padding: 0 12px; gap: 8px; }
+            .brand-title, .timer-label, .banner-tip, .btn-text-hide { display: none; }
+            .mobile-tabs { display: flex; }
+            .part-banner { padding: 8px 14px; font-size: 13px; }
+            .resizer { display: none; }
+            .passage-panel, .questions-panel { flex: 1 1 100% !important; width: 100%; padding: 20px 18px 48px; display: none; }
+            .passage-panel.mobile-active, .questions-panel.mobile-active { display: block; }
+            .tf-options, .review-hint { padding-left: 0; margin-left: 0; }
+            .x2-grid { grid-template-columns: 1fr; }
+            .x2-grid > div + div { border-left: none; border-top: 1px solid var(--border-color); }
+            .nav-row { padding: 0 12px; gap: 8px; }
+            .nav-meta { display: none; }
+            .submit-btn, .hub-open-btn { padding: 10px 13px; font-size: 13.5px; }
+        }
+
+        /* ── 3-Passage Pack Extensions ── */
+        .pv-hidden { display: none !important; }
+        .p-switch { display: inline-flex; align-items: center; gap: 2px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 2px; }
+        .p-btn {
+            background: transparent; border: none; color: var(--text-secondary); font-family: inherit;
+            font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+        }
+        .p-btn:hover { background: var(--bg-subtle); }
+        .p-btn.active { background: var(--accent); color: #ffffff; }
+        body.theme-dark .p-btn.active { color: #052e16; }
+        .p-btn .pc { font-weight: 600; opacity: 0.8; margin-left: 4px; }
+        .passage-text h3.p-sub { font-family: var(--font-serif); font-size: 1.05em; margin: 1.2em 0 0.5em; }
+        .passage-text table { border-collapse: collapse; margin: 0 0 1.15em; font-size: 0.92em; }
+        .passage-text th, .passage-text td { border: 1px solid var(--border-strong); padding: 6px 10px; text-align: left; }
+        .passage-text .fig { margin: 0 0 1.15em; font-size: 0.92em; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 16px; }
+        .tf-options.stack { flex-direction: column; align-items: flex-start; }
+        .tf-options.stack .tf-option { font-size: 0.92em; font-weight: 500; }
+        .tf-options.stack .tf-option b { margin-right: 4px; }
+        .tf-option input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+        .opt-box { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 10px; padding: 12px 16px; margin: 0 0 14px; font-size: 0.94em; line-height: 1.6; }
+        .opt-box .opt-title { font-weight: 700; margin-bottom: 4px; color: var(--accent); }
+        .opt-box div.o b { display: inline-block; min-width: 28px; font-weight: 800; }
+        .sel-input {
+            height: 36px; padding: 4px 10px; border: 1.5px solid var(--border-strong); border-radius: 7px;
+            background: var(--bg-surface); color: var(--text-primary); font-family: inherit; font-size: 0.92em; font-weight: 600; min-width: 90px;
+        }
+        .sel-input:focus { outline: none; border-color: var(--accent); }
+        .sel-input.correct-inp { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+        .sel-input.wrong-inp { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+        .gap-table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; }
+        .gap-table th, .gap-table td { border: 1px solid var(--border-strong); padding: 8px 12px; text-align: left; vertical-align: middle; }
+        .gap-table th { background: var(--bg-subtle); font-size: 0.9em; }
+        .notes-card p.gap-p { margin-bottom: 12px; line-height: 1.95; }
+        .nav-sep { width: 1px; height: 24px; background: var(--border-strong); margin: 0 4px; flex-shrink: 0; }
+        .nav-ptag { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; flex-shrink: 0; margin-right: 2px; }
+        .pf-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+        .pf-bar .hub-tab { padding: 5px 12px; font-size: 13px; }
+        .pf-bar .hub-tab.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+        body.theme-dark .pf-bar .hub-tab.active { color: #0b1220; }
+        .p-card { margin-bottom: 18px; }
+        .p-card-title { font-size: 14px; font-weight: 800; color: var(--text-secondary); margin: 6px 0; text-transform: uppercase; letter-spacing: 0.04em; }
+        @media (max-width: 900px) {
+            .part-banner { flex-wrap: wrap; }
+            .p-btn { padding: 5px 8px; font-size: 12px; }
+            .nav-ptag { display: none; }
+        }
+
+    </style>
+</head>
+<body class="size-md">
+
+    <!-- Header -->
+    <header class="header">
+        <div class="brand">
+            <span class="brand-badge" id="brand-badge">Passage 1</span>
+            <span class="brand-title">IELTS Reading Test В· BandPilot CDI</span>
+        </div>
+
+        <div class="timer-group">
+            <button type="button" class="timer-btn" id="timer-btn" title="Click to pause or resume">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                    <path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
+                </svg>
+                <span id="timer-display">60:00</span>
+                <span class="timer-label" id="timer-label">left</span>
+            </button>
+            <button type="button" class="icon-btn" id="timer-reset-btn" title="Reset 60-minute timer" aria-label="Reset timer">
+                <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-8 8s3.58 8 8 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+            </button>
+        </div>
+
+        <div class="header-tools">
+            <div class="tool-group" role="group" aria-label="Text size">
+                <button type="button" class="size-btn" data-size="sm">A-</button>
+                <button type="button" class="size-btn active" data-size="md">A</button>
+                <button type="button" class="size-btn" data-size="lg">A+</button>
+                <button type="button" class="size-btn" data-size="xl">A++</button>
+            </div>
+            <button type="button" class="icon-btn" id="notes-open-btn" title="Open Notes">
+                <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></svg>
+                <span class="btn-text-hide">Notes</span>
+            </button>
+            <button type="button" class="icon-btn" id="theme-btn" title="Toggle Dark/Light Theme" aria-label="Toggle Theme">
+                <svg id="theme-icon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <div class="part-banner">
+            <div id="banner-text"></div>
+            <div class="p-switch" id="p-switch" role="tablist" aria-label="Passage switcher"></div>
+            <div class="banner-tip">Tip: Select any text in the passage to highlight or add a note.</div>
+        </div>
+
+        <div class="mobile-tabs">
+            <button type="button" class="mobile-tab active" data-pane="passage">Passage</button>
+            <button type="button" class="mobile-tab" data-pane="questions">Questions (<span id="mobile-count">0</span>/<span id="mobile-total">13</span>)</button>
+        </div>
+
+        <div class="panels-container" id="panels-container">
+            <!-- Passage panels, resizer and question panels are rendered by JS -->
+            <div class="resizer" id="resizer" title="Drag to resize panels (double-click to reset)"></div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="nav-row" aria-label="Question Navigation">
+        <div class="nav-questions" id="nav-questions">
+            <span class="nav-meta"><span id="answered-count">0</span> / 40 answered</span>
+        </div>
+        <div class="nav-right-btns">
+            <button type="button" class="hub-open-btn" id="hub-open-btn">рџ“Љ Analysis Hub</button>
+            <button type="button" class="submit-btn" id="submit-btn">Finish &amp; Check Answers</button>
+        </div>
+    </nav>
+
+    <!-- Selection Toolbar -->
+    <div id="selectionToolbar" class="selection-toolbar" role="toolbar">
+        <button type="button" id="hl-btn">
+            <svg viewBox="0 0 24 24"><path d="M17.75 7L14 3.25l-10 10V17h3.75l10-10zm2.96-2.96c.39-.39.39-1.02 0-1.41L18.37.29c-.39-.39-1.02-.39-1.41 0L15 2.25 18.75 6l1.96-1.96z"/><path d="M2 20h20v3H2z"/></svg>
+            Highlight
+        </button>
+        <button type="button" id="note-btn">
+            <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+            Note
+        </button>
+    </div>
+
+    <!-- Notes Drawer -->
+    <aside id="notesDrawer" class="notes-drawer" aria-label="My Notes">
+        <div class="notes-drawer-head">
+            <h3>My Notes</h3>
+            <button type="button" class="modal-close" id="notes-close-btn" aria-label="Close Notes">&times;</button>
+        </div>
+        <div class="notes-list" id="notesList">
+            <p class="notes-empty">No notes yet.<br>Select any text in the passage and click <strong>Note</strong>.</p>
+        </div>
+    </aside>
+
+    <!-- Confirm Submit Modal -->
+    <div id="confirm-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-card" style="max-width:440px;">
+            <div class="modal-head">
+                <h2>Finish &amp; Reveal Analysis?</h2>
+                <button type="button" class="modal-close" id="confirm-close">&times;</button>
+            </div>
+            <p class="modal-desc" id="confirm-text">Are you sure you want to submit your test?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" id="confirm-cancel">Continue Working</button>
+                <button type="button" class="btn-primary" id="confirm-ok">Submit &amp; Open Analysis Hub</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fullscreen Answer Announcement & Analysis Hub -->
+    <div id="hub-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="hub-box">
+            <div class="hub-head">
+                <div class="hub-head-title">
+                    <span class="brand-badge">Analysis Hub</span>
+                    <span id="hub-pack-title">IELTS Reading Pack 1 — Full Test Breakdown</span>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <button type="button" class="btn-secondary" id="hub-copy-btn">Copy Report</button>
+                    <button type="button" class="btn-secondary" id="hub-dl-btn">Download .txt</button>
+                    <button type="button" class="modal-close" id="hub-close">&times;</button>
+                </div>
+            </div>
+            <div class="hub-tabs" id="hub-tabs"></div>
+            <div class="hub-body" id="hub-body"></div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Copied to clipboard</div>
+
+    <script>
+        const PACK = { passages: [null], answers: {}, meta: { num: 3, title: 'Reading 6 · P3 — Power from the Sea', subtitle: 'Q27–40 · Single Passage Practice', storageKey: 'bp-reading-6-p3' } };
+PACK.passages[0] = {
+  n: 1, range: [27, 40],
+  title: 'Power from the Sea',
+  paras: [
+    { tag: 'A', html: 'In the north of Scotland there is a hazardous stretch of water called the Pentland Firth. <span class="ev-span" data-q="33">Every day, twice a day, a mass of the Atlantic Ocean rushes into this 22.5-kilometre channel long known to sailors as \'Hellsmouth\' between the Orkney Isles and the Scottish mainland.</span> The vast torrent of water crashes into the North Sea, and is then sucked into reverse motion, starting another whirlpool cycle. <span class="ev-span" data-q="28">The currents in this massive tidal action can reach 22km/h and some people think there is enough energy in these flows alone to supply up to 10 per cent of Britain\'s electricity.</span> Finally, after years as the most overlooked source of renewable energy, two experimental marine turbines have now begun to exploit the power of the sea.' },
+    { tag: 'B', html: '<span class="ev-span" data-q="27">People first started harnessing the sea\'s powers over a thousand years ago, with water mills placed over tidal rivers to grind wheat. But when the industrial revolution came along, the sea lost out to coal and oil.</span> But things are now changing. Faced with the diminishing resources of fossil fuels and concern over climate change, many governments are considering pumping more money into exploring the sea\'s potential.' },
+    { tag: 'C', html: '<span class="ev-span" data-q="30">Tidal currents are caused as the oceans bulge in response to the gravitational pull of the Moon and Sun. The continuous flow of water speeds up as it\'s squeezed between landmasses.</span> But this is not the only way in which the oceans carry exploitable power. There\'s also the energy in waves created by the wind blowing over the water. In fact, on a global scale, wave energy represents a massive resource - because seas cover 70 per cent of the world\'s surface. At this time, engineers are tackling the key problem of the survivability of wave energy devices that operate in the harsh environment of sea and air.' },
+    { tag: 'D', html: 'Over thirty years ago, a Scottish professor, Stephen Salter, led efforts to exploit wave energy. <span class="ev-span" data-q="36">The \'Salter Duck\' was a vast 300-tonne floating machine with a generator powered by the motion of the waves.</span> But his much-admired invention was abandoned when it was (wrongly) calculated that the cost of the energy produced would be too high.' },
+    { tag: 'E', html: 'Other engineers have chosen tidal currents as the most efficient sea power option. Tides have a key advantage over most other renewable energy resources: they are almost continuous and entirely predictable. <span class="ev-span" data-q="35">And when there is a slowing in the speed of an ocean current as the tide is turning, backup power from other sources can be fed into the power grid to meet demand.</span>' },
+    { tag: 'F', html: '<span class="ev-span" data-q="31"><span class="ev-span" data-q="37">The first schemes produced by these engineers centred on building barrages across the mouths of estuaries to trap water at high tide, letting it escape through turbines in order to drive generators. In the mid-1960s, one such barrage began operation in France, and it still supplies most of Brittany\'s electricity. Another has been proposed for Canada\'s Bay of Fundy, which has the largest tidal range in the world. But such schemes can cause serious environmental problems. They prevent fish migration and destroy highly sensitive marine habitats, located between high and low tide lines.</span></span> And harm done to plant and animal life isn\'t the only drawback of barrages. The building of a barrage was proposed for the Severn Estuary, which has the world\'s second highest tidal range. But the plan has been abandoned because the estuary route is one of the main outlets for waste from central England and Wales. Blocking it could produce the world\'s dirtiest stretch of water.' },
+    { tag: 'G', html: '<span class="ev-span" data-q="29">Yet the potential for sea power has continuing appeal and, while developments continue on a number of wave energy converters, in the last three years both government and private financiers have finally made up their minds to back tidal energy projects.</span> A number of different technologies are being considered, but arguably the most advanced and perhaps the most elegantly straightforward is the marine current turbine.' },
+    { tag: 'H', html: '<span class="ev-span" data-q="32">This is essentially an underwater wind turbine - a propeller mounted on a tower. The principal advantage is that the underwater environment is calm, even in storms. And as water is 800 times denser than air, these turbines can capture much larger volumes of energy than land turbines can. Furthermore, while on- and offshore wind farms face huge opposition from those who see them as an eyesore, the first marine turbine designs present minimal intrusion on the view.</span> <span class="ev-span" data-q="38">Crucially too, they appear to impact little on the environment: the blades move so slowly that marine creatures can easily swim through.</span> This form of energy production is supported by environmental pressure groups such as Greenpeace, while air turbines are meeting strong opposition from environmentalists for harming birdlife.' },
+    { tag: 'I', html: '<span class="ev-span" data-q="39">A British company has been working on the concept of the marine current turbine for years, and has installed their prototype off the coast of north Devon at Lynmouth.</span> There are also dozens of other powerful tidal sites around British shores not least the famous channels of fast-moving water of Portland and St Catherine\'s Point. <span class="ev-span" data-q="40">But a Norwegian consortium of energy and engineering companies, Hammerfest Stroem, became the first to connect a marine turbine to an electricity grid in the autumn of 2003 in northern Norway\'s Kval Sound.</span> Around 30 houses in the town of Hammerfest are powered by the 300-kilowatt machine, which weighs 220 tonnes and stretches 30 metres from the base to the highest blade tip. <span class="ev-span" data-q="34">Extensive trials of both the British and Norwegian designs are currently underway.</span>' }
+  ],
+  groups: [
+    { kind: 'match', from: 27, to: 35, label: 'Matching Information',
+      instr: '<p>Reading Passage 3 has nine paragraphs, <strong>A–I</strong>.</p><p>Which paragraph contains the following information?</p><p>Write the correct letter, <strong>A–I</strong>, in boxes 27–35. You may use any letter more than once.</p>',
+      selectKeys: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'],
+      items: [
+        { q: 27, text: 'the disappearance of a traditional use of tidal power' },
+        { q: 28, text: 'the predicted amount of power one tidal area could provide' },
+        { q: 29, text: 'a decision to invest money in tidal power' },
+        { q: 30, text: 'a general explanation of how tidal currents are created' },
+        { q: 31, text: 'the damage that tidal power systems could cause' },
+        { q: 32, text: 'the main benefits of placing equipment beneath the surface of the sea' },
+        { q: 33, text: 'a nickname given to a dangerous area of water' },
+        { q: 34, text: 'the ongoing testing of types of tidal power systems' },
+        { q: 35, text: 'a way of dealing with periodic decreases in the energy produced by tidal power' }
+      ] },
+    { kind: 'gap', from: 36, to: 40, label: 'Sentence Completion', maxWords: 2,
+      instr: '<p>Complete the sentences below.</p><p>Choose <strong>NO MORE THAN TWO WORDS</strong> from the passage for each answer.</p>',
+      body: '<ul>' +
+        '<li><strong>36.</strong> Stephen Salter invented a generator driven by {{36}} energy.</li>' +
+        '<li><strong>37.</strong> It is feared that the construction of {{37}} may interfere with the migration of fish.</li>' +
+        '<li><strong>38.</strong> The motion of the {{38}} of marine current turbines does not harm marine life.</li>' +
+        '<li><strong>39.</strong> A British firm has produced a {{39}} of a marine current turbine.</li>' +
+        '<li><strong>40.</strong> A Norwegian consortium connected a marine turbine to an electricity grid in northern Norway\'s {{40}}.</li>' +
+      '</ul>' }
+  ],
+  drill: [
+    { q: 'Q27', l: '<mark>disappearance</mark> of a <mark>traditional use</mark> of tidal power', r: 'water mills placed over tidal rivers ... <b>lost out to coal and oil</b>' },
+    { q: 'Q28', l: '<mark>predicted amount of power</mark> one tidal area could provide', r: 'some people think there is <b>enough energy</b> ... to <b>supply up to 10 per cent</b>' },
+    { q: 'Q29', l: '<mark>decision to invest money</mark>', r: 'government and private financiers have <b>made up their minds to back</b>' },
+    { q: 'Q30', l: 'how tidal currents are <mark>created</mark>', r: 'Tidal currents are <b>caused as the oceans bulge</b> in response to gravitational pull' },
+    { q: 'Q32', l: 'benefits of placing equipment <mark>beneath the surface</mark>', r: '<b>underwater</b> environment is calm ... <b>minimal intrusion</b> on the view' },
+    { q: 'Q33', l: '<mark>nickname</mark> given to a <mark>dangerous area</mark> of water', r: '<b>hazardous stretch of water</b> ... long known to sailors as <b>\'Hellsmouth\'</b>' },
+    { q: 'Q34', l: '<mark>ongoing testing</mark>', r: '<b>Extensive trials</b> ... are <b>currently underway</b>' },
+    { q: 'Q35', l: 'dealing with <mark>periodic decreases</mark> in energy', r: 'when there is a <b>slowing in the speed</b> ... <b>backup power</b> can be fed into the grid' },
+    { q: 'Q37', l: '<mark>interfere with</mark> the migration of fish', r: 'They <b>prevent</b> fish migration' }
+  ],
+  vocab: [
+    { w: 'hazardous', pos: 'adj', def: 'Risky or dangerous, especially to human safety.', syn: 'dangerous, perilous, treacherous' },
+    { w: 'harness', pos: 'verb', def: 'To control and make use of a natural resource or power.', syn: 'utilise, exploit, tap into' },
+    { w: 'diminishing', pos: 'adj', def: 'Becoming smaller, weaker, or fewer over time.', syn: 'shrinking, dwindling, declining' },
+    { w: 'gravitational', pos: 'adj', def: 'Relating to the force of attraction between masses.', syn: 'pull-related, attractive' },
+    { w: 'barrage', pos: 'noun', def: 'An artificial barrier built across a river or estuary to control water flow.', syn: 'dam, barrier, weir' },
+    { w: 'estuary', pos: 'noun', def: 'The tidal mouth of a large river where it meets the sea.', syn: 'river mouth, inlet, firth' },
+    { w: 'eyesore', pos: 'noun', def: 'Something ugly or unpleasant to look at in a landscape.', syn: 'blot, blight, monstrosity' },
+    { w: 'intrusion', pos: 'noun', def: 'An unwelcome interference or disruption to a view or space.', syn: 'disruption, encroachment, interference' },
+    { w: 'prototype', pos: 'noun', def: 'A first or preliminary model of something from which others are developed.', syn: 'pilot model, test version, trial unit' },
+    { w: 'consortium', pos: 'noun', def: 'An association of several companies or organisations working together.', syn: 'alliance, partnership, syndicate' }
+  ]
+};
+Object.assign(PACK.answers, {
+  1: { ans: ['FALSE'], para: 'P1', gist: 'Did early French picnic hosts ask guests to play music?', qSays: 'The hosts of early French picnics often asked their guests to play music.', pSays: 'guests would contribute; they could either bring a dish or pay a share of the overall cost... At larger gatherings, there was also music', trap: 'Contradiction: guests were expected to bring a dish or pay a share of the cost, NOT play music (music was simply present at larger gatherings).' },
+  2: { ans: ['TRUE'], para: 'P2', gist: 'Did aristocrats fleeing the French Revolution bring picnics to England?', qSays: 'The picnic was brought to England by aristocrats escaping the French Revolution.', pSays: 'The French Revolution in 1789 changed everything, with many wealthy French aristocrats fleeing abroad... the majority chose to go to England... and in doing so, introduced the picnic to England.', trap: 'Paraphrase check: "escaping" = "fleeing"; "brought to England" = "introduced the picnic to England".' },
+  3: { ans: ['NOT GIVEN'], para: 'P2', gist: 'Were many complaints made about noise at the first English picnics?', qSays: 'Many complaints were received about the noise at the first English picnics.', pSays: 'the picnic became decidedly less refined and noisier. This was thanks to a group of around 200 wealthy young people...', trap: 'Trap: the passage says English picnics became "noisier", but never mentions anyone making complaints about the noise.' },
+  4: { ans: ['NOT GIVEN'], para: 'P2', gist: 'Did Pic Nic Society applicants need approval from existing members?', qSays: 'People who wanted to join the Pic Nic Society had to have the approval of existing members.', pSays: 'Every member was required to bring a costly dish and something to drink.', trap: 'Trap: requirements for what members had to bring are stated, but admission/approval rules for joining are never mentioned.' },
+  5: { ans: ['TRUE'], para: 'P2', gist: 'Were the Pic Nic Society picnics extravagant?', qSays: 'The picnics held by the Pic Nic Society were extravagant events.', pSays: 'the society\'s gatherings were intended to impress. Every member was required to bring a costly dish... each member tried to outdo the others in luxury and expense.', trap: 'Paraphrase check: "extravagant" = "intended to impress", "costly dish", "luxury and expense".' },
+  6: { ans: ['FALSE'], para: 'P2', gist: 'Did Pic Nic Society picnics happen in theatres?', qSays: 'The picnics given by the Pic Nic Society took place in theatres.', pSays: 'Held in hired rooms on Tottenham Street in London... the stage was small and crudely built, unlike in a theatre', trap: 'Contradiction: they were held in hired rooms, and the passage explicitly contrasts their small stage with a theatre ("unlike in a theatre").' },
+  7: { ans: ['outside'], para: 'P3', skill: 'Note Completion', gist: 'Where did English picnics begin to be held in the 1800s?', qSays: 'In the 1800s, picnics began to be held ___.', pSays: 'Picnics were adopted by the emerging middle classes and moved outside.', trap: 'ONE WORD ONLY: "outside" (not "in the open air", which is 4 words).' },
+  8: { ans: ['music'], para: 'P3', skill: 'Note Completion', gist: 'What entertainment was no longer included at English picnics?', qSays: 'Picnics no longer usually included ___ for entertainment.', pSays: 'One of the results was that music ceased to be provided at picnics', trap: 'Paraphrase: "no longer included" = "ceased to be provided".' },
+  9: { ans: ['cities'], para: 'P4', skill: 'Note Completion', gist: 'Where did US picnickers live?', qSays: 'Picnics were a favourite activity for people living in ___.', pSays: 'it remained a refined activity most popular with the middle classes in cities', trap: 'Keep plural "cities" as in the passage.' },
+  10: { ans: ['paintings'], para: 'P4', skill: 'Note Completion', gist: 'What American artworks of picnics differed from English ones?', qSays: 'American ___ of picnics were different from those by English artists.', pSays: 'paintings of picnics by well-known American artists – such as those by Winslow Homer – tended, therefore, to contain fewer gently rolling fields than shown by English artists', trap: 'Plural "paintings" matches "were different" and "those by English artists".' },
+  11: { ans: ['aristocracy'], para: 'P4', skill: 'Note Completion', gist: 'Which group in France still preferred indoor picnics?', qSays: 'Indoor picnics were still preferred by members of the ___.', pSays: 'their indoor version still predominated, especially among the aristocracy.', trap: 'Use the exact singular noun "aristocracy" after "members of the".' },
+  12: { ans: ['baskets'], para: 'P6', skill: 'Note Completion', gist: 'What specialist items were widely sold for picnickers?', qSays: '___ designed especially for use by picnickers were widely sold.', pSays: 'specialist picnic baskets were being produced for the mass market', trap: 'ONE WORD ONLY: "baskets" (matches plural verb "were widely sold").' },
+  13: { ans: ['variety'], para: 'P7', skill: 'Note Completion', gist: 'What has increased in picnic food over the last 100 years?', qSays: 'There is now greater ___ in the food that is used for picnics.', pSays: 'largely as a result of the international availability of a huge variety of food', trap: 'Exact noun after "greater": "variety".' }
+});
+
+/* ───────── Passage 2 · Q14–26 · The Origins of Weather Forecasting ───────── */
+PACK.passages[1] = {
+  n: 2, range: [14, 26],
+  title: 'The Origins of Weather Forecasting',
+  paras: [
+    { tag: 'P1', html: 'The world\'s first public weather forecast appeared in The Times newspaper over 150 years ago: the beginning of a service that gives everyone something to comment on. The pioneering forecast on August 1, 1861, was introduced with a deceptively simple heading: \'General weather probable during next two days.\' But those few words started an ongoing controversy that still continues today – after all, everyone remembers the forecasts that go wrong, but rarely the ones that are right. The first forecast was the idea of Admiral Robert FitzRoy, head of the newly founded Meteorological Department, and one of Britain\'s greatest but least-known heroes. <span class="ev-span" data-q="14">It was a brave undertaking, because in those days predicting the weather had gained a reputation similar to astrology or fortune-telling. The few people who attempted it had become a national joke when their forecasts inevitably went wrong.</span>' },
+    { tag: 'P2', html: 'FitzRoy was different, though. <span class="ev-span" data-q="15">His background was faultless, most famously his captaining of the ship HMS Beagle on Charles Darwin\'s voyage around the world, which eventually led to the publication of Darwin\'s well-known book On the Origin of Species. When FitzRoy retired from active service as an admiral in Britain\'s navy, he was looking for a new direction.</span> <span class="ev-span" data-q="16">He subsequently secured a job as chief statistician at the Meteorological Department, part of the Board of Trade.</span> <span class="ev-span" data-q="17">Parliament had voted to set up and fund the Meteorological Department on June 30, 1854, to chart the safest sailing routes across the Atlantic Ocean. However, the British Government was not impressed with the idea of collecting weather reports and establishing a weather forecast, and the suggestion by one Member of Parliament for this was met with laughter from the other MPs.</span>' },
+    { tag: 'P3', html: 'FitzRoy was given a staff of three clerks in a small office in London, but he soon grew bored with the tedium of transcribing thousands of ships\' reports. Instead, he focused on a much more pressing issue – the huge loss of life at sea from storms. This problem came to a head in 1859, when gale-force winds sank the ship named Royal Charter, with the loss of 430 lives, within sight of the shore. Even in those days when ships regularly sank in storms, the loss of the Royal Charter was considered a national tragedy. FitzRoy stirred up feelings even further when he wrote a letter to The Times newspaper explaining that the storm had been entirely predictable.' },
+    { tag: 'P4', html: 'That same year, a total of 1,645 lives were lost off the British coast, and FitzRoy wrote repeatedly to The Times pushing for a storm-warning service for shipping. <span class="ev-span" data-q="18">This was just the right moment for a national forecasting service. Knowledge of the weather was improving, barometer readings gave warning of approaching storms, and the invention of the electric telegraph and Morse code in 1844 gave instant communication for the first time.</span>' },
+    { tag: 'P5', html: 'So in February 1861, FitzRoy pressed ahead with a storm-warning service. <span class="ev-span" data-q="19">Previous weather reports had been unreliable, but FitzRoy\'s innovation was to issue ships with standardised instruments which allowed for accurate weather reports.</span> At exactly the same time each day the information was sent to him by telegraph, and he was able to draw up more detailed weather maps. <span class="ev-span" data-q="20">The approach of an incoming storm could be recognised, and from London, FitzRoy could telegraph warnings to ports on the coast</span>, <span class="ev-span" data-q="21">where an ingenious system of flags was hoisted up high for passing ships to read.</span> <span class="ev-span" data-q="22">This represented the biggest advance in shipping safety after the introduction of the lifeboat</span>, and in subsequent years the number of lives lost around Britain fell by about a third. FitzRoy became a hero to the fishing and maritime fleets.' },
+    { tag: 'P6', html: 'Encouraged by his storm-warning success, FitzRoy then started a public weather forecasting service. As he had a close connection with The Times, this newspaper introduced his daily forecast in August 1861. <span class="ev-span" data-q="23">It attracted huge attention, including from Queen Victoria, who regularly sent messengers to FitzRoy\'s office to get a forecast for the sea crossing over the Solent to an island which she liked to visit off the south coast of England.</span> He was also popular with ordinary fishermen, who were happy not to be out at sea in bad weather. <span class="ev-span" data-q="24">The owners of fishing vessels, however, were not supportive of FitzRoy\'s forecasts, which often caused delays for them when bad weather was forecast.</span>' },
+    { tag: 'P7', html: 'Nevertheless, weather forecasting at that time was very difficult, and one mistake could result in much bad publicity. It wasn\'t long before some forecasts turned out wrong, and the letters pages of The Times were full of heated correspondence.' },
+    { tag: 'P8', html: 'It is indisputable that FitzRoy was way ahead of his time, but it is only in recent years that he has been recognised as a towering figure in meteorology, <span class="ev-span" data-q="25">with the honour of an area of sea being given his name in the shipping forecast</span> (a radio broadcast of weather reports for the seas around Britain). His extraordinary determination to get forecasting established cost him dearly though, and he died prematurely. <span class="ev-span" data-q="26">But his legacy lives on, because late in his life he published a book about weather forecasting which was recognised by other scientists to be well ahead of its time.</span>' }
+  ],
+  groups: [
+    { kind: 'tfng', from: 14, to: 18, label: 'T/F/NG',
+      instr: '<p>Do the following statements agree with the information given in Reading Passage 2?</p><p>Choose <strong>TRUE</strong> if the statement agrees with the information, <strong>FALSE</strong> if the statement contradicts the information, or <strong>NOT GIVEN</strong> if there is no information on this.</p>',
+      items: [
+        { q: 14, text: 'In Robert FitzRoy\'s time, weather forecasting was a respected skill.' },
+        { q: 15, text: 'When FitzRoy retired from the navy, he had already had a successful career at sea.' },
+        { q: 16, text: 'FitzRoy faced competition from other applicants for the chief statistician\'s job.' },
+        { q: 17, text: 'The British Parliament supported the idea of regular weather forecasts in 1854.' },
+        { q: 18, text: 'Progress in technology made it a good time for publicly available weather forecasting to begin.' }
+      ] },
+    { kind: 'gap', from: 19, to: 26, label: 'Note Completion', maxWords: 1,
+      instr: '<p>Complete the notes below.</p><p>Choose <strong>ONE WORD ONLY</strong> from the passage for each answer.</p>',
+      body: '<div class="notes-title">February 1861: Storm warning service</div>' +
+        '<ul>' +
+          '<li>FitzRoy received weather reports produced by ships using reliable {{19}}.</li>' +
+          '<li>Storm warnings were telegraphed to {{20}} along the shore.</li>' +
+          '<li>Signals for ships were displayed using raised {{21}}.</li>' +
+          '<li>The storm warning service was the greatest development in sea safety since the {{22}} was introduced.</li>' +
+        '</ul>' +
+        '<div class="notes-title" style="margin-top:14px;">August 1861: Public weather forecasting service</div>' +
+        '<ul>' +
+          '<li>Frequently used by the English Queen for safe trips to a favourite {{23}}.</li>' +
+          '<li>FitzRoy\'s forecasts were popular with fishermen but not with boat {{24}}.</li>' +
+          '<li>In modern times FitzRoy\'s {{25}} is used for a marine area.</li>' +
+          '<li>FitzRoy produced a {{26}} which was respected by the scientific community.</li>' +
+        '</ul>' }
+  ],
+  drill: [
+    { q: 'Q14', l: 'a <mark>respected skill</mark>', r: 'reputation similar to astrology; became a <b>national joke</b>' },
+    { q: 'Q15', l: '<mark>successful career</mark> at sea', r: 'His <b>background was faultless</b> ... captaining HMS Beagle; retired as an <b>admiral</b>' },
+    { q: 'Q17', l: '<mark>supported the idea</mark> of regular weather forecasts', r: '<b>not impressed</b> with the idea ... met with <b>laughter from the other MPs</b>' },
+    { q: 'Q18', l: '<mark>progress in technology</mark> made it a good time', r: '<b>just the right moment</b> ... barometer readings ... <b>electric telegraph and Morse code</b>' },
+    { q: 'Q19', l: '<mark>reliable</mark> instruments', r: 'issue ships with <b>standardised instruments</b> which allowed for <b>accurate</b> weather reports' },
+    { q: 'Q21', l: '<mark>raised</mark> flags', r: 'an ingenious system of flags was <b>hoisted up high</b>' },
+    { q: 'Q22', l: 'the <mark>greatest development</mark> in sea safety', r: 'represented the <b>biggest advance</b> in shipping safety' },
+    { q: 'Q24', l: '<mark>boat</mark> owners', r: 'The <b>owners of fishing vessels</b>, however, were not supportive' }
+  ],
+  vocab: [
+    { w: 'pioneering', pos: 'adj', def: 'Involving new ideas or methods that have not been used before.', syn: 'groundbreaking, innovative, trailblazing' },
+    { w: 'controversy', pos: 'noun', def: 'Prolonged public disagreement or heated debate.', syn: 'dispute, debate, contention' },
+    { w: 'tedium', pos: 'noun', def: 'The state of being bored because something is repetitive or slow.', syn: 'boredom, monotony, dullness' },
+    { w: 'transcribe', pos: 'verb', def: 'To write out or copy information from one form into another.', syn: 'copy, record, write down' },
+    { w: 'barometer', pos: 'noun', def: 'An instrument measuring atmospheric pressure, used to forecast weather.', syn: 'pressure gauge, weather glass' },
+    { w: 'standardised', pos: 'adj', def: 'Made uniform so all items work to the same specification.', syn: 'uniform, consistent, calibrated' },
+    { w: 'ingenious', pos: 'adj', def: 'Clever, original, and inventive.', syn: 'clever, inventive, resourceful' },
+    { w: 'hoist', pos: 'verb', def: 'To raise something heavy or a flag using ropes or machinery.', syn: 'raise, lift, haul up' },
+    { w: 'indisputable', pos: 'adj', def: 'Unable to be challenged or denied.', syn: 'undeniable, unquestionable, certain' },
+    { w: 'prematurely', pos: 'adv', def: 'Before the usual, expected, or proper time.', syn: 'too early, untimely, ahead of time' }
+  ]
+};
+Object.assign(PACK.answers, {
+  14: { ans: ['FALSE'], para: 'P1', gist: 'Was weather forecasting respected in FitzRoy\'s era?', qSays: 'In Robert FitzRoy\'s time, weather forecasting was a respected skill.', pSays: 'in those days predicting the weather had gained a reputation similar to astrology or fortune-telling. The few people who attempted it had become a national joke', trap: 'Contradiction: "respected skill" directly contradicts "reputation similar to astrology" and "a national joke".' },
+  15: { ans: ['TRUE'], para: 'P2', gist: 'Did FitzRoy already have a successful naval career before retiring?', qSays: 'When FitzRoy retired from the navy, he had already had a successful career at sea.', pSays: 'His background was faultless, most famously his captaining of the ship HMS Beagle... When FitzRoy retired from active service as an admiral in Britain\'s navy', trap: 'Paraphrase check: "faultless" background + captaining HMS Beagle + reaching the rank of admiral confirm a successful career at sea.' },
+  16: { ans: ['NOT GIVEN'], para: 'P2', gist: 'Did other applicants compete with FitzRoy for the chief statistician role?', qSays: 'FitzRoy faced competition from other applicants for the chief statistician\'s job.', pSays: 'He subsequently secured a job as chief statistician at the Meteorological Department, part of the Board of Trade.', trap: 'Trap: the passage states he "secured a job", but gives no information about whether anyone else applied or competed for it.' },
+  17: { ans: ['FALSE'], para: 'P2', gist: 'Did Parliament support regular weather forecasts in 1854?', qSays: 'The British Parliament supported the idea of regular weather forecasts in 1854.', pSays: 'Parliament had voted to set up and fund the Meteorological Department on June 30, 1854... However, the British Government was not impressed with the idea of collecting weather reports and establishing a weather forecast, and the suggestion... was met with laughter from the other MPs.', trap: 'Contradiction: Parliament funded the department to chart sailing routes, NOT weather forecasts—MPs laughed at the forecasting idea.' },
+  18: { ans: ['TRUE'], para: 'P4', gist: 'Did technological progress make it a good time for public forecasting?', qSays: 'Progress in technology made it a good time for publicly available weather forecasting to begin.', pSays: 'This was just the right moment for a national forecasting service. Knowledge of the weather was improving, barometer readings gave warning... and the invention of the electric telegraph and Morse code in 1844 gave instant communication', trap: 'Paraphrase check: "good time" = "just the right moment"; "progress in technology" = barometer readings + electric telegraph and Morse code.' },
+  19: { ans: ['instruments'], para: 'P5', skill: 'Note Completion', gist: 'What reliable equipment did FitzRoy issue to ships?', qSays: 'weather reports produced by ships using reliable ___.', pSays: 'FitzRoy\'s innovation was to issue ships with standardised instruments which allowed for accurate weather reports.', trap: 'Plural "instruments" fits after "reliable" ("standardised" is already paraphrased as "reliable" via "accurate").' },
+  20: { ans: ['ports'], para: 'P5', skill: 'Note Completion', gist: 'Where along the shore were storm warnings telegraphed?', qSays: 'storm warnings were telegraphed to ___ along the shore.', pSays: 'FitzRoy could telegraph warnings to ports on the coast', trap: 'Paraphrase check: "along the shore" = "on the coast". Answer: "ports".' },
+  21: { ans: ['flags'], para: 'P5', skill: 'Note Completion', gist: 'What raised items displayed signals for ships?', qSays: 'signals for ships were displayed using raised ___.', pSays: 'where an ingenious system of flags was hoisted up high for passing ships to read.', trap: 'Paraphrase check: "raised" = "hoisted up high". Answer: "flags".' },
+  22: { ans: ['lifeboat'], para: 'P5', skill: 'Note Completion', gist: 'What earlier sea-safety invention is compared?', qSays: 'the greatest development in sea safety since the ___ was introduced.', pSays: 'the biggest advance in shipping safety after the introduction of the lifeboat', trap: 'Singular "lifeboat" follows "the" and matches "the lifeboat".' },
+  23: { ans: ['island'], para: 'P6', skill: 'Note Completion', gist: 'Where did Queen Victoria use the forecasts to travel safely?', qSays: 'safe trips to a favourite ___.', pSays: 'for the sea crossing over the Solent to an island which she liked to visit off the south coast of England.', trap: 'Paraphrase check: "favourite" = "which she liked to visit". Answer: "island".' },
+  24: { ans: ['owners'], para: 'P6', skill: 'Note Completion', gist: 'Which group disliked FitzRoy\'s forecasts?', qSays: 'popular with fishermen but not with boat ___.', pSays: 'The owners of fishing vessels, however, were not supportive of FitzRoy\'s forecasts', trap: 'Paraphrase check: "boat" = "fishing vessels". Answer: "owners".' },
+  25: { ans: ['name'], para: 'P8', skill: 'Note Completion', gist: 'What of FitzRoy\'s is used for a marine area today?', qSays: 'in modern times FitzRoy\'s ___ is used for a marine area.', pSays: 'with the honour of an area of sea being given his name in the shipping forecast', trap: 'Paraphrase check: "marine area" = "area of sea". Answer: "name".' },
+  26: { ans: ['book'], para: 'P8', skill: 'Note Completion', gist: 'What did FitzRoy publish that scientists respected?', qSays: 'FitzRoy produced a ___ which was respected by the scientific community.', pSays: 'he published a book about weather forecasting which was recognised by other scientists to be well ahead of its time.', trap: 'ONE WORD ONLY: "book".' }
+});
+
+/* ───────── Passage 3 · Q27–40 · Power from the Sea ───────── */
+PACK.passages[2] = {
+  n: 3, range: [27, 40],
+  title: 'Power from the Sea',
+  paras: [
+    { tag: 'A', html: 'In the north of Scotland there is a hazardous stretch of water called the Pentland Firth. <span class="ev-span" data-q="33">Every day, twice a day, a mass of the Atlantic Ocean rushes into this 22.5-kilometre channel long known to sailors as \'Hellsmouth\' between the Orkney Isles and the Scottish mainland.</span> The vast torrent of water crashes into the North Sea, and is then sucked into reverse motion, starting another whirlpool cycle. <span class="ev-span" data-q="28">The currents in this massive tidal action can reach 22km/h and some people think there is enough energy in these flows alone to supply up to 10 per cent of Britain\'s electricity.</span> Finally, after years as the most overlooked source of renewable energy, two experimental marine turbines have now begun to exploit the power of the sea.' },
+    { tag: 'B', html: '<span class="ev-span" data-q="27">People first started harnessing the sea\'s powers over a thousand years ago, with water mills placed over tidal rivers to grind wheat. But when the industrial revolution came along, the sea lost out to coal and oil.</span> But things are now changing. Faced with the diminishing resources of fossil fuels and concern over climate change, many governments are considering pumping more money into exploring the sea\'s potential.' },
+    { tag: 'C', html: '<span class="ev-span" data-q="30">Tidal currents are caused as the oceans bulge in response to the gravitational pull of the Moon and Sun. The continuous flow of water speeds up as it\'s squeezed between landmasses.</span> But this is not the only way in which the oceans carry exploitable power. There\'s also the energy in waves created by the wind blowing over the water. In fact, on a global scale, wave energy represents a massive resource - because seas cover 70 per cent of the world\'s surface. At this time, engineers are tackling the key problem of the survivability of wave energy devices that operate in the harsh environment of sea and air.' },
+    { tag: 'D', html: 'Over thirty years ago, a Scottish professor, Stephen Salter, led efforts to exploit wave energy. <span class="ev-span" data-q="36">The \'Salter Duck\' was a vast 300-tonne floating machine with a generator powered by the motion of the waves.</span> But his much-admired invention was abandoned when it was (wrongly) calculated that the cost of the energy produced would be too high.' },
+    { tag: 'E', html: 'Other engineers have chosen tidal currents as the most efficient sea power option. Tides have a key advantage over most other renewable energy resources: they are almost continuous and entirely predictable. <span class="ev-span" data-q="35">And when there is a slowing in the speed of an ocean current as the tide is turning, backup power from other sources can be fed into the power grid to meet demand.</span>' },
+    { tag: 'F', html: '<span class="ev-span" data-q="31"><span class="ev-span" data-q="37">The first schemes produced by these engineers centred on building barrages across the mouths of estuaries to trap water at high tide, letting it escape through turbines in order to drive generators. In the mid-1960s, one such barrage began operation in France, and it still supplies most of Brittany\'s electricity. Another has been proposed for Canada\'s Bay of Fundy, which has the largest tidal range in the world. But such schemes can cause serious environmental problems. They prevent fish migration and destroy highly sensitive marine habitats, located between high and low tide lines.</span></span> And harm done to plant and animal life isn\'t the only drawback of barrages. The building of a barrage was proposed for the Severn Estuary, which has the world\'s second highest tidal range. But the plan has been abandoned because the estuary route is one of the main outlets for waste from central England and Wales. Blocking it could produce the world\'s dirtiest stretch of water.' },
+    { tag: 'G', html: '<span class="ev-span" data-q="29">Yet the potential for sea power has continuing appeal and, while developments continue on a number of wave energy converters, in the last three years both government and private financiers have finally made up their minds to back tidal energy projects.</span> A number of different technologies are being considered, but arguably the most advanced and perhaps the most elegantly straightforward is the marine current turbine.' },
+    { tag: 'H', html: '<span class="ev-span" data-q="32">This is essentially an underwater wind turbine - a propeller mounted on a tower. The principal advantage is that the underwater environment is calm, even in storms. And as water is 800 times denser than air, these turbines can capture much larger volumes of energy than land turbines can. Furthermore, while on- and offshore wind farms face huge opposition from those who see them as an eyesore, the first marine turbine designs present minimal intrusion on the view.</span> <span class="ev-span" data-q="38">Crucially too, they appear to impact little on the environment: the blades move so slowly that marine creatures can easily swim through.</span> This form of energy production is supported by environmental pressure groups such as Greenpeace, while air turbines are meeting strong opposition from environmentalists for harming birdlife.' },
+    { tag: 'I', html: '<span class="ev-span" data-q="39">A British company has been working on the concept of the marine current turbine for years, and has installed their prototype off the coast of north Devon at Lynmouth.</span> There are also dozens of other powerful tidal sites around British shores not least the famous channels of fast-moving water of Portland and St Catherine\'s Point. <span class="ev-span" data-q="40">But a Norwegian consortium of energy and engineering companies, Hammerfest Stroem, became the first to connect a marine turbine to an electricity grid in the autumn of 2003 in northern Norway\'s Kval Sound.</span> Around 30 houses in the town of Hammerfest are powered by the 300-kilowatt machine, which weighs 220 tonnes and stretches 30 metres from the base to the highest blade tip. <span class="ev-span" data-q="34">Extensive trials of both the British and Norwegian designs are currently underway.</span>' }
+  ],
+  groups: [
+    { kind: 'match', from: 27, to: 35, label: 'Matching Information',
+      instr: '<p>Reading Passage 3 has nine paragraphs, <strong>A–I</strong>.</p><p>Which paragraph contains the following information?</p><p>Write the correct letter, <strong>A–I</strong>, in boxes 27–35. You may use any letter more than once.</p>',
+      selectKeys: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'],
+      items: [
+        { q: 27, text: 'the disappearance of a traditional use of tidal power' },
+        { q: 28, text: 'the predicted amount of power one tidal area could provide' },
+        { q: 29, text: 'a decision to invest money in tidal power' },
+        { q: 30, text: 'a general explanation of how tidal currents are created' },
+        { q: 31, text: 'the damage that tidal power systems could cause' },
+        { q: 32, text: 'the main benefits of placing equipment beneath the surface of the sea' },
+        { q: 33, text: 'a nickname given to a dangerous area of water' },
+        { q: 34, text: 'the ongoing testing of types of tidal power systems' },
+        { q: 35, text: 'a way of dealing with periodic decreases in the energy produced by tidal power' }
+      ] },
+    { kind: 'gap', from: 36, to: 40, label: 'Sentence Completion', maxWords: 2,
+      instr: '<p>Complete the sentences below.</p><p>Choose <strong>NO MORE THAN TWO WORDS</strong> from the passage for each answer.</p>',
+      body: '<ul>' +
+        '<li><strong>36.</strong> Stephen Salter invented a generator driven by {{36}} energy.</li>' +
+        '<li><strong>37.</strong> It is feared that the construction of {{37}} may interfere with the migration of fish.</li>' +
+        '<li><strong>38.</strong> The motion of the {{38}} of marine current turbines does not harm marine life.</li>' +
+        '<li><strong>39.</strong> A British firm has produced a {{39}} of a marine current turbine.</li>' +
+        '<li><strong>40.</strong> A Norwegian consortium connected a marine turbine to an electricity grid in northern Norway\'s {{40}}.</li>' +
+      '</ul>' }
+  ],
+  drill: [
+    { q: 'Q27', l: '<mark>disappearance</mark> of a <mark>traditional use</mark> of tidal power', r: 'water mills placed over tidal rivers ... <b>lost out to coal and oil</b>' },
+    { q: 'Q28', l: '<mark>predicted amount of power</mark> one tidal area could provide', r: 'some people think there is <b>enough energy</b> ... to <b>supply up to 10 per cent</b>' },
+    { q: 'Q29', l: '<mark>decision to invest money</mark>', r: 'government and private financiers have <b>made up their minds to back</b>' },
+    { q: 'Q30', l: 'how tidal currents are <mark>created</mark>', r: 'Tidal currents are <b>caused as the oceans bulge</b> in response to gravitational pull' },
+    { q: 'Q32', l: 'benefits of placing equipment <mark>beneath the surface</mark>', r: '<b>underwater</b> environment is calm ... <b>minimal intrusion</b> on the view' },
+    { q: 'Q33', l: '<mark>nickname</mark> given to a <mark>dangerous area</mark> of water', r: '<b>hazardous stretch of water</b> ... long known to sailors as <b>\'Hellsmouth\'</b>' },
+    { q: 'Q34', l: '<mark>ongoing testing</mark>', r: '<b>Extensive trials</b> ... are <b>currently underway</b>' },
+    { q: 'Q35', l: 'dealing with <mark>periodic decreases</mark> in energy', r: 'when there is a <b>slowing in the speed</b> ... <b>backup power</b> can be fed into the grid' },
+    { q: 'Q37', l: '<mark>interfere with</mark> the migration of fish', r: 'They <b>prevent</b> fish migration' }
+  ],
+  vocab: [
+    { w: 'hazardous', pos: 'adj', def: 'Risky or dangerous, especially to human safety.', syn: 'dangerous, perilous, treacherous' },
+    { w: 'harness', pos: 'verb', def: 'To control and make use of a natural resource or power.', syn: 'utilise, exploit, tap into' },
+    { w: 'diminishing', pos: 'adj', def: 'Becoming smaller, weaker, or fewer over time.', syn: 'shrinking, dwindling, declining' },
+    { w: 'gravitational', pos: 'adj', def: 'Relating to the force of attraction between masses.', syn: 'pull-related, attractive' },
+    { w: 'barrage', pos: 'noun', def: 'An artificial barrier built across a river or estuary to control water flow.', syn: 'dam, barrier, weir' },
+    { w: 'estuary', pos: 'noun', def: 'The tidal mouth of a large river where it meets the sea.', syn: 'river mouth, inlet, firth' },
+    { w: 'eyesore', pos: 'noun', def: 'Something ugly or unpleasant to look at in a landscape.', syn: 'blot, blight, monstrosity' },
+    { w: 'intrusion', pos: 'noun', def: 'An unwelcome interference or disruption to a view or space.', syn: 'disruption, encroachment, interference' },
+    { w: 'prototype', pos: 'noun', def: 'A first or preliminary model of something from which others are developed.', syn: 'pilot model, test version, trial unit' },
+    { w: 'consortium', pos: 'noun', def: 'An association of several companies or organisations working together.', syn: 'alliance, partnership, syndicate' }
+  ]
+};
+Object.assign(PACK.answers, {
+  27: { ans: ['B'], para: 'B', gist: 'Which paragraph describes an old tidal power method disappearing?', qSays: 'the disappearance of a traditional use of tidal power', pSays: 'water mills placed over tidal rivers to grind wheat. But when the industrial revolution came along, the sea lost out to coal and oil.', trap: 'Look for the historical shift from tidal water mills ("over a thousand years ago") to fossil fuels.' },
+  28: { ans: ['A'], para: 'A', gist: 'Which paragraph estimates how much electricity one tidal area could supply?', qSays: 'the predicted amount of power one tidal area could provide', pSays: 'some people think there is enough energy in these flows alone to supply up to 10 per cent of Britain\'s electricity.', trap: '"10 per cent of Britain\'s electricity" is the predicted output for the Pentland Firth.' },
+  29: { ans: ['G'], para: 'G', gist: 'Which paragraph mentions a decision to fund tidal energy?', qSays: 'a decision to invest money in tidal power', pSays: 'both government and private financiers have finally made up their minds to back tidal energy projects.', trap: 'Paraphrase check: "made up their minds" = decision; "financiers... to back" = invest money.' },
+  30: { ans: ['C'], para: 'C', gist: 'Which paragraph explains how tidal currents form?', qSays: 'a general explanation of how tidal currents are created', pSays: 'Tidal currents are caused as the oceans bulge in response to the gravitational pull of the Moon and Sun.', trap: 'Paragraph A describes a specific tidal current (Pentland Firth), whereas C gives the general scientific cause.' },
+  31: { ans: ['F'], para: 'F', gist: 'Which paragraph outlines environmental damage from tidal systems?', qSays: 'the damage that tidal power systems could cause', pSays: 'But such schemes can cause serious environmental problems. They prevent fish migration and destroy highly sensitive marine habitats... Blocking it could produce the world\'s dirtiest stretch of water.', trap: 'Paragraph H discusses how marine turbines avoid damage; Paragraph F details the damage caused by barrages.' },
+  32: { ans: ['H'], para: 'H', gist: 'Which paragraph lists advantages of underwater equipment?', qSays: 'the main benefits of placing equipment beneath the surface of the sea', pSays: 'The principal advantage is that the underwater environment is calm... capture much larger volumes of energy... minimal intrusion on the view.', trap: 'Paraphrase check: "main benefits" = "principal advantage"; "beneath the surface" = "underwater".' },
+  33: { ans: ['A'], para: 'A', gist: 'Which paragraph gives a nickname for a dangerous stretch of water?', qSays: 'a nickname given to a dangerous area of water', pSays: 'a hazardous stretch of water called the Pentland Firth... long known to sailors as \'Hellsmouth\'', trap: 'Paraphrase check: "dangerous area" = "hazardous stretch"; nickname = "Hellsmouth".' },
+  34: { ans: ['I'], para: 'I', gist: 'Which paragraph mentions current testing of tidal power systems?', qSays: 'the ongoing testing of types of tidal power systems', pSays: 'Extensive trials of both the British and Norwegian designs are currently underway.', trap: 'Paraphrase check: "ongoing testing" = "extensive trials... are currently underway".' },
+  35: { ans: ['E'], para: 'E', gist: 'Which paragraph explains how to handle temporary drops in tidal energy?', qSays: 'a way of dealing with periodic decreases in the energy produced by tidal power', pSays: 'when there is a slowing in the speed of an ocean current as the tide is turning, backup power from other sources can be fed into the power grid to meet demand.', trap: 'Paraphrase check: "periodic decreases" = "slowing... as the tide is turning"; solution = "backup power".' },
+  36: { ans: ['wave'], para: 'D', skill: 'Sentence Completion', gist: 'What kind of energy drove Salter\'s generator?', qSays: 'a generator driven by ___ energy.', pSays: 'Stephen Salter, led efforts to exploit wave energy. The \'Salter Duck\' was a vast 300-tonne floating machine with a generator powered by the motion of the waves.', trap: 'Use the singular noun "wave" before "energy" (from "wave energy").' },
+  37: { ans: ['barrages'], para: 'F', skill: 'Sentence Completion', gist: 'What structures might interfere with fish migration?', qSays: 'the construction of ___ may interfere with the migration of fish.', pSays: 'centred on building barrages across the mouths of estuaries... They prevent fish migration', trap: 'Keep plural "barrages" as in the passage.' },
+  38: { ans: ['blades'], para: 'H', skill: 'Sentence Completion', gist: 'Which part of marine turbines moves slowly enough not to harm sea life?', qSays: 'The motion of the ___ of marine current turbines does not harm marine life.', pSays: 'the blades move so slowly that marine creatures can easily swim through.', trap: 'Plural "blades" matches the passage.' },
+  39: { ans: ['prototype'], para: 'I', skill: 'Sentence Completion', gist: 'What has a British firm produced?', qSays: 'A British firm has produced a ___ of a marine current turbine.', pSays: 'A British company... has installed their prototype off the coast of north Devon at Lynmouth.', trap: 'Singular "prototype" follows "a".' },
+  40: { ans: ['Kval Sound'], para: 'I', skill: 'Sentence Completion', gist: 'Where in northern Norway was the first grid-connected marine turbine?', qSays: 'connected a marine turbine to an electricity grid in northern Norway\'s ___.', pSays: 'became the first to connect a marine turbine to an electricity grid in the autumn of 2003 in northern Norway\'s Kval Sound.', trap: 'Two words: "Kval Sound" (fits NO MORE THAN TWO WORDS).' }
+});
+</script>
+    <script>
+        (function () {
+            'use strict';
+            const PASSAGES = PACK.passages.filter(Boolean);
+            const ANSWER_KEY = PACK.answers;
+            const PACK_META = Object.assign({
+                num: 1,
+                title: 'Pack 1',
+                subtitle: 'Full Test Breakdown',
+                storageKey: 'ielts-pack1'
+            }, PACK.meta || {});
+            document.title = 'IELTS Academic Reading Test — Single Passage · ' + PACK_META.title + ' | BandPilot CDI';
+            document.getElementById('hub-pack-title').textContent = 'IELTS Reading ' + PACK_META.title + ' — ' + PACK_META.subtitle;
+            const Q_FROM = PASSAGES[0].range[0];
+            const Q_TO = PASSAGES[0].range[1];
+            const TOTAL_Q = Q_TO - Q_FROM + 1;
+            const INITIAL_SECONDS = 20 * 60;
+            let remaining = INITIAL_SECONDS;
+            let timerPaused = false;
+            let isSubmitted = false;
+            let selectedRange = null;
+            let lastResults = null;
+            let currentTab = 'overview';
+            let hubPassage = 'all';
+            let drillMode = false;
+            let revealedMap = {};
+            let currentPassage = 1;
+            let mobilePane = 'passage';
+
+            const KINDTYPE = { tfng: 'TFNG', ynng: 'YNNG', mcq: 'MCQ', match: 'MATCH', gap: 'GAP', multi: 'MULTI' };
+            const KINDSKILL = { tfng: 'True/False/Not Given', ynng: 'Yes/No/Not Given', mcq: 'Multiple Choice', match: 'Matching', gap: 'Completion', multi: 'Multiple Choice (Choose Two)' };
+            const QMETA = {}; // q -> { passage, group, type, idx }
+
+            function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+            function passageOf(q) { return QMETA[q].passage; }
+            function ansText(item) { return item.type === 'MULTI' ? item.ans.join(' / ') : item.ans[0]; }
+
+            /* в”Ђв”Ђ Build metadata в”Ђв”Ђ */
+            PASSAGES.forEach(p => {
+                p.groups.forEach(g => {
+                    g.type = KINDTYPE[g.kind];
+                    const qs = g.kind === 'multi' ? g.qs : null;
+                    if (qs) {
+                        qs.forEach((q, i) => { QMETA[q] = { passage: p.n, group: g, type: 'MULTI', idx: i }; });
+                    } else {
+                        for (let q = g.from; q <= g.to; q++) QMETA[q] = { passage: p.n, group: g, type: g.type, idx: 0 };
+                    }
+                });
+            });
+            for (let q = Q_FROM; q <= Q_TO; q++) {
+                const k = ANSWER_KEY[q], m = QMETA[q];
+                if (!k || !m) { console.error('Missing key/meta for Q' + q); continue; }
+                k.type = m.type;
+                if (!k.skill) k.skill = KINDSKILL[m.group.kind];
+            }
+
+            /* в”Ђв”Ђ Render passages & questions в”Ђв”Ђ */
+            const panelsContainer = document.getElementById('panels-container');
+            const resizer = document.getElementById('resizer');
+
+            function renderPassageHtml(p) {
+                let html = '<div class="passage-kicker">Reading Passage ' + p.n + '</div><h1 class="passage-title">' + p.title + '</h1><div class="passage-text">';
+                p.paras.forEach(x => {
+                    if (x.h) html += '<h3 class="p-sub">' + x.h + '</h3>';
+                    else if (x.raw) html += x.raw;
+                    else html += '<p>' + (x.tag ? '<span class="para-tag">' + x.tag + '</span>' : '') + x.html + '</p>';
+                });
+                return html + '</div>';
+            }
+
+            function gapInput(q, g) {
+                const mw = g.maxWords || 2;
+                return '<span class="gap-item" id="item-q' + q + '"><span class="input-wrap"><input type="text" id="q' + q + '" class="answer-input" placeholder="' + q + '" autocomplete="off" spellcheck="false" data-mw="' + mw + '">' +
+                    '<span class="warn-tag" id="warn-q' + q + '">Max ' + mw + ' word' + (mw > 1 ? 's' : '') + '</span><span class="inline-correct" id="fix-q' + q + '"></span></span></span>';
+            }
+            function reviewHint(q, label) {
+                return '<div class="review-hint"><span>Correct: <strong>' + label + '</strong></span><button type="button" class="ev-jump-btn" data-jump="' + q + '">Show Evidence</button></div>';
+            }
+            function optLabel(name, type, val, inner) {
+                return '<label class="tf-option"><input type="' + type + '" name="' + name + '" value="' + esc(val) + '"> ' + inner + '</label>';
+            }
+
+            function renderGroupHtml(g) {
+                const range = g.kind === 'multi' ? g.qs[0] + 'вЂ“' + g.qs[g.qs.length - 1] : (g.from === g.to ? g.from : g.from + 'вЂ“' + g.to);
+                let h = '<div class="q-group" id="group-' + (g.kind === 'multi' ? g.qs.join('-') : g.from + '-' + g.to) + '">' +
+                    '<h2 class="q-group-header">Question' + (String(range).indexOf('вЂ“') > -1 ? 's ' : ' ') + range + '</h2>' +
+                    '<div class="q-instruction">' + g.instr + '</div>';
+                if (g.kind === 'tfng' || g.kind === 'ynng') {
+                    const labels = g.kind === 'tfng' ? ['TRUE', 'FALSE', 'NOT GIVEN'] : ['YES', 'NO', 'NOT GIVEN'];
+                    g.items.forEach(it => {
+                        h += '<div class="tf-question" id="item-q' + it.q + '" data-q="' + it.q + '"><div class="tf-question-line"><span class="q-badge">' + it.q + '</span><span class="tf-question-text">' + it.text + '</span></div>' +
+                            '<div class="tf-options">' + labels.map(l => optLabel('q' + it.q, 'radio', l, l)).join('') + '</div>' +
+                            reviewHint(it.q, ansText(ANSWER_KEY[it.q])) + '</div>';
+                    });
+                } else if (g.kind === 'mcq') {
+                    g.items.forEach(it => {
+                        h += '<div class="tf-question" id="item-q' + it.q + '" data-q="' + it.q + '"><div class="tf-question-line"><span class="q-badge">' + it.q + '</span><span class="tf-question-text">' + it.text + '</span></div>' +
+                            '<div class="tf-options stack">' + it.options.map(o => optLabel('q' + it.q, 'radio', o.k, '<b>' + o.k + '</b> ' + o.t)).join('') + '</div>' +
+                            reviewHint(it.q, ansText(ANSWER_KEY[it.q])) + '</div>';
+                    });
+                } else if (g.kind === 'multi') {
+                    const a = g.qs[0], b = g.qs[g.qs.length - 1];
+                    h += '<div class="tf-question" id="item-q' + a + '" data-q="' + a + '" data-multi="' + g.qs.join(',') + '"><div class="tf-question-line"><span class="q-badge" style="min-width:48px;">' + a + 'вЂ“' + b + '</span><span class="tf-question-text">' + g.text + '</span></div>' +
+                        '<div class="tf-options stack">' + g.options.map(o => optLabel('m' + a, 'checkbox', o.k, '<b>' + o.k + '</b> ' + o.t)).join('') + '</div>' +
+                        g.qs.slice(1).map(q => '<span id="item-q' + q + '"></span>').join('') +
+                        '<div class="review-hint"><span>Correct: <strong>' + ANSWER_KEY[a].ans.join(' and ') + '</strong></span>' +
+                        g.qs.map(q => '<button type="button" class="ev-jump-btn" data-jump="' + q + '">Evidence Q' + q + '</button>').join('') + '</div></div>';
+                } else if (g.kind === 'match') {
+                    if (g.options) {
+                        h += '<div class="opt-box">' + (g.optTitle ? '<div class="opt-title">' + g.optTitle + '</div>' : '') +
+                            g.options.map(o => '<div class="o"><b>' + o.k + '</b> ' + o.t + '</div>').join('') + '</div>';
+                    }
+                    const keys = g.selectKeys || g.options.map(o => o.k);
+                    g.items.forEach(it => {
+                        h += '<div class="tf-question" id="item-q' + it.q + '" data-q="' + it.q + '"><div class="tf-question-line"><span class="q-badge">' + it.q + '</span><span class="tf-question-text">' + it.text + '</span></div>' +
+                            '<div class="tf-options"><select id="q' + it.q + '" class="sel-input"><option value="">SelectвЂ¦</option>' + keys.map(k => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('') + '</select><span class="inline-correct" id="fix-q' + it.q + '"></span></div>' +
+                            reviewHint(it.q, ansText(ANSWER_KEY[it.q])) + '</div>';
+                    });
+                } else if (g.kind === 'gap') {
+                    let body = g.body.replace(/\{\{(\d+)\}\}/g, (m, q) => gapInput(parseInt(q, 10), g));
+                    h += '<div class="notes-card">' + (g.title ? '<div class="notes-title">' + g.title + '</div>' : '') + body + '</div>';
+                }
+                return h + '</div>';
+            }
+
+            PASSAGES.forEach(p => {
+                const pp = document.createElement('section');
+                pp.className = 'passage-panel pv-hidden'; pp.id = 'passage-panel-' + p.n; pp.dataset.p = p.n;
+                pp.setAttribute('aria-label', 'Reading Passage ' + p.n);
+                pp.innerHTML = renderPassageHtml(p);
+                // evidence badges
+                const seenEv = {};
+                pp.querySelectorAll('.ev-span').forEach(sp => {
+                    const q = sp.dataset.q;
+                    if (!seenEv[q]) { seenEv[q] = true; const b = document.createElement('span'); b.className = 'ev-q'; b.textContent = q; sp.insertBefore(b, sp.firstChild); }
+                });
+                panelsContainer.insertBefore(pp, resizer);
+                const qp = document.createElement('section');
+                qp.className = 'questions-panel pv-hidden'; qp.id = 'questions-panel-' + p.n; qp.dataset.p = p.n;
+                qp.setAttribute('aria-label', 'Questions for Passage ' + p.n);
+                qp.innerHTML = p.groups.map(renderGroupHtml).join('');
+                panelsContainer.appendChild(qp);
+            });
+            const passagePanels = Array.from(document.querySelectorAll('.passage-panel'));
+            const questionsPanels = Array.from(document.querySelectorAll('.questions-panel'));
+
+            // Switcher & bottom nav
+            const pSwitch = document.getElementById('p-switch');
+            pSwitch.innerHTML = PASSAGES.map(p => '<button type="button" class="p-btn" role="tab" data-p="' + p.n + '">Passage ' + p.n + ' (' + p.range[0] + 'вЂ“' + p.range[1] + ')<span class="pc" id="pc-' + p.n + '"></span></button>').join('');
+            const navQ = document.getElementById('nav-questions');
+            PASSAGES.forEach((p, idx) => {
+                if (idx > 0) { const s = document.createElement('span'); s.className = 'nav-sep'; navQ.appendChild(s); }
+                const t = document.createElement('span'); t.className = 'nav-ptag'; t.id = 'nav-ptag-' + p.n; t.textContent = 'P' + p.n; navQ.appendChild(t);
+                for (let q = p.range[0]; q <= p.range[1]; q++) {
+                    const b = document.createElement('button'); b.type = 'button'; b.className = 'sub-q'; b.dataset.go = q; b.textContent = q; navQ.appendChild(b);
+                }
+            });
+
+            const timerBtn = document.getElementById('timer-btn');
+            const timerDisplay = document.getElementById('timer-display');
+            const timerLabel = document.getElementById('timer-label');
+            const submitBtn = document.getElementById('submit-btn');
+            const toastEl = document.getElementById('toast');
+
+            function showToast(msg) {
+                toastEl.textContent = msg;
+                toastEl.classList.add('show');
+                clearTimeout(showToast._t);
+                showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+            }
+
+            /* в”Ђв”Ђ Passage switching в”Ђв”Ђ */
+            function applyPanes() {
+                passagePanels.forEach(el => {
+                    const on = +el.dataset.p === currentPassage;
+                    el.classList.toggle('pv-hidden', !on);
+                    el.classList.toggle('mobile-active', on && mobilePane === 'passage');
+                });
+                questionsPanels.forEach(el => {
+                    const on = +el.dataset.p === currentPassage;
+                    el.classList.toggle('pv-hidden', !on);
+                    el.classList.toggle('mobile-active', on && mobilePane === 'questions');
+                });
+                document.querySelectorAll('.mobile-tab').forEach(t => t.classList.toggle('active', t.dataset.pane === mobilePane));
+            }
+            function setPassage(n) {
+                currentPassage = n;
+                const p = PASSAGES[n - 1];
+                document.getElementById('brand-badge').textContent = 'Passage ' + n;
+                document.getElementById('banner-text').innerHTML = '<strong>Reading Passage ' + n + '</strong> вЂ” Read the text and answer Questions ' + p.range[0] + 'вЂ“' + p.range[1] + '.';
+                document.querySelectorAll('.p-btn').forEach(b => b.classList.toggle('active', +b.dataset.p === n));
+                document.getElementById('mobile-total').textContent = p.range[1] - p.range[0] + 1;
+                applyPanes();
+                updateProgress();
+                const tag = document.getElementById('nav-ptag-' + n);
+                if (tag && navQ.scrollTo) navQ.scrollTo({ left: Math.max(0, tag.offsetLeft - navQ.offsetLeft - 90), behavior: 'smooth' });
+            }
+            pSwitch.addEventListener('click', e => {
+                const b = e.target.closest('.p-btn'); if (!b) return;
+                setPassage(+b.dataset.p);
+            });
+            document.querySelectorAll('.mobile-tab').forEach(tab => {
+                tab.addEventListener('click', () => { mobilePane = tab.dataset.pane; applyPanes(); });
+            });
+
+            /* в”Ђв”Ђ Timer в”Ђв”Ђ */
+            function formatTime(sec) {
+                return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+            }
+            function renderTimer() {
+                timerDisplay.textContent = formatTime(remaining);
+                timerBtn.classList.toggle('warning', remaining <= 5 * 60 && remaining > 0);
+                timerBtn.classList.toggle('paused', timerPaused && !isSubmitted);
+                timerLabel.textContent = isSubmitted ? 'finished' : (remaining === 0 ? "time's up" : (timerPaused ? 'paused' : 'left'));
+            }
+            setInterval(() => {
+                if (!timerPaused && !isSubmitted && remaining > 0) {
+                    remaining--; renderTimer();
+                    if (remaining === 0) showToast("Time's up! Submit your answers.");
+                }
+            }, 1000);
+            timerBtn.addEventListener('click', () => {
+                if (isSubmitted || remaining === 0) return;
+                timerPaused = !timerPaused; renderTimer();
+            });
+            document.getElementById('timer-reset-btn').addEventListener('click', () => {
+                remaining = INITIAL_SECONDS; timerPaused = false; renderTimer(); showToast('Timer reset to 20:00');
+            });
+            renderTimer();
+
+            /* в”Ђв”Ђ Theme & Text Size в”Ђв”Ђ */
+            const themeIcon = document.getElementById('theme-icon');
+            const SUN_PATH = 'M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 0 0 0-1.41l-1.06-1.06zm1.06-10.96a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z';
+            const MOON_PATH = 'M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z';
+            function applyTheme(dark) {
+                document.body.classList.toggle('theme-dark', dark);
+                themeIcon.innerHTML = '<path d="' + (dark ? SUN_PATH : MOON_PATH) + '"/>';
+                try { localStorage.setItem(PACK_META.storageKey + '-theme', dark ? 'dark' : 'light'); } catch (e) {}
+            }
+            document.getElementById('theme-btn').addEventListener('click', () => applyTheme(!document.body.classList.contains('theme-dark')));
+            try { if (localStorage.getItem(PACK_META.storageKey + '-theme') === 'dark') applyTheme(true); } catch (e) {}
+
+            document.querySelectorAll('.size-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.body.classList.remove('size-sm', 'size-md', 'size-lg', 'size-xl');
+                    document.body.classList.add('size-' + btn.dataset.size);
+                    document.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('active', b === btn));
+                });
+            });
+
+            /* в”Ђв”Ђ Resizer в”Ђв”Ђ */
+            resizer.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                const ref = passagePanels.find(el => !el.classList.contains('pv-hidden')) || passagePanels[0];
+                const startX = e.clientX, startW = ref.offsetWidth;
+                const maxW = document.body.clientWidth - resizer.offsetWidth - 280;
+                document.body.classList.add('resizing');
+                const onMove = ev => {
+                    const w = '0 0 ' + Math.min(maxW, Math.max(260, startW + (ev.clientX - startX))) + 'px';
+                    passagePanels.forEach(el => el.style.flex = w);
+                };
+                const onUp = () => { document.body.classList.remove('resizing'); resizer.removeEventListener('pointermove', onMove); resizer.removeEventListener('pointerup', onUp); };
+                if (resizer.setPointerCapture) resizer.setPointerCapture(e.pointerId);
+                resizer.addEventListener('pointermove', onMove); resizer.addEventListener('pointerup', onUp);
+            });
+            resizer.addEventListener('dblclick', () => { passagePanels.forEach(el => el.style.flex = '0 0 50%'); });
+
+            /* в”Ђв”Ђ Answers & Progress в”Ђв”Ђ */
+            function norm(s) {
+                return String(s || '').toLowerCase().trim().replace(/^(the|a|an)\s+/, '').replace(/[\u2018\u2019`]/g, "'").replace(/\s+/g, ' ').replace(/[.,;:!?"]+$/, '');
+            }
+            function checkedMulti(q) {
+                const m = QMETA[q];
+                const first = m.group.qs[0];
+                return Array.from(document.querySelectorAll('input[name="m' + first + '"]:checked')).map(i => i.value);
+            }
+            function getAnswer(q) {
+                const t = QMETA[q].type;
+                if (t === 'TFNG' || t === 'YNNG' || t === 'MCQ') {
+                    const c = document.querySelector('input[name="q' + q + '"]:checked');
+                    return c ? c.value : '';
+                }
+                if (t === 'MULTI') { return checkedMulti(q)[QMETA[q].idx] || ''; }
+                const el = document.getElementById('q' + q);
+                return el ? el.value.trim() : '';
+            }
+            function updateProgress() {
+                if (isSubmitted) return;
+                let count = 0; const per = {};
+                PASSAGES.forEach(p => per[p.n] = 0);
+                for (let i = Q_FROM; i <= Q_TO; i++) {
+                    const val = getAnswer(i), hasVal = val !== '';
+                    if (hasVal) { count++; per[passageOf(i)]++; }
+                    const nb = document.querySelector('.sub-q[data-go="' + i + '"]');
+                    nb.classList.toggle('answered', hasVal);
+                    const t = QMETA[i].type;
+                    const box = document.getElementById('item-q' + i);
+                    if (box && box.classList.contains('tf-question')) box.classList.toggle('answered', hasVal);
+                    if (t === 'GAP') {
+                        const mw = QMETA[i].group.maxWords || 2;
+                        const words = val ? val.split(/\s+/).filter(Boolean).length : 0;
+                        document.getElementById('q' + i).classList.toggle('word-warn', words > mw);
+                        document.getElementById('warn-q' + i).classList.toggle('visible', words > mw);
+                    }
+                }
+                // multi-answer: limit checks
+                document.querySelectorAll('[data-multi]').forEach(box => {
+                    const qs = box.dataset.multi.split(',');
+                    const boxes = box.querySelectorAll('input[type="checkbox"]');
+                    const n = box.querySelectorAll('input:checked').length;
+                    boxes.forEach(b => { b.disabled = !b.checked && n >= qs.length; });
+                });
+                document.getElementById('answered-count').textContent = count;
+                PASSAGES.forEach(p => { document.getElementById('pc-' + p.n).textContent = per[p.n] + '/' + (p.range[1] - p.range[0] + 1); });
+                document.getElementById('mobile-count').textContent = per[currentPassage];
+            }
+            function bindInputs() {
+                document.querySelectorAll('input[type="radio"], input[type="checkbox"], .answer-input, .sel-input').forEach(el => {
+                    el.addEventListener('change', updateProgress);
+                    el.addEventListener('input', updateProgress);
+                });
+            }
+            bindInputs();
+
+            /* в”Ђв”Ђ Jump to Question & Evidence в”Ђв”Ђ */
+            function jumpToEvidence(q) {
+                q = parseInt(q, 10);
+                document.getElementById('hub-modal').classList.remove('open');
+                setPassage(passageOf(q));
+                if (window.innerWidth <= 900) { mobilePane = 'passage'; applyPanes(); }
+                document.querySelectorAll('.ev-span.active').forEach(el => el.classList.remove('active'));
+                const spans = document.querySelectorAll('.ev-span[data-q="' + q + '"]');
+                if (spans.length) {
+                    spans.forEach(s => s.classList.add('active'));
+                    setTimeout(() => spans[0].scrollIntoView({ behavior: 'smooth', block: 'center' }), 30);
+                }
+            }
+            document.getElementById('panels-container').addEventListener('click', e => {
+                const b = e.target.closest('.ev-jump-btn'); if (b && b.dataset.jump) jumpToEvidence(b.dataset.jump);
+            });
+
+            document.querySelectorAll('.sub-q').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const q = parseInt(btn.dataset.go, 10);
+                    document.querySelectorAll('.sub-q').forEach(b => b.classList.toggle('active', b === btn));
+                    setPassage(passageOf(q));
+                    if (window.innerWidth <= 900) { mobilePane = 'questions'; applyPanes(); }
+                    const target = document.getElementById('item-q' + q);
+                    if (target) {
+                        setTimeout(() => {
+                            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash');
+                        }, 30);
+                    }
+                    if (isSubmitted) jumpToEvidence(q);
+                });
+            });
+
+            /* в”Ђв”Ђ Grading & Analysis Hub в”Ђв”Ђ */
+            const confirmModal = document.getElementById('confirm-modal');
+            const hubModal = document.getElementById('hub-modal');
+
+            function bandFor(s) {
+                if (s >= 39) return '9.0'; if (s >= 37) return '8.5'; if (s >= 35) return '8.0';
+                if (s >= 33) return '7.5'; if (s >= 30) return '7.0'; if (s >= 27) return '6.5';
+                if (s >= 23) return '6.0'; if (s >= 19) return '5.5'; if (s >= 15) return '5.0';
+                if (s >= 13) return '4.5'; if (s >= 10) return '4.0'; if (s >= 8) return '3.5';
+                if (s >= 6) return '3.0'; if (s >= 4) return '2.5'; if (s >= 2) return '2.0'; if (s >= 1) return '1.0';
+                return '0.0';
+            }
+
+            function gradeTest() {
+                isSubmitted = true;
+                document.body.classList.add('results-mode');
+                document.querySelectorAll('input[type="radio"], input[type="checkbox"], .answer-input, .sel-input').forEach(el => el.disabled = true);
+
+                let score = 0;
+                const rows = [], byPassage = {}, byGroup = {};
+                PASSAGES.forEach(p => byPassage[p.n] = 0);
+
+                for (let i = Q_FROM; i <= Q_TO; i++) {
+                    const item = ANSWER_KEY[i], m = QMETA[i], g = m.group;
+                    const userRaw = getAnswer(i);
+                    let ok;
+                    if (item.type === 'GAP') ok = userRaw !== '' && item.ans.some(a => norm(a) === norm(userRaw));
+                    else if (item.type === 'MULTI') ok = userRaw !== '' && item.ans.indexOf(userRaw) > -1;
+                    else ok = userRaw !== '' && userRaw === item.ans[0];
+                    if (ok) { score++; byPassage[m.passage]++; }
+                    const gk = g.label + '|' + m.passage;
+                    byGroup[gk] = byGroup[gk] || { label: g.label, passage: m.passage, from: Infinity, to: 0, score: 0, total: 0 };
+                    const bg = byGroup[gk]; bg.from = Math.min(bg.from, i); bg.to = Math.max(bg.to, i); bg.total++; if (ok) bg.score++;
+
+                    const navBtn = document.querySelector('.sub-q[data-go="' + i + '"]');
+                    navBtn.classList.remove('answered', 'active');
+                    navBtn.classList.add(ok ? 'correct' : 'wrong');
+
+                    const box = document.getElementById('item-q' + i);
+                    if (item.type === 'GAP') {
+                        const inp = document.getElementById('q' + i);
+                        inp.classList.add(ok ? 'correct-inp' : 'wrong-inp');
+                        if (!ok) document.getElementById('fix-q' + i).textContent = 'в†’ ' + item.ans[0];
+                    } else if (item.type === 'MATCH') {
+                        const sel = document.getElementById('q' + i);
+                        sel.classList.add(ok ? 'correct-inp' : 'wrong-inp');
+                        if (!ok) document.getElementById('fix-q' + i).textContent = 'в†’ ' + item.ans[0];
+                        box.classList.remove('answered'); box.classList.add(ok ? 'is-correct' : 'is-wrong');
+                    } else if (item.type === 'MULTI') {
+                        box.classList.remove('answered');
+                        const first = g.qs[0];
+                        document.querySelectorAll('input[name="m' + first + '"]').forEach(inp => {
+                            const lbl = inp.closest('.tf-option');
+                            if (item.ans.indexOf(inp.value) > -1) lbl.classList.add('opt-correct');
+                            else if (inp.checked) lbl.classList.add('opt-wrong');
+                        });
+                        if (i === g.qs[g.qs.length - 1]) {
+                            const allOk = g.qs.every(q => item.ans.indexOf(getAnswer(q)) > -1);
+                            box.classList.add(allOk ? 'is-correct' : 'is-wrong');
+                        }
+                    } else {
+                        box.classList.remove('answered');
+                        box.classList.add(ok ? 'is-correct' : 'is-wrong');
+                        box.querySelectorAll('.tf-option').forEach(lbl => {
+                            const val = lbl.querySelector('input').value;
+                            if (val === item.ans[0]) lbl.classList.add('opt-correct');
+                            else if (val === userRaw && !ok) lbl.classList.add('opt-wrong');
+                        });
+                    }
+                    rows.push(Object.assign({ q: i, passage: m.passage, user: userRaw || 'No Answer', ok }, item));
+                }
+                // fix multi box state: set on first-question box after all graded
+                document.querySelectorAll('[data-multi]').forEach(box => {
+                    const qs = box.dataset.multi.split(',').map(Number);
+                    const allOk = qs.every(q => rows[q - 1].ok);
+                    box.classList.remove('is-correct', 'is-wrong'); box.classList.add(allOk ? 'is-correct' : 'is-wrong');
+                });
+
+                lastResults = { score, byPassage, groups: Object.values(byGroup).sort((a, b) => a.from - b.from), band: bandFor(Math.round((score / TOTAL_Q) * 40)), used: formatTime(INITIAL_SECONDS - remaining), rows };
+                submitBtn.textContent = 'View Results';
+                renderTimer();
+                renderHub();
+                hubModal.classList.add('open');
+            }
+
+            const TABS = [
+                ['overview', 'Answer Announcement'],
+                ['qa', 'Question Breakdowns'],
+                ['drill', 'Paraphrase Drilling Map'],
+                ['vocab', 'Vocabulary & Synonyms']
+            ];
+
+            let drillKnown = {};
+            try { drillKnown = JSON.parse(localStorage.getItem(PACK_META.storageKey + '-drill-known')) || {}; } catch (e) {}
+
+            function passageFilterBar() {
+                const opts = [['all', 'All Passages']].concat(PASSAGES.map(p => [String(p.n), 'Passage ' + p.n + ' (Q' + p.range[0] + 'вЂ“' + p.range[1] + ')']));
+                return '<div class="pf-bar">' + opts.map(o => '<button type="button" class="hub-tab ' + (String(hubPassage) === o[0] ? 'active' : '') + '" data-pf="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
+            }
+            function inFilter(n) { return hubPassage === 'all' || String(n) === String(hubPassage); }
+            function pPct(p) { const tot = p.range[1] - p.range[0] + 1; return Math.round((lastResults.byPassage[p.n] / tot) * 100); }
+
+            function drillList() {
+                const out = [];
+                PASSAGES.forEach(p => (p.drill || []).forEach((d, i) => out.push(Object.assign({ id: 'p' + p.n + '-d' + (i + 1), passage: p.n }, d))));
+                return out;
+            }
+
+            function renderHub() {
+                document.getElementById('hub-tabs').innerHTML = TABS.map(t =>
+                    '<button type="button" class="hub-tab ' + (t[0] === currentTab ? 'active' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'
+                ).join('');
+                document.querySelectorAll('#hub-tabs .hub-tab').forEach(b => b.addEventListener('click', () => {
+                    currentTab = b.dataset.tab; renderHub();
+                }));
+
+                const body = document.getElementById('hub-body');
+                if (currentTab === 'overview') {
+                    const r = lastResults, pct = Math.round((r.score / TOTAL_Q) * 100);
+                    const rowsF = r.rows.filter(x => inFilter(x.passage));
+                    body.innerHTML =
+                        '<div class="ov-hero">' +
+                            '<div class="score-ring" style="--pct:' + pct + '"><div class="score-ring-inner"><b>' + r.score + '/40</b><span>Band ' + r.band + '</span></div></div>' +
+                            '<div style="flex:1; min-width:220px;">' +
+                                '<h3 style="font-size:22px; font-weight:800; margin-bottom:4px;">Official Answer Announcement</h3>' +
+                                '<p style="font-size:14px; color:var(--text-secondary);">Time used: <strong>' + r.used + '</strong> В· Click any question chip to jump to its detailed explanation or evidence in the passage.</p>' +
+                                '<div class="stat-grid" style="margin-top:12px;">' +
+                                    PASSAGES.map(p => '<div class="stat-tile"><div class="lbl">Passage ' + p.n + ' (Q' + p.range[0] + 'вЂ“' + p.range[1] + ')</div><div class="val">' + r.byPassage[p.n] + ' / ' + (p.range[1] - p.range[0] + 1) + '</div></div>').join('') +
+                                    '<div class="stat-tile"><div class="lbl">Projected Band</div><div class="val">' + r.band + '</div></div>' +
+                                    '<div class="stat-tile"><div class="lbl">Accuracy</div><div class="val">' + pct + '%</div></div>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="p-card-title">Score by question type</div>' +
+                        '<div class="stat-grid">' + r.groups.map(g => '<div class="stat-tile"><div class="lbl">P' + g.passage + ' В· ' + esc(g.label) + ' (Q' + g.from + (g.to > g.from ? 'вЂ“' + g.to : '') + ')</div><div class="val">' + g.score + ' / ' + g.total + '</div></div>').join('') + '</div>' +
+                        passageFilterBar() +
+                        '<div class="q-chip-row">' + rowsF.map(x =>
+                            '<button type="button" class="q-chip ' + (x.ok ? 'ok' : 'bad') + '" data-goqa="' + x.q + '">Q' + x.q + ' ' + (x.ok ? 'вњ“' : 'вњ—') + '</button>'
+                        ).join('') + '</div>' +
+                        '<table class="hub-table"><thead><tr><th>Q#</th><th>Type</th><th>Your Answer</th><th>Correct Answer</th><th>Locator</th><th>Result</th><th>Evidence</th></tr></thead><tbody>' +
+                        rowsF.map(x =>
+                            '<tr><td><strong>Q' + x.q + '</strong></td><td>' + x.type + '</td><td>' + esc(x.user) + '</td><td><strong>' + esc(ansText(x)) + '</strong></td><td>P' + x.passage + ' В· ' + esc(x.para) + '</td><td class="' + (x.ok ? 'res-ok' : 'res-bad') + '">' + (x.ok ? 'вњ“ Correct' : 'вњ— Incorrect') + '</td><td><button type="button" class="ev-jump-btn" data-ev="' + x.q + '">Show</button></td></tr>'
+                        ).join('') + '</tbody></table>';
+                } else if (currentTab === 'qa') {
+                    body.innerHTML = '<h3 style="margin-bottom:14px;">Question-by-Question Breakdown &amp; Trap Guide</h3>' + passageFilterBar() +
+                        lastResults.rows.filter(x => inFilter(x.passage)).map(x =>
+                            '<div class="ana-card ' + (x.ok ? '' : 'bad') + '" id="hub-qa-' + x.q + '">' +
+                                '<div class="ana-top">' +
+                                    '<div><span class="tag">Q' + x.q + '</span><span class="tag">' + esc(x.skill) + '</span><span class="tag">P' + x.passage + ' В· ' + esc(x.para) + '</span> <button type="button" class="ev-jump-btn" data-ev="' + x.q + '">Show in Passage</button></div>' +
+                                    '<span class="' + (x.ok ? 'pill-ok' : 'pill-bad') + '">' + (x.ok ? 'вњ“ Correct' : 'вњ— Incorrect') + '</span>' +
+                                '</div>' +
+                                '<div style="font-weight:700; margin-bottom:4px;">' + esc(x.gist) + '</div>' +
+                                '<div style="font-size:14px;">Correct Answer: <strong>' + esc(ansText(x)) + '</strong> В· Your Answer: <strong>' + esc(x.user) + '</strong></div>' +
+                                '<div class="x2-grid"><div><small>Question Says</small>' + esc(x.qSays) + '</div><div><small>Passage Says</small>вЂњ' + esc(x.pSays) + 'вЂќ</div></div>' +
+                                '<div class="trap-note"><strong>Why / Trap:</strong> ' + esc(x.trap) + '</div>' +
+                            '</div>'
+                        ).join('');
+                } else if (currentTab === 'drill') {
+                    const list = drillList().filter(d => inFilter(d.passage));
+                    const all = drillList();
+                    const knownCount = list.filter(d => drillKnown[d.id] === 1).length;
+                    body.innerHTML = passageFilterBar() +
+                        '<div class="dm-bar">' +
+                            '<label style="font-weight:700; cursor:pointer;"><input type="checkbox" id="dm-toggle" ' + (drillMode ? 'checked' : '') + '> Drill mode: hide right column</label>' +
+                            '<button type="button" class="mini-btn" id="dm-rev-all">Reveal all</button>' +
+                            '<span style="font-size:13.5px; color:var(--text-muted); font-weight:700;">Known ' + knownCount + ' / ' + list.length + ' В· All passages ' + all.filter(d => drillKnown[d.id] === 1).length + ' / ' + all.length + '</span>' +
+                        '</div>' +
+                        '<table class="dm-table"><thead><tr><th>Question Wording</th><th>Passage Paraphrase</th></tr></thead><tbody>' +
+                        list.map(d =>
+                            '<tr><td>' + d.l + '<div><span class="tag">P' + d.passage + ' В· ' + d.q + '</span>' +
+                            '<button type="button" class="mini-btn ' + (drillKnown[d.id] === 1 ? 'known' : '') + '" data-mark="' + d.id + '" data-v="1">вњ“ I know it</button>' +
+                            '<button type="button" class="mini-btn ' + (drillKnown[d.id] === 0 ? 'rev' : '') + '" data-mark="' + d.id + '" data-v="0">в†» Review</button></div></td>' +
+                            '<td class="r ' + (drillMode && !revealedMap[d.id] ? 'hid' : '') + '" data-rev="' + d.id + '"><span class="rv">' + d.r + '</span><span class="ph">рџ‘Ѓ Tap to reveal</span></td></tr>'
+                        ).join('') + '</tbody></table>';
+                    document.getElementById('dm-toggle').addEventListener('change', e => { drillMode = e.target.checked; revealedMap = {}; renderHub(); });
+                    document.getElementById('dm-rev-all').addEventListener('click', () => { list.forEach(d => revealedMap[d.id] = 1); renderHub(); });
+                } else if (currentTab === 'vocab') {
+                    const cards = [];
+                    PASSAGES.forEach(p => { if (inFilter(p.n)) (p.vocab || []).forEach(v => cards.push(Object.assign({ passage: p.n }, v))); });
+                    body.innerHTML = '<h3 style="margin-bottom:6px;">Key Vocabulary &amp; Synonyms</h3><p style="font-size:14px; color:var(--text-muted); margin-bottom:14px;">Tap any card to reveal its definition and synonyms.</p>' + passageFilterBar() +
+                        '<div class="vocab-grid">' + cards.map(v =>
+                            '<div class="v-card"><strong>' + esc(v.w) + '</strong> <span class="tag">' + esc(v.pos) + '</span> <span class="tag">P' + v.passage + '</span>' +
+                            '<div class="v-back"><div>' + esc(v.def) + '</div><div style="margin-top:6px; color:var(--accent); font-weight:600;">Synonyms: ' + esc(v.syn) + '</div></div></div>'
+                        ).join('') + '</div>';
+                }
+            }
+
+            document.getElementById('hub-body').addEventListener('click', e => {
+                const t = e.target;
+                let el;
+                if ((el = t.closest('[data-pf]'))) { hubPassage = el.dataset.pf; renderHub(); return; }
+                if ((el = t.closest('[data-ev]'))) { jumpToEvidence(el.dataset.ev); return; }
+                if ((el = t.closest('[data-goqa]'))) {
+                    const q = el.dataset.goqa; currentTab = 'qa'; hubPassage = String(passageOf(+q)); renderHub();
+                    setTimeout(() => { const c = document.getElementById('hub-qa-' + q); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+                    return;
+                }
+                if ((el = t.closest('[data-mark]'))) {
+                    const id = el.dataset.mark, v = parseInt(el.dataset.v, 10);
+                    drillKnown[id] = drillKnown[id] === v ? undefined : v;
+                    try { localStorage.setItem(PACK_META.storageKey + '-drill-known', JSON.stringify(drillKnown)); } catch (er) {}
+                    const top = document.getElementById('hub-body').scrollTop;
+                    renderHub(); document.getElementById('hub-body').scrollTop = top; return;
+                }
+                if ((el = t.closest('td.r[data-rev]'))) { el.classList.remove('hid'); revealedMap[el.dataset.rev] = 1; return; }
+                if ((el = t.closest('.v-card'))) { el.classList.toggle('open'); return; }
+            });
+
+            function buildReport() {
+                if (!lastResults) return '';
+                const L = lastResults;
+                const lines = [
+                    'IELTS Academic Reading — Full Test (' + PACK_META.title + ')',
+                    'Score: ' + L.score + ' / 40 (Projected Band ' + L.band + ')',
+                    PASSAGES.map(p => 'Passage ' + p.n + ': ' + L.byPassage[p.n] + ' / ' + (p.range[1] - p.range[0] + 1)).join(' | '),
+                    'Time used: ' + L.used,
+                    '--------------------------------------------------'
+                ];
+                L.rows.forEach(x => {
+                    lines.push('Q' + x.q + ' [P' + x.passage + ' ' + x.type + ']: ' + x.user + ' | Correct: ' + ansText(x) + ' [' + (x.ok ? 'CORRECT' : 'INCORRECT') + ']');
+                });
+                return lines.join('\n');
+            }
+
+            submitBtn.addEventListener('click', () => {
+                if (isSubmitted) { renderHub(); hubModal.classList.add('open'); return; }
+                let answered = 0; for (let i = Q_FROM; i <= Q_TO; i++) if (getAnswer(i)) answered++;
+                const left = TOTAL_Q - answered;
+                document.getElementById('confirm-text').textContent = left > 0
+                    ? 'You answered ' + answered + ' of ' + TOTAL_Q + ' questions (' + left + ' blank). Submit to see your score and Analysis Hub?'
+                    : 'All 40 questions answered! Ready to submit and open the Analysis Hub?';
+                confirmModal.classList.add('open');
+            });
+            document.getElementById('hub-open-btn').addEventListener('click', () => { renderHub(); hubModal.classList.add('open'); });
+            document.getElementById('confirm-close').addEventListener('click', () => confirmModal.classList.remove('open'));
+            document.getElementById('confirm-cancel').addEventListener('click', () => confirmModal.classList.remove('open'));
+            document.getElementById('confirm-ok').addEventListener('click', () => { confirmModal.classList.remove('open'); gradeTest(); });
+            document.getElementById('hub-close').addEventListener('click', () => hubModal.classList.remove('open'));
+            document.getElementById('hub-copy-btn').addEventListener('click', () => {
+                navigator.clipboard && navigator.clipboard.writeText(buildReport());
+                showToast('Report copied to clipboard');
+            });
+            document.getElementById('hub-dl-btn').addEventListener('click', () => {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([buildReport()], { type: 'text/plain;charset=utf-8' }));
+                a.download = 'ielts_reading_pack' + PACK_META.num + '_report.txt';
+                a.click();
+                showToast('Report downloaded');
+            });
+
+            /* в”Ђв”Ђ Highlighting & Notes в”Ђв”Ђ */
+            const toolbar = document.getElementById('selectionToolbar');
+            const notesDrawer = document.getElementById('notesDrawer');
+            const notesList = document.getElementById('notesList');
+            function hideToolbar() { toolbar.style.display = 'none'; }
+
+            document.addEventListener('mouseup', (e) => {
+                if (e.target.closest('.selection-toolbar')) return;
+                setTimeout(() => {
+                    const sel = window.getSelection();
+                    if (!sel || sel.isCollapsed || !sel.toString().trim()) { hideToolbar(); return; }
+                    const anchor = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+                    if (!anchor || !anchor.closest('.passage-panel')) { hideToolbar(); return; }
+                    selectedRange = sel.getRangeAt(0).cloneRange();
+                    const rect = selectedRange.getBoundingClientRect();
+                    toolbar.style.display = 'flex';
+                    toolbar.style.top = Math.max(70, rect.top - toolbar.offsetHeight - 8) + 'px';
+                    toolbar.style.left = Math.max(10, Math.min(window.innerWidth - toolbar.offsetWidth - 10, rect.left + rect.width / 2 - toolbar.offsetWidth / 2)) + 'px';
+                }, 0);
+            });
+
+            function wrapRange(range, makeSpan) {
+                const root = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentNode;
+                const nodes = [];
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+                    acceptNode(n) { return (!n.textContent.trim() || !range.intersectsNode(n)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }
+                });
+                while (walker.nextNode()) nodes.push(walker.currentNode);
+                if (root.nodeType === 3 && root.textContent.trim()) nodes.push(root);
+                const created = [];
+                nodes.forEach(n => {
+                    let start = n === range.startContainer ? range.startOffset : 0;
+                    let end = n === range.endContainer ? range.endOffset : n.textContent.length;
+                    if (start >= end) return;
+                    let target = n;
+                    if (end < target.textContent.length) target.splitText(end);
+                    if (start > 0) target = target.splitText(start);
+                    const span = makeSpan();
+                    target.parentNode.insertBefore(span, target);
+                    span.appendChild(target);
+                    created.push(span);
+                });
+                return created;
+            }
+
+            document.getElementById('hl-btn').addEventListener('click', () => {
+                if (!selectedRange) return;
+                wrapRange(selectedRange, () => { const s = document.createElement('span'); s.className = 'highlight'; s.title = 'Click to remove'; return s; });
+                window.getSelection().removeAllRanges(); hideToolbar();
+            });
+            document.getElementById('note-btn').addEventListener('click', () => {
+                if (!selectedRange) return;
+                const nid = 'note-' + Date.now();
+                const parts = wrapRange(selectedRange, () => {
+                    const s = document.createElement('span'); s.className = 'comment-highlight';
+                    s.dataset.noteId = nid; s.dataset.noteText = ''; return s;
+                });
+                window.getSelection().removeAllRanges(); hideToolbar();
+                if (parts.length) { renderNotes(); notesDrawer.classList.add('open'); }
+            });
+            function unwrapSpan(sp) {
+                const p = sp.parentNode; if (!p) return;
+                while (sp.firstChild) p.insertBefore(sp.firstChild, sp);
+                p.removeChild(sp); p.normalize();
+            }
+            passagePanels.forEach(pp => pp.addEventListener('click', (e) => {
+                if (window.getSelection().toString()) return;
+                const hl = e.target.closest('.highlight');
+                if (hl) { unwrapSpan(hl); return; }
+                const noteSp = e.target.closest('.comment-highlight');
+                if (noteSp) { renderNotes(); notesDrawer.classList.add('open'); }
+                const ev = e.target.closest('.ev-span');
+                if (ev && document.body.classList.contains('results-mode')) {
+                    document.querySelectorAll('.ev-span.active').forEach(el => el.classList.remove('active'));
+                    document.querySelectorAll('.ev-span[data-q="' + ev.dataset.q + '"]').forEach(s => s.classList.add('active'));
+                }
+            }));
+
+            function renderNotes() {
+                const seen = {}, groups = [];
+                document.querySelectorAll('.comment-highlight[data-note-id]').forEach(sp => {
+                    if (!seen[sp.dataset.noteId]) { seen[sp.dataset.noteId] = true; groups.push(sp.dataset.noteId); }
+                });
+                notesList.innerHTML = groups.length ? '' : '<p class="notes-empty">No notes yet.<br>Select any text in the passage and click <strong>Note</strong>.</p>';
+                groups.forEach(id => {
+                    const spans = Array.from(document.querySelectorAll('.comment-highlight[data-note-id="' + id + '"]'));
+                    const pn = spans[0].closest('.passage-panel').dataset.p;
+                    let quote = spans.map(s => s.textContent).join(' ').replace(/\s+/g, ' ').trim();
+                    if (quote.length > 130) quote = quote.slice(0, 130) + 'вЂ¦';
+                    const card = document.createElement('div'); card.className = 'note-card';
+                    const qEl = document.createElement('div'); qEl.className = 'note-card-quote'; qEl.textContent = 'P' + pn + ' В· вЂњ' + quote + 'вЂќ';
+                    qEl.onclick = () => { setPassage(+pn); setTimeout(() => spans[0].scrollIntoView({ behavior: 'smooth', block: 'center' }), 30); };
+                    const ta = document.createElement('textarea'); ta.placeholder = 'Write your note...'; ta.value = spans[0].dataset.noteText || '';
+                    ta.oninput = () => spans.forEach(s => s.dataset.noteText = ta.value);
+                    const foot = document.createElement('div'); foot.className = 'note-card-foot';
+                    const del = document.createElement('button'); del.type = 'button'; del.className = 'note-delete'; del.textContent = 'Delete';
+                    del.onclick = () => { spans.forEach(unwrapSpan); renderNotes(); };
+                    foot.appendChild(del); card.appendChild(qEl); card.appendChild(ta); card.appendChild(foot);
+                    notesList.appendChild(card);
+                });
+            }
+            document.getElementById('notes-open-btn').addEventListener('click', () => { renderNotes(); notesDrawer.classList.add('open'); });
+            document.getElementById('notes-close-btn').addEventListener('click', () => notesDrawer.classList.remove('open'));
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { notesDrawer.classList.remove('open'); confirmModal.classList.remove('open'); hubModal.classList.remove('open'); }
+            });
+
+            setPassage(1);
+            document.querySelector('.sub-q[data-go="1"]').classList.add('active');
+        })();
+    </script>
+</body>
+</html>
+

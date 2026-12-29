@@ -1,0 +1,1754 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reading 11 · P1 — Asian Space 2: Satellite Technology | BandPilot CDI</title>
+    <style>
+        :root {
+            --bg-page: #f7f6f2;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f1f0ea;
+            --bg-hover: #eae8e0;
+            --text-primary: #171717;
+            --text-secondary: #525252;
+            --text-muted: #737373;
+            --border-color: #e2e0d8;
+            --border-strong: #c8c5b9;
+            --accent: #14532d;
+            --accent-hover: #166534;
+            --accent-soft: #ecfdf5;
+            --accent-border: #86efac;
+            --warn-bg: #fef3c7;
+            --warn-text: #92400e;
+            --warn-border: #f59e0b;
+            --danger: #b91c1c;
+            --danger-soft: #fef2f2;
+            --danger-border: #fca5a5;
+            --blue: #1d4ed8;
+            --blue-soft: #eff6ff;
+            --hl-yellow: #fef08a;
+            --hl-green: #bbf7d0;
+            --hl-note: #dbeafe;
+            --hl-note-border: #3b82f6;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-serif: Georgia, "Times New Roman", serif;
+            --base-size: 18px;
+        }
+
+        body.theme-dark {
+            --bg-page: #141517;
+            --bg-surface: #1d1f23;
+            --bg-subtle: #25282e;
+            --bg-hover: #2d3138;
+            --text-primary: #f3f4f6;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border-color: #32363e;
+            --border-strong: #4b5563;
+            --accent: #22c55e;
+            --accent-hover: #16a34a;
+            --accent-soft: #132a1e;
+            --accent-border: #166534;
+            --warn-bg: #451a03;
+            --warn-text: #fcd34d;
+            --warn-border: #d97706;
+            --danger: #f87171;
+            --danger-soft: #3b171b;
+            --danger-border: #991b1b;
+            --blue: #60a5fa;
+            --blue-soft: #172554;
+            --hl-yellow: #854d0e;
+            --hl-green: #14532d;
+            --hl-note: #1e3a5f;
+            --hl-note-border: #60a5fa;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        body.size-sm { --base-size: 16px; }
+        body.size-md { --base-size: 18px; }
+        body.size-lg { --base-size: 20.5px; }
+        body.size-xl { --base-size: 23px; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            font-family: var(--font-sans);
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            font-size: var(--base-size);
+            line-height: 1.65;
+            overflow: hidden;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        /* ── Header ── */
+        .header {
+            position: fixed; top: 0; left: 0; right: 0; height: 62px;
+            background: var(--bg-surface); border-bottom: 1px solid var(--border-color);
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+            padding: 0 20px; z-index: 100; user-select: none;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; justify-self: start; }
+        .brand-badge {
+            background: var(--accent); color: #ffffff; font-size: 12px; font-weight: 700;
+            letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px;
+        }
+        body.theme-dark .brand-badge { color: #052e16; }
+        .brand-title { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+
+        .timer-group { display: flex; align-items: center; gap: 6px; justify-self: center; }
+        .timer-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 6px 14px; font-family: inherit;
+            font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums;
+            color: var(--text-primary); cursor: pointer;
+        }
+        .timer-btn:hover { background: var(--bg-hover); }
+        .timer-btn.paused { opacity: 0.6; }
+        .timer-btn.warning { color: var(--danger); border-color: var(--danger); }
+        .timer-label { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+
+        .header-tools { display: flex; align-items: center; gap: 8px; justify-self: end; }
+        .tool-group {
+            display: inline-flex; align-items: center; background: var(--bg-subtle);
+            border: 1px solid var(--border-color); border-radius: 8px; padding: 2px;
+        }
+        .size-btn {
+            background: transparent; border: none; color: var(--text-secondary);
+            font-family: inherit; font-size: 13px; font-weight: 700; padding: 5px 9px;
+            border-radius: 6px; cursor: pointer;
+        }
+        .size-btn.active { background: var(--bg-surface); color: var(--accent); box-shadow: var(--shadow-sm); }
+
+        .icon-btn {
+            height: 36px; min-width: 36px; padding: 0 10px;
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 8px; color: var(--text-primary); font-family: inherit;
+            font-size: 13px; font-weight: 600; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .icon-btn:hover { background: var(--bg-subtle); }
+        .icon-btn svg { width: 17px; height: 17px; fill: currentColor; }
+
+        /* ── Mobile Pane Switcher ── */
+        .mobile-tabs {
+            display: none; background: var(--bg-surface); border-bottom: 1px solid var(--border-color);
+            padding: 8px 14px; gap: 8px; user-select: none;
+        }
+        .mobile-tab {
+            flex: 1; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color);
+            background: var(--bg-subtle); color: var(--text-secondary); font-family: inherit;
+            font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        .mobile-tab.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+        body.theme-dark .mobile-tab.active { color: #052e16; }
+
+        /* ── Main Container ── */
+        .main-container {
+            position: fixed; top: 62px; bottom: 74px; left: 0; right: 0;
+            display: flex; flex-direction: column;
+        }
+        .part-banner {
+            background: var(--bg-subtle); border-bottom: 1px solid var(--border-color);
+            padding: 10px 24px; display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; flex-shrink: 0; font-size: 14px; color: var(--text-secondary); user-select: none;
+        }
+        .part-banner strong { color: var(--text-primary); }
+        .banner-tip { font-size: 13px; color: var(--text-muted); }
+
+        .panels-container { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+        .passage-panel {
+            flex: 0 0 50%; min-width: 260px; overflow-y: auto;
+            padding: 28px 34px 56px; background: var(--bg-surface);
+        }
+        .questions-panel {
+            flex: 1; min-width: 280px; overflow-y: auto;
+            padding: 28px 34px 64px; background: var(--bg-page);
+        }
+
+        /* ── Resizer ── */
+        .resizer {
+            position: relative; width: 14px; flex-shrink: 0; cursor: col-resize;
+            background: var(--bg-subtle); border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color); user-select: none; touch-action: none;
+        }
+        .resizer::after {
+            content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 4px; height: 36px; border-radius: 99px; background: var(--border-strong);
+        }
+        .resizer:hover::after, body.resizing .resizer::after { background: var(--accent); }
+        body.resizing, body.resizing * { user-select: none !important; cursor: col-resize !important; }
+
+        /* ── Passage Typography ── */
+        .passage-kicker {
+            font-size: 13px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.08em; color: var(--accent); margin-bottom: 6px;
+        }
+        .passage-title {
+            font-family: var(--font-serif); font-size: 1.65em; font-weight: 700;
+            line-height: 1.25; letter-spacing: -0.015em; margin-bottom: 22px;
+        }
+        .passage-text p {
+            font-size: 1em; line-height: 1.85; margin-bottom: 1.15em; max-width: 68ch;
+        }
+        .para-tag {
+            display: inline-block; font-family: var(--font-sans); font-size: 11px; font-weight: 800;
+            color: var(--text-muted); background: var(--bg-subtle); border: 1px solid var(--border-color);
+            padding: 1px 6px; border-radius: 4px; margin-right: 6px; vertical-align: middle;
+        }
+
+        /* Evidence Highlight in Passage (Revealed after submission) */
+        .ev-span { border-radius: 3px; padding: 0 2px; transition: background-color 0.25s, box-shadow 0.25s; }
+        body.results-mode .ev-span { background: var(--hl-green); border-bottom: 2px solid var(--accent); cursor: pointer; }
+        body.results-mode .ev-span.active { background: #fde047; color: #111; box-shadow: 0 0 0 2px #ca8a04; }
+        .ev-q { display: none; }
+        body.results-mode .ev-q {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px;
+            background: var(--accent); color: #fff; font-family: var(--font-sans);
+            font-size: 10px; font-weight: 800; vertical-align: super; margin-right: 3px;
+        }
+        body.theme-dark.results-mode .ev-q { color: #052e16; }
+
+        /* ── Question Blocks ── */
+        .q-group {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 24px 26px; margin-bottom: 26px; box-shadow: var(--shadow-sm);
+        }
+        .q-group-header { font-size: 1.1em; font-weight: 700; margin-bottom: 8px; }
+        .q-instruction {
+            font-size: 0.92em; color: var(--text-secondary); background: var(--bg-subtle);
+            border-left: 3px solid var(--accent); padding: 12px 16px;
+            border-radius: 0 8px 8px 0; margin-bottom: 22px; line-height: 1.55;
+        }
+        .q-instruction p + p { margin-top: 6px; }
+
+        .tf-question { padding: 16px 0; border-bottom: 1px solid var(--border-color); }
+        .tf-question:last-child { border-bottom: none; padding-bottom: 4px; }
+        .tf-question-line { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+        .q-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 30px; height: 30px; border-radius: 7px; background: var(--bg-subtle);
+            border: 1px solid var(--border-color); font-size: 14px; font-weight: 700;
+            flex-shrink: 0; margin-top: 2px;
+        }
+        .tf-question.answered .q-badge { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+        .tf-question.is-correct .q-badge { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .tf-question.is-wrong .q-badge { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+        .tf-options { display: flex; flex-wrap: wrap; gap: 10px; padding-left: 42px; }
+        .tf-option {
+            display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
+            border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface);
+            font-size: 0.88em; font-weight: 600; cursor: pointer;
+        }
+        .tf-option:hover { background: var(--bg-subtle); }
+        .tf-option:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+        .tf-option.opt-correct { background: var(--accent-soft) !important; border-color: var(--accent) !important; color: var(--accent) !important; }
+        .tf-option.opt-wrong { background: var(--danger-soft) !important; border-color: var(--danger) !important; color: var(--danger) !important; }
+        .tf-option input[type="radio"] { accent-color: var(--accent); width: 16px; height: 16px; }
+
+        .review-hint {
+            display: none; margin: 10px 0 0 42px; font-size: 0.8em;
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 6px 12px; color: var(--text-secondary);
+        }
+        body.results-mode .review-hint { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .ev-jump-btn {
+            background: var(--accent); color: #fff; border: none; border-radius: 6px;
+            padding: 3px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        body.theme-dark .ev-jump-btn { color: #052e16; }
+
+        /* ── Notes Completion ── */
+        .notes-card { font-size: 1em; line-height: 2; }
+        .notes-title {
+            font-family: var(--font-serif); font-size: 1.2em; font-weight: 700;
+            text-align: center; padding-bottom: 12px; margin-bottom: 18px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .notes-heading { font-size: 0.96em; font-weight: 700; color: var(--accent); margin: 22px 0 8px; }
+        .notes-card ul { list-style: disc; padding-left: 26px; }
+        .notes-card li { margin-bottom: 12px; line-height: 1.95; }
+
+        .input-wrap { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; flex-wrap: wrap; }
+        .answer-input {
+            width: 180px; height: 36px; padding: 4px 12px; margin: 0 2px;
+            border: 1.5px solid var(--border-strong); border-radius: 7px;
+            background: var(--bg-surface); color: var(--text-primary);
+            font-family: inherit; font-size: 0.95em; font-weight: 600; text-align: center;
+        }
+        .answer-input:focus { outline: none; border-color: var(--accent); }
+        .answer-input.word-warn { border-color: var(--warn-border); background: var(--warn-bg); }
+        .answer-input.correct-inp { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+        .answer-input.wrong-inp { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+        .inline-correct { color: var(--accent); font-weight: 800; font-size: 0.85em; margin-left: 4px; }
+        .warn-tag {
+            display: none; font-size: 12px; font-weight: 700; color: var(--warn-text);
+            background: var(--warn-bg); padding: 2px 7px; border-radius: 5px; line-height: 1.4;
+        }
+        .warn-tag.visible { display: inline-block; }
+
+        /* ── Highlights & Notes ── */
+        .highlight { background-color: var(--hl-yellow); border-radius: 2px; padding: 0 1px; cursor: pointer; }
+        .comment-highlight { background-color: var(--hl-note); border-bottom: 2px solid var(--hl-note-border); border-radius: 2px; padding: 0 1px; cursor: pointer; }
+        .selection-toolbar {
+            position: fixed; display: none; align-items: center; gap: 4px;
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 10px; box-shadow: var(--shadow-md); padding: 5px; z-index: 1500;
+        }
+        .selection-toolbar button {
+            display: inline-flex; align-items: center; gap: 6px; background: none; border: none;
+            color: var(--text-primary); padding: 6px 12px; border-radius: 7px;
+            font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+        }
+        .selection-toolbar button:hover { background: var(--bg-subtle); }
+        .selection-toolbar svg { width: 15px; height: 15px; fill: currentColor; }
+
+        /* ── Notes Drawer ── */
+        .notes-drawer {
+            position: fixed; top: 0; right: 0; bottom: 0; width: 350px; max-width: 92vw;
+            background: var(--bg-surface); border-left: 1px solid var(--border-color);
+            box-shadow: -8px 0 28px rgba(0, 0, 0, 0.15); z-index: 2500;
+            display: flex; flex-direction: column; transform: translateX(105%); transition: transform 0.25s ease;
+        }
+        .notes-drawer.open { transform: translateX(0); }
+        .notes-drawer-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 18px; border-bottom: 1px solid var(--border-color);
+        }
+        .notes-list { flex: 1; overflow-y: auto; padding: 14px; }
+        .notes-empty { color: var(--text-muted); font-size: 14px; text-align: center; margin-top: 28px; }
+        .note-card { background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+        .note-card-quote { font-size: 13.5px; font-style: italic; color: var(--text-secondary); margin-bottom: 8px; cursor: pointer; }
+        .note-card textarea {
+            width: 100%; min-height: 70px; resize: vertical; border: 1px solid var(--border-strong);
+            border-radius: 7px; padding: 8px 10px; font-family: inherit; font-size: 14px;
+            background: var(--bg-surface); color: var(--text-primary);
+        }
+        .note-card-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
+        .note-delete { background: none; border: none; color: var(--danger); font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 8px; }
+
+        /* ── Bottom Navigation ── */
+        .nav-row {
+            position: fixed; bottom: 0; left: 0; right: 0; height: 74px;
+            background: var(--bg-surface); border-top: 1px solid var(--border-color);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; gap: 14px; z-index: 100; user-select: none;
+        }
+        .nav-questions { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 4px 2px; }
+        .nav-meta { font-size: 14px; font-weight: 700; color: var(--text-secondary); margin-right: 8px; white-space: nowrap; }
+        .sub-q {
+            width: 34px; height: 34px; border-radius: 7px; border: 1px solid var(--border-color);
+            background: var(--bg-surface); color: var(--text-primary); font-family: inherit;
+            font-size: 14px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+        }
+        .sub-q.answered { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+        .sub-q.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+        .sub-q.correct { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+        .sub-q.wrong { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+        body.theme-dark .sub-q.active, body.theme-dark .sub-q.correct { color: #052e16; }
+
+        .nav-right-btns { display: flex; align-items: center; gap: 10px; }
+        .hub-open-btn {
+            display: none; background: var(--blue); color: #fff; border: none;
+            border-radius: 9px; padding: 11px 18px; font-family: inherit;
+            font-size: 14.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+        }
+        body.results-mode .hub-open-btn { display: inline-flex; align-items: center; gap: 6px; }
+        .submit-btn {
+            background: var(--accent); color: #ffffff; border: none; border-radius: 9px;
+            padding: 11px 22px; font-family: inherit; font-size: 15px; font-weight: 700;
+            cursor: pointer; white-space: nowrap;
+        }
+        body.theme-dark .submit-btn { color: #052e16; }
+
+        /* ── Modals & Analysis Hub Overlay ── */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.58);
+            display: none; align-items: center; justify-content: center;
+            padding: 20px; z-index: 3000;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-card {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 14px; width: 100%; max-width: 520px; max-height: 88vh;
+            overflow-y: auto; padding: 26px 28px; box-shadow: var(--shadow-md);
+        }
+        .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+        .modal-head h2 { font-size: 20px; font-weight: 700; }
+        .modal-close { background: none; border: none; font-size: 26px; line-height: 1; color: var(--text-muted); cursor: pointer; }
+        .modal-desc { font-size: 15px; color: var(--text-secondary); line-height: 1.55; margin-bottom: 18px; }
+        .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+        .btn-secondary {
+            background: var(--bg-subtle); color: var(--text-primary);
+            border: 1px solid var(--border-color); border-radius: 8px;
+            padding: 9px 15px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+        }
+        .btn-primary {
+            background: var(--accent); color: #ffffff; border: none; border-radius: 8px;
+            padding: 9px 17px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        body.theme-dark .btn-primary { color: #052e16; }
+
+        /* ── Fullscreen Analysis Hub ── */
+        .hub-box {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 16px; width: min(1060px, 97vw); height: 90vh;
+            display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-md);
+        }
+        .hub-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 22px; border-bottom: 1px solid var(--border-color); flex-shrink: 0;
+        }
+        .hub-head-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
+        .hub-tabs {
+            display: flex; gap: 6px; padding: 10px 20px; border-bottom: 1px solid var(--border-color);
+            background: var(--bg-subtle); flex-wrap: wrap; flex-shrink: 0;
+        }
+        .hub-tab {
+            border: 1px solid var(--border-color); background: var(--bg-surface);
+            color: var(--text-secondary); padding: 7px 14px; border-radius: 99px;
+            font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+        }
+        .hub-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        body.theme-dark .hub-tab.active { color: #052e16; }
+        .hub-body { flex: 1; overflow-y: auto; padding: 22px 24px 36px; font-size: 15.5px; }
+
+        /* Overview Ring & Stats */
+        .ov-hero { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
+        .score-ring {
+            width: 112px; height: 112px; border-radius: 50%; flex-shrink: 0;
+            background: conic-gradient(var(--accent) calc(var(--pct) * 1%), var(--bg-subtle) 0);
+            display: grid; place-items: center;
+        }
+        .score-ring-inner {
+            width: 86px; height: 86px; border-radius: 50%; background: var(--bg-surface);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .score-ring-inner b { font-size: 22px; line-height: 1.1; }
+        .score-ring-inner span { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+
+        .stat-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px; margin-bottom: 18px;
+        }
+        .stat-tile {
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            border-radius: 10px; padding: 12px 14px;
+        }
+        .stat-tile .lbl { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .stat-tile .val { font-size: 20px; font-weight: 800; margin-top: 2px; }
+
+        .q-chip-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0 22px; }
+        .q-chip {
+            border: none; border-radius: 99px; padding: 5px 12px; font-size: 13px;
+            font-weight: 700; color: #fff; cursor: pointer;
+        }
+        .q-chip.ok { background: var(--accent); }
+        .q-chip.bad { background: var(--danger); }
+
+        .hub-table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin-top: 10px; }
+        .hub-table th, .hub-table td { border: 1px solid var(--border-color); padding: 9px 12px; text-align: left; vertical-align: top; }
+        .hub-table th { background: var(--bg-subtle); font-size: 13px; color: var(--text-secondary); }
+        .res-ok { color: var(--accent); font-weight: 700; }
+        .res-bad { color: var(--danger); font-weight: 700; }
+
+        /* Analysis Cards */
+        .ana-card {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-left: 5px solid var(--accent); border-radius: 10px;
+            padding: 16px 18px; margin-bottom: 14px;
+        }
+        .ana-card.bad { border-left-color: var(--danger); }
+        .ana-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+        .tag {
+            display: inline-block; font-size: 11.5px; font-weight: 700;
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            color: var(--text-secondary); border-radius: 99px; padding: 2px 9px; margin-right: 4px;
+        }
+        .pill-ok { background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
+        .pill-bad { background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
+        .x2-grid {
+            display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border-color);
+            border-radius: 8px; overflow: hidden; margin: 10px 0; font-size: 14px;
+        }
+        .x2-grid > div { padding: 10px 12px; background: var(--bg-subtle); }
+        .x2-grid > div + div { border-left: 1px solid var(--border-color); font-style: italic; background: var(--bg-surface); }
+        .x2-grid small { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); font-style: normal; margin-bottom: 3px; }
+        .trap-note { font-size: 13.5px; background: var(--warn-bg); color: var(--warn-text); padding: 8px 12px; border-radius: 7px; margin-top: 8px; }
+
+        /* Paraphrase Drilling Map */
+        .dm-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+        .dm-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .dm-table th, .dm-table td { border: 1.5px solid var(--border-strong); padding: 11px 14px; vertical-align: top; font-size: 15px; }
+        .dm-table th { background: var(--bg-subtle); font-size: 13px; text-transform: uppercase; }
+        .dm-table td.r { font-style: italic; }
+        .dm-table td.r.hid { cursor: pointer; background: var(--bg-subtle); }
+        .dm-table td.r.hid .rv { display: none; }
+        .dm-table td.r .ph { display: none; font-style: normal; font-size: 13px; color: var(--text-muted); }
+        .dm-table td.r.hid .ph { display: block; }
+        .dm-table mark { background: #fef08a; color: #111; padding: 0 3px; border-radius: 2px; }
+        .mini-btn {
+            border: 1px solid var(--border-strong); background: var(--bg-surface);
+            color: var(--text-primary); border-radius: 6px; padding: 3px 9px;
+            font-size: 12px; font-weight: 700; cursor: pointer; margin-right: 4px; margin-top: 6px;
+        }
+        .mini-btn.known { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .mini-btn.rev { background: var(--warn-border); color: #111; border-color: var(--warn-border); }
+
+        /* Vocab Flip Cards */
+        .vocab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+        .v-card {
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            border-radius: 10px; padding: 14px; cursor: pointer;
+        }
+        .v-card .v-back { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-strong); font-size: 14px; }
+        .v-card.open .v-back { display: block; }
+
+        .toast {
+            position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(16px);
+            background: #111827; color: #fff; padding: 10px 18px; border-radius: 99px;
+            font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s; z-index: 4000;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @keyframes flash { 0% { background-color: var(--accent-soft); } 100% { background-color: transparent; } }
+        .flash { animation: flash 0.9s ease-out; }
+
+        @media (max-width: 900px) {
+            .header { grid-template-columns: auto 1fr auto; padding: 0 12px; gap: 8px; }
+            .brand-title, .timer-label, .banner-tip, .btn-text-hide { display: none; }
+            .mobile-tabs { display: flex; }
+            .part-banner { padding: 8px 14px; font-size: 13px; }
+            .resizer { display: none; }
+            .passage-panel, .questions-panel { flex: 1 1 100% !important; width: 100%; padding: 20px 18px 48px; display: none; }
+            .passage-panel.mobile-active, .questions-panel.mobile-active { display: block; }
+            .tf-options, .review-hint { padding-left: 0; margin-left: 0; }
+            .x2-grid { grid-template-columns: 1fr; }
+            .x2-grid > div + div { border-left: none; border-top: 1px solid var(--border-color); }
+            .nav-row { padding: 0 12px; gap: 8px; }
+            .nav-meta { display: none; }
+            .submit-btn, .hub-open-btn { padding: 10px 13px; font-size: 13.5px; }
+        }
+
+        /* ── 3-Passage Pack Extensions ── */
+        .pv-hidden { display: none !important; }
+        .p-switch { display: inline-flex; align-items: center; gap: 2px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 2px; }
+        .p-btn {
+            background: transparent; border: none; color: var(--text-secondary); font-family: inherit;
+            font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+        }
+        .p-btn:hover { background: var(--bg-subtle); }
+        .p-btn.active { background: var(--accent); color: #ffffff; }
+        body.theme-dark .p-btn.active { color: #052e16; }
+        .p-btn .pc { font-weight: 600; opacity: 0.8; margin-left: 4px; }
+        .passage-text h3.p-sub { font-family: var(--font-serif); font-size: 1.05em; margin: 1.2em 0 0.5em; }
+        .passage-text table { border-collapse: collapse; margin: 0 0 1.15em; font-size: 0.92em; }
+        .passage-text th, .passage-text td { border: 1px solid var(--border-strong); padding: 6px 10px; text-align: left; }
+        .passage-text .fig { margin: 0 0 1.15em; font-size: 0.92em; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 16px; }
+        .tf-options.stack { flex-direction: column; align-items: flex-start; }
+        .tf-options.stack .tf-option { font-size: 0.92em; font-weight: 500; }
+        .tf-options.stack .tf-option b { margin-right: 4px; }
+        .tf-option input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+        .opt-box { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 10px; padding: 12px 16px; margin: 0 0 14px; font-size: 0.94em; line-height: 1.6; }
+        .opt-box .opt-title { font-weight: 700; margin-bottom: 4px; color: var(--accent); }
+        .opt-box div.o b { display: inline-block; min-width: 28px; font-weight: 800; }
+        .sel-input {
+            height: 36px; padding: 4px 10px; border: 1.5px solid var(--border-strong); border-radius: 7px;
+            background: var(--bg-surface); color: var(--text-primary); font-family: inherit; font-size: 0.92em; font-weight: 600; min-width: 90px;
+        }
+        .sel-input:focus { outline: none; border-color: var(--accent); }
+        .sel-input.correct-inp { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+        .sel-input.wrong-inp { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+        .gap-table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; }
+        .gap-table th, .gap-table td { border: 1px solid var(--border-strong); padding: 8px 12px; text-align: left; vertical-align: middle; }
+        .gap-table th { background: var(--bg-subtle); font-size: 0.9em; }
+        .notes-card p.gap-p { margin-bottom: 12px; line-height: 1.95; }
+        .nav-sep { width: 1px; height: 24px; background: var(--border-strong); margin: 0 4px; flex-shrink: 0; }
+        .nav-ptag { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; flex-shrink: 0; margin-right: 2px; }
+        .pf-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+        .pf-bar .hub-tab { padding: 5px 12px; font-size: 13px; }
+        .pf-bar .hub-tab.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+        body.theme-dark .pf-bar .hub-tab.active { color: #0b1220; }
+        .p-card { margin-bottom: 18px; }
+        .p-card-title { font-size: 14px; font-weight: 800; color: var(--text-secondary); margin: 6px 0; text-transform: uppercase; letter-spacing: 0.04em; }
+        @media (max-width: 900px) {
+            .part-banner { flex-wrap: wrap; }
+            .p-btn { padding: 5px 8px; font-size: 12px; }
+            .nav-ptag { display: none; }
+        }
+
+    </style>
+</head>
+<body class="size-md">
+
+    <!-- Header -->
+    <header class="header">
+        <div class="brand">
+            <span class="brand-badge" id="brand-badge">Passage 1</span>
+            <span class="brand-title">IELTS Reading Test В· BandPilot CDI</span>
+        </div>
+
+        <div class="timer-group">
+            <button type="button" class="timer-btn" id="timer-btn" title="Click to pause or resume">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                    <path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
+                </svg>
+                <span id="timer-display">60:00</span>
+                <span class="timer-label" id="timer-label">left</span>
+            </button>
+            <button type="button" class="icon-btn" id="timer-reset-btn" title="Reset 60-minute timer" aria-label="Reset timer">
+                <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-8 8s3.58 8 8 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+            </button>
+        </div>
+
+        <div class="header-tools">
+            <div class="tool-group" role="group" aria-label="Text size">
+                <button type="button" class="size-btn" data-size="sm">A-</button>
+                <button type="button" class="size-btn active" data-size="md">A</button>
+                <button type="button" class="size-btn" data-size="lg">A+</button>
+                <button type="button" class="size-btn" data-size="xl">A++</button>
+            </div>
+            <button type="button" class="icon-btn" id="notes-open-btn" title="Open Notes">
+                <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></svg>
+                <span class="btn-text-hide">Notes</span>
+            </button>
+            <button type="button" class="icon-btn" id="theme-btn" title="Toggle Dark/Light Theme" aria-label="Toggle Theme">
+                <svg id="theme-icon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <div class="part-banner">
+            <div id="banner-text"></div>
+            <div class="p-switch" id="p-switch" role="tablist" aria-label="Passage switcher"></div>
+            <div class="banner-tip">Tip: Select any text in the passage to highlight or add a note.</div>
+        </div>
+
+        <div class="mobile-tabs">
+            <button type="button" class="mobile-tab active" data-pane="passage">Passage</button>
+            <button type="button" class="mobile-tab" data-pane="questions">Questions (<span id="mobile-count">0</span>/<span id="mobile-total">13</span>)</button>
+        </div>
+
+        <div class="panels-container" id="panels-container">
+            <!-- Passage panels, resizer and question panels are rendered by JS -->
+            <div class="resizer" id="resizer" title="Drag to resize panels (double-click to reset)"></div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="nav-row" aria-label="Question Navigation">
+        <div class="nav-questions" id="nav-questions">
+            <span class="nav-meta"><span id="answered-count">0</span> / 40 answered</span>
+        </div>
+        <div class="nav-right-btns">
+            <button type="button" class="hub-open-btn" id="hub-open-btn">рџ“Љ Analysis Hub</button>
+            <button type="button" class="submit-btn" id="submit-btn">Finish &amp; Check Answers</button>
+        </div>
+    </nav>
+
+    <!-- Selection Toolbar -->
+    <div id="selectionToolbar" class="selection-toolbar" role="toolbar">
+        <button type="button" id="hl-btn">
+            <svg viewBox="0 0 24 24"><path d="M17.75 7L14 3.25l-10 10V17h3.75l10-10zm2.96-2.96c.39-.39.39-1.02 0-1.41L18.37.29c-.39-.39-1.02-.39-1.41 0L15 2.25 18.75 6l1.96-1.96z"/><path d="M2 20h20v3H2z"/></svg>
+            Highlight
+        </button>
+        <button type="button" id="note-btn">
+            <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+            Note
+        </button>
+    </div>
+
+    <!-- Notes Drawer -->
+    <aside id="notesDrawer" class="notes-drawer" aria-label="My Notes">
+        <div class="notes-drawer-head">
+            <h3>My Notes</h3>
+            <button type="button" class="modal-close" id="notes-close-btn" aria-label="Close Notes">&times;</button>
+        </div>
+        <div class="notes-list" id="notesList">
+            <p class="notes-empty">No notes yet.<br>Select any text in the passage and click <strong>Note</strong>.</p>
+        </div>
+    </aside>
+
+    <!-- Confirm Submit Modal -->
+    <div id="confirm-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-card" style="max-width:440px;">
+            <div class="modal-head">
+                <h2>Finish &amp; Reveal Analysis?</h2>
+                <button type="button" class="modal-close" id="confirm-close">&times;</button>
+            </div>
+            <p class="modal-desc" id="confirm-text">Are you sure you want to submit your test?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" id="confirm-cancel">Continue Working</button>
+                <button type="button" class="btn-primary" id="confirm-ok">Submit &amp; Open Analysis Hub</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fullscreen Answer Announcement & Analysis Hub -->
+    <div id="hub-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="hub-box">
+            <div class="hub-head">
+                <div class="hub-head-title">
+                    <span class="brand-badge">Analysis Hub</span>
+                    <span id="hub-pack-title">IELTS Reading Pack 1 — Full Test Breakdown</span>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <button type="button" class="btn-secondary" id="hub-copy-btn">Copy Report</button>
+                    <button type="button" class="btn-secondary" id="hub-dl-btn">Download .txt</button>
+                    <button type="button" class="modal-close" id="hub-close">&times;</button>
+                </div>
+            </div>
+            <div class="hub-tabs" id="hub-tabs"></div>
+            <div class="hub-body" id="hub-body"></div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Copied to clipboard</div>
+
+    <script>
+        const PACK = { passages: [null], answers: {}, meta: { num: 1, title: 'Reading 11 · P1 — Asian Space 2: Satellite Technology', subtitle: 'Q1–13 · Single Passage Practice', storageKey: 'bp-reading-11-p1' } };
+PACK.passages[0] = {
+  n: 1, range: [1, 13],
+  title: 'Asian Space 2: Satellite Technology',
+  paras: [
+    { tag: 'Intro', html: 'The space-age began with the launch of the Russian artificial satellite Sputnik in 1957 and developed further with the race to the moon between the United States and Russia. This rivalry was characterized by advanced technology and huge budgets. In this process, there were spectacular successes, some failures, but also many spin-offs. Europe, Japan, China, and India quickly joined this space club of the superpowers. With the advent of relatively low-cost high-performance mini-satellites and launchers, the acquisition of indigenous space capabilities by smaller nations in Asia has become possible. How, in what manner, and for what purpose will these capabilities be realized?' },
+    { tag: 'A', html: '<span class="ev-span" data-q="1"><span class="ev-span" data-q="10">Rocket technology has progressed considerably since the days of \'fire arrows\' (bamboo poles filled with gunpowder) first used in China around 500 BC, and, during the Sung Dynasty, to repel Mongol invaders at the battle of Kaifeng (Kai-fung fu) in AD 1232.</span> These ancient rockets stand in stark contrast to the present-day Chinese rocket launch vehicles, called the \'Long March\', intended to place a Chinese astronaut in space by 2005 and, perhaps, to achieve a Chinese moon-landing by the end of the decade.</span>' },
+    { tag: 'B', html: '<span class="ev-span" data-q="2">In the last decade, there has been a dramatic growth in space activities in Asia both in the utilization of space-based services and the production of satellites and launchers. This rapid expansion has led many commentators and analysts to predict that Asia will become a world space power.</span> The space-age has had dramatic effects worldwide with direct developments in space technology influencing telecommunications, meteorological forecasting, earth resource and environmental monitoring, and disaster mitigation (flood, forest fires, and oil spills). Asian nations have been particularly eager to embrace these developments.' },
+    { tag: 'C', html: '<span class="ev-span" data-q="3">New and innovative uses for satellites are constantly being explored with potential revolutionary effects, such as in the field of <span class="ev-span" data-q="7">health and telemedicine</span>, <span class="ev-span" data-q="11">distance education</span>, crime prevention (piracy on the high seas), <span class="ev-span" data-q="9">food and agricultural planning and production (rice crop monitoring)</span>. <span class="ev-span" data-q="13">Space in Asia is very much influenced by the competitive commercial space sector, the emergence of low-cost mini-satellites, and the globalization of industrial and financial markets.</span></span> It is not evident how Asian space will develop in the coming decades in the face of these trends. It is, however, important to understand and assess the factors and forces that shape Asian space activities and development in determining its possible consequences for the region.' },
+    { tag: 'D', html: 'At present, three Asian nations, Japan, China, and India, have comprehensive end-to-end space capabilities and possess a complete space infrastructure: space technology, satellite manufacturing, rockets, and spaceports. Already self-sufficient in terms of satellite design and manufacturing, South Korea is currently attempting to join their ranks with its plans to develop a launch site and spaceport. Additionally, nations in Southeast Asia as well as those bordering the Indian subcontinent (Nepal, Pakistan, and Bangladesh), have, or are starting to develop indigenous space programmes. The Association of Southeast Asian Nations (ASEAN) has, in varying degrees, embraced space applications using foreign technology and over the past five years or so its space activities have been expanding. Southeast Asia is predicted to become the largest and fastest-growing market for commercial space products and applications, driven by telecommunications (mobile and fixed services), the Internet, and remote sensing applications. <span class="ev-span" data-q="8">In the development of this technology, many non-technical factors, such as economics, politics, culture, and history, interact and play important roles, which in turn affect Asian technology.</span>' },
+    { tag: 'E', html: '<span class="ev-span" data-q="4"><span class="ev-span" data-q="6">Asia and Southeast Asia, in particular, suffers from a long list of recurrent large-scale environmental problems including storms and flooding, forest fires and deforestation, and crop failures. Thus the space application that has attracted the most attention in this region is remote sensing.</span> <span class="ev-span" data-q="12">Remote sensing satellites equipped with instruments to take photographs of the ground at different wavelengths provide essential information for natural resource accounting, environmental management, disaster prevention and monitoring, land-use mapping, and sustainable development planning.</span> Progress in these applications has been rapid and impressive. ASEAN members, unlike Japan, China, and India, do not have their own remote sensing satellites, however, most of its member nations have facilities to receive, process, and interpret such data from American and European satellites.</span> In particular, Thailand, Malaysia, and Singapore have world-class remote sensing processing facilities and research programmes. ASEAN has plans to develop (and launch) its own satellites and in particular remote sensing satellites. Japan is regarded as the dominant space power in Asia and its record of successes and quality of technologies are equal to those of the West. In view of the technological challenges and high risks involved in space activities, a very long, and expensive, learning curve has been followed to obtain those successes achieved. Japan\'s satellite manufacturing was based on the old and traditional defense and military procurement methodologies as practiced in the US and Europe.' },
+    { tag: 'F', html: '<span class="ev-span" data-q="5">In recent years there have been fundamental changes in the way satellites are designed and built to drastically reduce costs. The emergence of \'small satellites\' and their quick adoption by Asian countries as a way to develop low-cost satellite technology and rapidly establish a space capability has given these countries the possibility to shorten their learning curve by a decade or more. The global increase of technology transfer mechanisms and use of readily available commercial technology to replace costly space and military-standard components may very well result in a highly competitive Asian satellite manufacturing industry.</span>' },
+    { tag: 'G', html: 'The laws of physics are the same in Tokyo as in Toulouse, and the principles of electronics and mechanics know no political or cultural boundaries. However, no such immutability applies to engineer practices and management; they are very much influenced by education, culture, and history. These factors, in turn, have an effect on costs, lead times, product designs and, eventually, international sales. Many Asian nations are sending their engineers to be trained in the West. Highly experienced, they return to work in the growing Asian space industry. Will this acquisition of technical expertise, coupled perhaps with the world-renowned Japanese manufacturing and management techniques, be applied to build world-class satellites and reduce costs?' }
+  ],
+  groups: [
+    { kind: 'match', from: 1, to: 5, label: 'Matching Headings',
+      instr: '<p>Reading Passage 1 has seven paragraphs, <strong>A–G</strong>.</p><p>Choose the correct heading for Paragraphs <strong>A, B, C, E</strong> and <strong>F</strong> from the list of headings below.</p><p><em>Example: Paragraph D — viii (Non-technology factors counts)</em></p>',
+      optTitle: 'List of Headings',
+      options: [
+        { k: 'i', t: 'Western countries provide essential assistance' },
+        { k: 'ii', t: 'Unbalanced development for an essential space technology' },
+        { k: 'iii', t: 'Innovative application compelled by competition' },
+        { k: 'iv', t: 'An ancient invention which is related to the future' },
+        { k: 'v', t: 'Military purpose of the satellite' },
+        { k: 'vi', t: 'Rockets for application in ancient China' },
+        { k: 'vii', t: 'Space development in Asia in the past' },
+        { k: 'viii', t: 'Non-technology factors counts' },
+        { k: 'ix', t: 'Competitive edge gained by more economically feasible satellite' }
+      ],
+      items: [
+        { q: 1, text: 'Paragraph A' },
+        { q: 2, text: 'Paragraph B' },
+        { q: 3, text: 'Paragraph C' },
+        { q: 4, text: 'Paragraph E' },
+        { q: 5, text: 'Paragraph F' }
+      ] },
+    { kind: 'match', from: 6, to: 9, label: 'Matching Reasons',
+      instr: '<p>Match each question below with the correct reason, <strong>A–F</strong>.</p>',
+      optTitle: 'List of Reasons',
+      options: [
+        { k: 'A', t: 'Because it helps administrate the crops.' },
+        { k: 'B', t: 'Because there are some unapproachable areas.' },
+        { k: 'C', t: 'Because the economic level in that area is low.' },
+        { k: 'D', t: 'Because there are influences from some other social factors.' },
+        { k: 'E', t: 'Because it can be used in non-peaceful purpose.' },
+        { k: 'F', t: 'Because disasters such as bush fires happened in Southeast Asia.' }
+      ],
+      items: [
+        { q: 6, text: 'Why is remote-photographic technology used to resolve environmental problems?' },
+        { q: 7, text: 'Why is satellite technology used in the medicine area?' },
+        { q: 8, text: 'Why is Asian countries\' satellite technology limited for development?' },
+        { q: 9, text: 'Why is satellite technology deployed in an agricultural area?' }
+      ] },
+    { kind: 'tfng', from: 10, to: 13, label: 'T/F/NG',
+      instr: '<p>Do the following statements agree with the information given in Reading Passage 1?</p><p>Choose <strong>TRUE</strong> if the statement agrees with the information, <strong>FALSE</strong> if the statement contradicts the information, or <strong>NOT GIVEN</strong> if there is no information on this.</p>',
+      items: [
+        { q: 10, text: 'Ancient China had already deployed rockets as a military purpose as early as 500 years ago.' },
+        { q: 11, text: 'Space technology has enhanced the literacy of Asia.' },
+        { q: 12, text: 'Photos taken by satellites with certain technology help predict some natural catastrophes prevention and surveillance.' },
+        { q: 13, text: 'Commercial competition constitutes a boosting factor to Asian technology.' }
+      ] }
+  ],
+  drill: [
+    { q: 'Q1', l: 'an <mark>ancient invention</mark> related to the <mark>future</mark>', r: '<b>fire arrows</b> (500 BC) stand in stark contrast to <b>Long March</b> moon-landing plans' },
+    { q: 'Q3', l: '<mark>Innovative application</mark> compelled by <mark>competition</mark>', r: '<b>New and innovative uses</b> ... influenced by the <b>competitive commercial space sector</b>' },
+    { q: 'Q4', l: '<mark>Unbalanced development</mark> for an essential space technology', r: 'Japan, China, India have satellites; <b>ASEAN members do not have their own</b> remote sensing satellites' },
+    { q: 'Q5', l: '<mark>competitive edge</mark> gained by <mark>more economically feasible</mark> satellite', r: '<b>low-cost satellite technology</b> (\'small satellites\') ... result in a <b>highly competitive</b> industry' },
+    { q: 'Q6', l: 'disasters such as <mark>bush fires</mark> happened in Southeast Asia', r: 'environmental problems including storms, flooding, <b>forest fires</b> and deforestation' },
+    { q: 'Q8', l: 'influences from <mark>other social factors</mark>', r: '<b>non-technical factors</b>, such as economics, politics, culture, and history' },
+    { q: 'Q9', l: 'helps <mark>administrate the crops</mark>', r: 'food and <b>agricultural planning</b> and production (<b>rice crop monitoring</b>)' },
+    { q: 'Q12', l: 'natural <mark>catastrophes prevention and surveillance</mark>', r: '<b>disaster prevention and monitoring</b> via remote sensing photographs' }
+  ],
+  vocab: [
+    { w: 'indigenous', pos: 'adj', def: 'Originating or developed locally within a country or region.', syn: 'domestic, home-grown, native' },
+    { w: 'mitigation', pos: 'noun', def: 'The action of reducing the severity or seriousness of something.', syn: 'reduction, alleviation, lessening' },
+    { w: 'telemedicine', pos: 'noun', def: 'The remote diagnosis and treatment of patients via telecommunications.', syn: 'remote healthcare, telehealth' },
+    { w: 'comprehensive', pos: 'adj', def: 'Complete and including all or nearly all elements.', syn: 'complete, thorough, all-round' },
+    { w: 'recurrent', pos: 'adj', def: 'Occurring often or repeatedly.', syn: 'repeated, periodic, persistent' },
+    { w: 'procurement', pos: 'noun', def: 'The action of obtaining or purchasing equipment or supplies.', syn: 'acquisition, purchasing, sourcing' },
+    { w: 'drastically', pos: 'adv', def: 'In a way that is extreme, sudden, or far-reaching.', syn: 'sharply, dramatically, severely' },
+    { w: 'immutability', pos: 'noun', def: 'The quality of being unchanging over time or unable to be changed.', syn: 'permanence, constancy, invariance' },
+    { w: 'feasible', pos: 'adj', def: 'Possible and practical to do easily or conveniently.', syn: 'viable, workable, practicable' },
+    { w: 'acquisition', pos: 'noun', def: 'The learning or obtaining of a skill, object, or capability.', syn: 'attainment, gaining, procurement' }
+  ]
+};
+Object.assign(PACK.answers, {
+  1: { ans: ['iv'], para: 'A', gist: 'Best heading for Paragraph A', qSays: 'iv: An ancient invention which is related to the future', pSays: 'days of \'fire arrows\'... first used in China around 500 BC... stand in stark contrast to the present-day Chinese rocket launch vehicles... moon-landing by the end of the decade.', trap: 'Do not pick vi ("Rockets for application in ancient China") — Paragraph A also covers future Chinese moon-landing rockets.' },
+  2: { ans: ['vii'], para: 'B', gist: 'Best heading for Paragraph B', qSays: 'vii: Space development in Asia in the past', pSays: 'In the last decade, there has been a dramatic growth in space activities in Asia...', trap: 'Paragraph B reviews growth over the past decade.' },
+  3: { ans: ['iii'], para: 'C', gist: 'Best heading for Paragraph C', qSays: 'iii: Innovative application compelled by competition', pSays: 'New and innovative uses for satellites are constantly being explored... influenced by the competitive commercial space sector', trap: 'Look for both "innovative uses" and "competitive commercial space sector" in Paragraph C.' },
+  4: { ans: ['ii'], para: 'E', gist: 'Best heading for Paragraph E', qSays: 'ii: Unbalanced development for an essential space technology', pSays: 'remote sensing... ASEAN members, unlike Japan, China, and India, do not have their own remote sensing satellites', trap: 'Paragraph E contrasts countries that own remote-sensing satellites with ASEAN nations that only process data.' },
+  5: { ans: ['ix'], para: 'F', gist: 'Best heading for Paragraph F', qSays: 'ix: Competitive edge gained by more economically feasible satellite', pSays: 'emergence of \'small satellites\'... low-cost satellite technology... may very well result in a highly competitive Asian satellite manufacturing industry.', trap: 'Paraphrase check: "more economically feasible" = "low-cost"; "competitive edge" = "highly competitive".' },
+  6: { ans: ['F'], para: 'E', gist: 'Why is remote-photographic technology used for environmental problems?', qSays: 'F: Because disasters such as bush fires happened in Southeast Asia.', pSays: 'Asia and Southeast Asia, in particular, suffers from... storms and flooding, forest fires and deforestation, and crop failures.', trap: 'Paraphrase check: "bush fires" = "forest fires".' },
+  7: { ans: ['B'], para: 'C', gist: 'Why is satellite technology used in medicine?', qSays: 'B: Because there are some unapproachable areas.', pSays: 'potential revolutionary effects, such as in the field of health and telemedicine', trap: 'Telemedicine uses satellites to deliver healthcare to remote/unapproachable areas.' },
+  8: { ans: ['D'], para: 'D', gist: 'Why is Asian countries\' satellite development limited?', qSays: 'D: Because there are influences from some other social factors.', pSays: 'many non-technical factors, such as economics, politics, culture, and history, interact and play important roles, which in turn affect Asian technology.', trap: 'Paraphrase check: "other social factors" = "non-technical factors, such as economics, politics, culture, and history".' },
+  9: { ans: ['A'], para: 'C', gist: 'Why is satellite technology used in agriculture?', qSays: 'A: Because it helps administrate the crops.', pSays: 'food and agricultural planning and production (rice crop monitoring)', trap: 'Paraphrase check: "administrate the crops" = "agricultural planning... rice crop monitoring".' },
+  10: { ans: ['FALSE'], para: 'A', gist: 'Did ancient China deploy military rockets 500 years ago?', qSays: 'deployed rockets as a military purpose as early as 500 years ago', pSays: 'first used in China around 500 BC, and, during the Sung Dynasty, to repel Mongol invaders at the battle of Kaifeng... in AD 1232.', trap: 'Number trap: "500 BC" (around 2,500 years ago) and "AD 1232" (~770+ years ago) are both much earlier than "500 years ago".' },
+  11: { ans: ['NOT GIVEN'], para: 'C', gist: 'Has space technology improved literacy in Asia?', qSays: 'Space technology has enhanced the literacy of Asia.', pSays: 'potential revolutionary effects, such as in the field of health and telemedicine, distance education...', trap: 'Trap: "distance education" is mentioned as a potential use, NOT whether space technology has actually enhanced literacy in Asia.' },
+  12: { ans: ['TRUE'], para: 'E', gist: 'Do satellite photos help with disaster prevention and monitoring?', qSays: 'Photos taken by satellites with certain technology help predict some natural catastrophes prevention and surveillance.', pSays: 'Remote sensing satellites equipped with instruments to take photographs of the ground at different wavelengths provide essential information for... disaster prevention and monitoring', trap: 'Paraphrase check: "catastrophes" = "disaster"; "surveillance" = "monitoring".' },
+  13: { ans: ['TRUE'], para: 'C', gist: 'Does commercial competition boost Asian space technology?', qSays: 'Commercial competition constitutes a boosting factor to Asian technology.', pSays: 'Space in Asia is very much influenced by the competitive commercial space sector... result in a highly competitive Asian satellite manufacturing industry.', trap: 'Supported across Paragraphs C and F.' }
+});
+
+/* ───────── Pack 9 · Passage 2 · Q14–26 · We hold an opinion on Language ───────── */
+PACK.passages[1] = {
+  n: 2, range: [14, 26],
+  title: 'We hold an opinion on Language',
+  paras: [
+    { tag: 'A', html: 'It is not easy to be systematic and objective about language study. Popular linguistic debate regularly deteriorates into invective and polemic. <span class="ev-span" data-q="14">Language belongs to everyone, so most people feel they have a right to hold an opinion about it. And when opinions differ, emotions can run high.</span> <span class="ev-span" data-q="15">Arguments can start as easily over minor points of usage as over major policies of linguistic education.</span>' },
+    { tag: 'B', html: 'Language, moreover, is a very public behavior, so it is easy for different usages to be noted and criticized. <span class="ev-span" data-q="16">No part of society or social behavior is exempt: linguistic factors influence how we judge personality, intelligence, social status, educational standards, job aptitude, and many other areas of identity and social survival.</span> As a result, it is easy to hurt, and to be hurt, when language use is unfeelingly attacked.' },
+    { tag: 'C', html: '<span class="ev-span" data-q="22">In its most general sense, prescriptivism is the view that one variety of language has an inherently higher value than others, and that this ought to be imposed on the whole of the speech community.</span> The view is propounded especially in relation to grammar and vocabulary, and frequently with reference to pronunciation. The variety which is favored, in this account, is usually a version of the \'standard\' written language, especially as encountered in literature, or in the formal spoken language which most closely reflects this style. Adherents to this variety are said to speak or write \'correctly\'; deviations from it are said to be \'incorrect\'.' },
+    { tag: 'D', html: 'All the main languages have been studied prescriptively, <span class="ev-span" data-q="17">especially in the 18th century approach to the writing of grammars and dictionaries</span>. The aims of these early grammarians were threefold: (a) they wanted to codify the principles of their languages, to show that there was a system beneath the apparent chaos of usage, (b) they wanted a means of settling disputes over usage, and (c) they wanted to point out what they felt to be common errors, in order to \'improve\' the language. <span class="ev-span" data-q="23">The authoritarian nature of the approach is best characterized by its reliance on \'rules\' of grammar. Some usages are \'prescribed\', to be learnt and followed accurately; others are \'proscribed\', to be avoided.</span> In this early period, there were no half-measures: usage was either right or wrong, and it was the task of the grammarian not simply to record alternatives, but to pronounce judgement upon them.' },
+    { tag: 'E', html: '<span class="ev-span" data-q="18">These attitudes are still with us, and they motivate a widespread concern that linguistic standards should be maintained.</span> Nevertheless, there is an alternative point of view that is concerned less with standards than with the facts of linguistic usage. This approach is summarized in the statement that <span class="ev-span" data-q="19">it is the task of the grammarian to describe, not prescribe—to record the facts of linguistic diversity, and not to attempt the impossible tasks of evaluating language variation or halting language change.</span> <span class="ev-span" data-q="20">In the second half of the 18th century, we already find advocates of this view, such as <span class="ev-span" data-q="24"><span class="ev-span" data-q="25">Joseph Priestley, whose <em>Rudiments of English Grammar</em> (1761) insists that \'the custom of speaking is the original and only just standard of any language\'.</span></span></span> Linguistic issues, it is argued, cannot be solved by logic and legislation. And this view has become the tenet of the modern linguistic approach to grammatical analysis. <span class="ev-span" data-q="21"><span class="ev-span" data-q="26">In our own time, the opposition between \'descriptivists\' and \'prescriptivists\' has often become extreme, with both sides painting unreal pictures of the other.</span></span> Descriptive grammarians have been presented as people who do not care about standards, because of the way they see all forms of usage as equally valid. Prescriptive grammarians have been presented as blind adherents to a historical tradition. The opposition has even been presented in quasi-political terms—of radical liberalism versus elitist conservatism.' }
+  ],
+  groups: [
+    { kind: 'tfng', from: 14, to: 21, label: 'T/F/NG',
+      instr: '<p>Do the following statements agree with the information given in Reading Passage 2?</p><p>Choose <strong>TRUE</strong> if the statement agrees with the information, <strong>FALSE</strong> if the statement contradicts the information, or <strong>NOT GIVEN</strong> if there is no information on this.</p>',
+      items: [
+        { q: 14, text: 'There are understandable reasons why arguments occur about language.' },
+        { q: 15, text: 'People feel more strongly about policy of language education than about small differences in language usage.' },
+        { q: 16, text: 'Our assessment of a person\'s intelligence is affected by the way he or she uses language.' },
+        { q: 17, text: 'Prescriptive grammar books cost a lot of money to buy in the 18th century.' },
+        { q: 18, text: 'Prescriptivism still exists today.' },
+        { q: 19, text: 'According to descriptivists it is pointless to try to stop language change.' },
+        { q: 20, text: 'Descriptivism only appeared after the 18th century.' },
+        { q: 21, text: 'Both descriptivists and prescriptivists have been misrepresented.' }
+      ] },
+    { kind: 'match', from: 22, to: 25, label: 'Summary Word List',
+      instr: '<p>Complete the summary using the list of words, <strong>A–I</strong>, below.</p><p><em>The language controversy: According to <strong>(22) ____</strong>, there is only one correct form of language. Linguists who take this approach to language place great importance on grammatical <strong>(23) ____</strong>. Conversely, the view of <strong>(24) ____</strong>, such as Joseph Priestley, is that grammar should be based on <strong>(25) ____</strong>.</em></p>',
+      optTitle: 'Word List',
+      options: [
+        { k: 'A', t: 'descriptivists' },
+        { k: 'B', t: 'evaluation' },
+        { k: 'C', t: 'rules' },
+        { k: 'D', t: 'formal language' },
+        { k: 'E', t: 'change' },
+        { k: 'F', t: 'modern linguists' },
+        { k: 'G', t: 'language experts' },
+        { k: 'H', t: 'prescriptivists' },
+        { k: 'I', t: 'popular speech' }
+      ],
+      items: [
+        { q: 22, text: 'Gap 22: According to ____, there is only one correct form of language.' },
+        { q: 23, text: 'Gap 23: Linguists who take this approach place great importance on grammatical ____.' },
+        { q: 24, text: 'Gap 24: Conversely, the view of ____, such as Joseph Priestley...' },
+        { q: 25, text: 'Gap 25: ...is that grammar should be based on ____.' }
+      ] },
+    { kind: 'mcq', from: 26, to: 26, label: 'Multiple Choice',
+      instr: '<p>Choose the correct letter, <strong>A, B, C</strong> or <strong>D</strong>.</p>',
+      items: [
+        { q: 26, text: 'What is the writer\'s purpose in Reading Passage 2?',
+          options: [
+            { k: 'A', t: 'to argue in favour of a prescriptive approach to language' },
+            { k: 'B', t: 'to present a historical account of differing views of language' },
+            { k: 'C', t: 'to explain the differences between spoken and written language' },
+            { k: 'D', t: 'to show that early 18th-century grammarians have been discredited' }
+          ] }
+      ] }
+  ],
+  drill: [
+    { q: 'Q14', l: '<mark>understandable reasons</mark> why arguments occur', r: 'Language belongs to everyone, so most people feel they have a <b>right to hold an opinion</b>' },
+    { q: 'Q15', l: 'feel <mark>more strongly</mark> about education policy than small differences', r: 'Arguments can start <b>as easily over minor points</b> of usage <b>as over major policies</b>' },
+    { q: 'Q16', l: '<mark>assessment</mark> of a person\'s intelligence is <mark>affected</mark>', r: 'linguistic factors <b>influence how we judge</b> personality, <b>intelligence</b>, social status' },
+    { q: 'Q18', l: 'Prescriptivism <mark>still exists today</mark>', r: 'These attitudes <b>are still with us</b>' },
+    { q: 'Q19', l: '<mark>pointless</mark> to try to <mark>stop language change</mark>', r: 'not to attempt the <b>impossible tasks</b> of ... <b>halting language change</b>' },
+    { q: 'Q21', l: 'both sides have been <mark>misrepresented</mark>', r: 'with both sides <b>painting unreal pictures of the other</b>' },
+    { q: 'Q25', l: 'based on <mark>popular speech</mark>', r: '<b>the custom of speaking</b> is the original and only just standard' }
+  ],
+  vocab: [
+    { w: 'invective', pos: 'noun', def: 'Insulting, abusive, or highly critical language.', syn: 'abuse, verbal attack, tirade' },
+    { w: 'polemic', pos: 'noun', def: 'A strong verbal or written attack on someone or something.', syn: 'diatribe, heated debate, attack' },
+    { w: 'exempt', pos: 'adj', def: 'Free from an obligation, rule, or criticism.', syn: 'immune, spared, excused' },
+    { w: 'prescriptivism', pos: 'noun', def: 'The belief that one form of language is superior and should be enforced.', syn: 'linguistic authoritarianism, purism' },
+    { w: 'adherents', pos: 'noun', def: 'People who support or follow a particular belief or set of rules.', syn: 'followers, supporters, advocates' },
+    { w: 'codify', pos: 'verb', def: 'To arrange laws, rules, or principles into a systematic code.', syn: 'systematise, formalise, organise' },
+    { w: 'proscribed', pos: 'verb', def: 'Formally forbidden or condemned as unacceptable.', syn: 'banned, forbidden, prohibited' },
+    { w: 'tenet', pos: 'noun', def: 'A central principle or belief held by a group or school of thought.', syn: 'principle, doctrine, core belief' },
+    { w: 'quasi-political', pos: 'adj', def: 'Resembling or having some features of politics without being strictly political.', syn: 'semi-political, political-style' },
+    { w: 'aptitude', pos: 'noun', def: 'A natural ability or suitability for a particular kind of work.', syn: 'talent, capability, suitability' }
+  ]
+};
+Object.assign(PACK.answers, {
+  14: { ans: ['TRUE'], para: 'A', gist: 'Are there clear reasons why people argue about language?', qSays: 'There are understandable reasons why arguments occur about language.', pSays: 'Language belongs to everyone, so most people feel they have a right to hold an opinion about it. And when opinions differ, emotions can run high.', trap: 'Paragraph A explains why arguments arise.' },
+  15: { ans: ['FALSE'], para: 'A', gist: 'Do people care more about education policy than minor usage points?', qSays: 'feel more strongly about policy of language education than about small differences in language usage', pSays: 'Arguments can start as easily over minor points of usage as over major policies of linguistic education.', trap: 'Contradiction: "as easily... as" means both trigger arguments equally, not one more strongly than the other.' },
+  16: { ans: ['TRUE'], para: 'B', gist: 'Does language use influence how we judge intelligence?', qSays: 'assessment of a person\'s intelligence is affected by the way he or she uses language', pSays: 'linguistic factors influence how we judge personality, intelligence, social status...', trap: 'Paraphrase check: "assessment" = "judge"; "affected" = "influence".' },
+  17: { ans: ['NOT GIVEN'], para: 'D', gist: 'Were 18th-century grammar books expensive?', qSays: 'Prescriptive grammar books cost a lot of money to buy in the 18th century.', pSays: 'especially in the 18th century approach to the writing of grammars and dictionaries.', trap: 'The passage discusses the aims of 18th-century grammarians, never the price of their books.' },
+  18: { ans: ['TRUE'], para: 'E', gist: 'Does prescriptivism still exist today?', qSays: 'Prescriptivism still exists today.', pSays: 'These attitudes are still with us, and they motivate a widespread concern that linguistic standards should be maintained.', trap: 'Paraphrase check: "These attitudes are still with us" = still exists today.' },
+  19: { ans: ['TRUE'], para: 'E', gist: 'Do descriptivists think stopping language change is pointless?', qSays: 'According to descriptivists it is pointless to try to stop language change.', pSays: 'not to attempt the impossible tasks of evaluating language variation or halting language change.', trap: 'Paraphrase check: "impossible tasks" = pointless; "halting" = stop.' },
+  20: { ans: ['FALSE'], para: 'E', gist: 'Did descriptivism only appear after the 18th century?', qSays: 'Descriptivism only appeared after the 18th century.', pSays: 'In the second half of the 18th century, we already find advocates of this view, such as Joseph Priestley... (1761)', trap: 'Contradiction: it already existed in the second half of the 18th century (1761), not "only after".' },
+  21: { ans: ['TRUE'], para: 'E', gist: 'Have both sides been misrepresented?', qSays: 'Both descriptivists and prescriptivists have been misrepresented.', pSays: 'the opposition between \'descriptivists\' and \'prescriptivists\' has often become extreme, with both sides painting unreal pictures of the other.', trap: 'Paraphrase check: "painting unreal pictures of the other" = misrepresented.' },
+  22: { ans: ['H'], para: 'C', gist: 'Who believes there is only one correct form of language?', qSays: 'According to ___, there is only one correct form of language.', pSays: 'prescriptivism is the view that one variety of language has an inherently higher value than others... Adherents... speak or write \'correctly\'', trap: 'Matches H ("prescriptivists").' },
+  23: { ans: ['C'], para: 'D', gist: 'What do prescriptivists place great importance on?', qSays: 'place great importance on grammatical ___', pSays: 'The authoritarian nature of the approach is best characterized by its reliance on \'rules\' of grammar.', trap: 'Matches C ("rules").' },
+  24: { ans: ['A'], para: 'E', gist: 'Which group does Joseph Priestley represent?', qSays: 'Conversely, the view of ___, such as Joseph Priestley', pSays: 'descriptivists... In the second half of the 18th century, we already find advocates of this view, such as Joseph Priestley', trap: 'Matches A ("descriptivists").' },
+  25: { ans: ['I'], para: 'E', gist: 'What should grammar be based on, according to Priestley?', qSays: 'grammar should be based on ___', pSays: 'insists that \'the custom of speaking is the original and only just standard of any language\'.', trap: 'Paraphrase check: "the custom of speaking" = I ("popular speech").' },
+  26: { ans: ['B'], para: 'E', gist: 'What is the writer\'s overall purpose in Passage 2?', qSays: 'present a historical account of differing views of language', pSays: '18th century approach... These attitudes are still with us... alternative point of view... in our own time, the opposition between descriptivists and prescriptivists', trap: 'The passage neutrally traces both prescriptivism and descriptivism from the 18th century to today without endorsing either.' }
+});
+
+/* ───────── Pack 9 · Passage 3 · Q27–40 · Hypnotism - is it real or just a circus trick? ───────── */
+PACK.passages[2] = {
+  n: 3, range: [27, 40],
+  title: 'Hypnotism - is it real or just a circus trick?',
+  paras: [
+    { tag: 'A', html: 'Hypnosis has been shown through a number of rigorously controlled studies to reduce pain, control blood pressure, and even make warts go away. <span class="ev-span" data-q="27">But because very few studies have attempted to define the actual processes involved, most scientists are skeptical of its power and uses. That skepticism has driven David Spiegel, a professor of psychiatry at Stanford University School of Medicine, USA, and other researchers to take a hard look at what happens in the brain during hypnosis. Among researchers there are two schools of thought. One claims that hypnosis fundamentally alters subjects\' state of mind: they enter a trance, which produces changes in brain activity. The other believes that hypnosis is simply a matter of suggestibility and relaxation.</span> Spiegel belongs to the first school and over the years has had a debate with two scientists on the other side, Irving Kirsch, a University of Connecticut psychologist, and Stephen Kosslyn, a Harvard professor.' },
+    { tag: 'B', html: '<span class="ev-span" data-q="28">Kirsch often uses hypnosis in his practice and doesn\'t deny that it can be effective. \'With hypnosis you do put people in altered states,\' he says. \'But you don\'t need a trance to do it.\' <span class="ev-span" data-q="32">To illustrate the point, Kirsch demonstrates how a subject holding a small object on a chain can make it swing in any direction by mere suggestion, the chain responding to minute movements in the tiny muscles of the fingers. "You don\'t have to enter a trance for your subconscious and your body to act upon a suggestion," Kirsch says.</span> "The reaction is the result of your focusing on moving the chain in a particular direction." Spiegel disagrees. <span class="ev-span" data-q="33">One of his best-known studies found that when subjects were hypnotised and given suggestions their brain wave patterns changed, indicating that they had entered a trance.</span> In one of his studies, people under hypnosis were told their forearms were numb, then given light electrical shocks to the wrists. They didn\'t flinch or respond in any way, and their brain waves resembled those of people who experienced a much weaker shock. <span class="ev-span" data-q="34">To Kirsch this still wasn\'t enough to prove the power of trance, but Stephen Kosslyn was willing to be convinced. Many external factors could have been responsible for the shift in the subject\'s state of mind, but Kosslyn wondered, \'Is there really something going on in the brain?\'</span></span>' },
+    { tag: 'C', html: '<span class="ev-span" data-q="29"><span class="ev-span" data-q="35">To find out, Spiegel and Kosslyn decided to collaborate on a study focusing on a part of the brain that is well understood; the circuit which has been found to process the perception of color. Spiegel and Kosslyn wanted to see if subjects could set off the circuit by visualising color while under hypnosis.</span> They selected eight people for the experiment conducted at Massachusetts General Hospital. The subjects were put in a scanner and shown a slide with colored rectangles while their brain activity was mapped. Then they were shown a black and white slide and told to imagine its having color. Both tasks were then repeated under hypnosis. The results were striking. When the subjects truly saw the colored rectangles, the circuit lit up on both sides of the brain; when they only had to imagine the color, the circuit lit up only in the right hemisphere. Under hypnosis, however, both sides of the brain became active, just as in regular sight; imagination seemed to take on the quality of a hallucination. After the experiment, Kosslyn was forced to admit, \'I\'m absolutely convinced now that hypnosis can boost what mental imagery does.\' But Kirsch remained skeptical, saying, \'The experiments demonstrate that people are experiencing the effects of hypnotic suggestion but don\'t prove that they are entering a trance.\' <span class="ev-span" data-q="36">He also argued that subjects were told to see the card in color when they were hypnotized but only to imagine it in color when they weren\'t. \'Being told to pretend you\'re having an experience is different from the suggestion to have the experience.\'</span></span>' },
+    { tag: 'D', html: '<span class="ev-span" data-q="30"><span class="ev-span" data-q="37">Spiegel, however, is a clinician first and a scientist second. He believes the most important thing is that doctors recognise the power of hypnosis and start to use it.</span> <span class="ev-span" data-q="38">Working with Elvira Lang, a radiologist at a Harvard Medical Centre, he is testing the use of hypnosis in the operating room just as he and Kosslyn did in the scanner. Spiegel and Lang took 241 patients scheduled for surgery and divided them into three groups.</span> One group received standard care, another standard care with a sympathetic care provider and the third received standard care, a sympathetic care provider and hypnosis. Every 15 minutes the patients were asked to rate their pain and anxiety levels. They were also hooked up to painkilling medication which they could administer to themselves. <span class="ev-span" data-q="39">On average, Spiegel and Lang found the hypnotized subjects used less medication, experienced less pain, and felt far less anxiety than the other two groups.</span> Original results published in <em>The Lancet</em> have been further supported by ongoing studies conducted by Lang.</span>' },
+    { tag: 'E', html: '<span class="ev-span" data-q="31">Spiegel\'s investigations into the nature of hypnosis and its effects on the brain continue. However, if hypnosis is ever to work its way into mainstream medicine and everyday use, physicians will need to know there is solid science behind what sounds like mysticism. Only then will their reluctance to using such things as mind over matter be overcome. <span class="ev-span" data-q="40">\'I agree that the medical use of hypnotism should be based on data rather than belief,\' says Spiegel, \'but in the end, it doesn\'t really matter why it works, as long as it helps our patients.\'</span></span>' }
+  ],
+  groups: [
+    { kind: 'match', from: 27, to: 31, label: 'Matching Headings',
+      instr: '<p>Reading Passage 3 has five paragraphs, <strong>A–E</strong>.</p><p>Choose the correct heading for each paragraph from the list of headings below.</p>',
+      optTitle: 'List of Headings',
+      options: [
+        { k: 'i', t: 'An experiment using people who are receiving medical treatment' },
+        { k: 'ii', t: 'The experiment that convinced all the researchers' },
+        { k: 'iii', t: 'Medical benefits of hypnosis make scientific proof less important' },
+        { k: 'iv', t: 'Lack of data leads to opposing views of hypnotism' },
+        { k: 'v', t: 'The effects of hypnosis on parts of the brain involved in vision' },
+        { k: 'vi', t: 'Inducing pain through the use of hypnotism' },
+        { k: 'vii', t: 'Experiments used to support conflicting views' }
+      ],
+      items: [
+        { q: 27, text: 'Paragraph A' },
+        { q: 28, text: 'Paragraph B' },
+        { q: 29, text: 'Paragraph C' },
+        { q: 30, text: 'Paragraph D' },
+        { q: 31, text: 'Paragraph E' }
+      ] },
+    { kind: 'mcq', from: 32, to: 36, label: 'Multiple Choice',
+      instr: '<p>Choose the correct letter, <strong>A, B, C</strong> or <strong>D</strong>.</p>',
+      items: [
+        { q: 32, text: 'Kirsch uses a small object on a chain to demonstrate that',
+          options: [
+            { k: 'A', t: 'hypnosis is a simple process to learn.' },
+            { k: 'B', t: 'responding to a suggestion does not require a trance.' },
+            { k: 'C', t: 'finger muscles are stronger than people think.' },
+            { k: 'D', t: 'some subjects are difficult to hypnotise.' }
+          ] },
+        { q: 33, text: 'Spiegel disagrees with Kirsch because the subjects in Spiegel\'s experiment',
+          options: [
+            { k: 'A', t: 'believed they were in a real trance.' },
+            { k: 'B', t: 'showed changes in brain activity.' },
+            { k: 'C', t: 'expected to feel no pain during the test.' },
+            { k: 'D', t: 'were able to control their own heart rate.' }
+          ] },
+        { q: 34, text: 'Kosslyn\'s response to Spiegel\'s electric shock experiment was to',
+          options: [
+            { k: 'A', t: 'challenge the design of the experiment.' },
+            { k: 'B', t: 'work with Kirsch on a new study.' },
+            { k: 'C', t: 'reverse his own earlier theory.' },
+            { k: 'D', t: 'accept that Spiegel\'s ideas might be correct.' }
+          ] },
+        { q: 35, text: 'Spiegel and Kosslyn\'s experiment was designed to show that hypnosis',
+          options: [
+            { k: 'A', t: 'affects the electrical responses of the brain.' },
+            { k: 'B', t: 'turns black and white images into colour.' },
+            { k: 'C', t: 'helps subjects remember shapes more clearly.' },
+            { k: 'D', t: 'can enhance imagination without a scanner.' }
+          ] },
+        { q: 36, text: 'Kirsch thought Spiegel and Kosslyn\'s results',
+          options: [
+            { k: 'A', t: 'required further investigation with more subjects.' },
+            { k: 'B', t: 'had nothing to do with mental imagery.' },
+            { k: 'C', t: 'proved that a hypnotic trance existed.' },
+            { k: 'D', t: 'were affected by the words used in the instructions.' }
+          ] }
+      ] },
+    { kind: 'tfng', from: 37, to: 40, label: 'T/F/NG',
+      instr: '<p>Do the following statements agree with the information given in Reading Passage 3?</p><p>Choose <strong>TRUE</strong> if the statement agrees with the information, <strong>FALSE</strong> if the statement contradicts the information, or <strong>NOT GIVEN</strong> if there is no information on this.</p>',
+      items: [
+        { q: 37, text: 'Spiegel is more interested in scientific research than medical practice.' },
+        { q: 38, text: 'Patients in the third group in Spiegel and Lang\'s experiment were easily hypnotised.' },
+        { q: 39, text: 'In Spiegel and Lang\'s experiment, a smaller amount of painkiller was needed by the hypnotised patients than by the other two groups.' },
+        { q: 40, text: 'Spiegel feels that doctors should use hypnotism only when it is fully understood.' }
+      ] }
+  ],
+  drill: [
+    { q: 'Q27', l: '<mark>Lack of data</mark> leads to <mark>opposing views</mark>', r: '<b>very few studies</b> have attempted to define... <b>two schools of thought</b>' },
+    { q: 'Q28', l: 'Experiments used to support <mark>conflicting views</mark>', r: 'Kirsch demonstrates chain... <b>Spiegel disagrees</b>, citing brain wave study' },
+    { q: 'Q29', l: 'parts of the brain involved in <mark>vision</mark>', r: 'circuit which has been found to <b>process the perception of color</b>' },
+    { q: 'Q30', l: 'people who are <mark>receiving medical treatment</mark>', r: '241 <b>patients scheduled for surgery</b> in the operating room' },
+    { q: 'Q31', l: '<mark>Medical benefits</mark> make <mark>scientific proof less important</mark>', r: '<b>doesn\'t really matter why it works</b>, as long as it <b>helps our patients</b>' },
+    { q: 'Q36', l: 'affected by the <mark>words used in the instructions</mark>', r: '<b>told to see</b> the card in color vs. <b>told to pretend</b> / imagine' },
+    { q: 'Q39', l: 'a <mark>smaller amount of painkiller</mark> was needed', r: 'hypnotized subjects <b>used less medication</b>' }
+  ],
+  vocab: [
+    { w: 'skeptical', pos: 'adj', def: 'Not easily convinced; having doubts or reservations.', syn: 'doubtful, dubious, unconvinced' },
+    { w: 'trance', pos: 'noun', def: 'A half-conscious state in which someone responds to suggestion.', syn: 'hypnotic state, daze, altered state' },
+    { w: 'suggestibility', pos: 'noun', def: 'The quality of being easily influenced by suggestions from others.', syn: 'impressionability, susceptibility' },
+    { w: 'minute', pos: 'adj', def: 'Extremely small in size or amount.', syn: 'tiny, microscopic, minimal' },
+    { w: 'flinch', pos: 'verb', def: 'To make a quick, nervous movement in response to pain or fear.', syn: 'recoil, wince, shrink back' },
+    { w: 'hemisphere', pos: 'noun', def: 'One of the two halves of the brain (left or right).', syn: 'brain half, cerebral side' },
+    { w: 'hallucination', pos: 'noun', def: 'An experience of seeing or hearing something that is not actually present.', syn: 'illusion, apparition, mirage' },
+    { w: 'clinician', pos: 'noun', def: 'A doctor who treats patients directly rather than doing only lab research.', syn: 'practitioner, physician, medical doctor' },
+    { w: 'mysticism', pos: 'noun', def: 'Beliefs or practices that seem mysterious or beyond rational science.', syn: 'esotericism, spirituality, mystery' },
+    { w: 'reluctance', pos: 'noun', def: 'Unwillingness or hesitation to do something.', syn: 'hesitation, unwillingness, resistance' }
+  ]
+};
+Object.assign(PACK.answers, {
+  27: { ans: ['iv'], para: 'A', gist: 'Best heading for Paragraph A', qSays: 'iv: Lack of data leads to opposing views of hypnotism', pSays: 'very few studies have attempted to define the actual processes involved... Among researchers there are two schools of thought.', trap: 'Paragraph A introduces the lack of mechanistic data and the two opposing camps.' },
+  28: { ans: ['vii'], para: 'B', gist: 'Best heading for Paragraph B', qSays: 'vii: Experiments used to support conflicting views', pSays: 'Kirsch demonstrates how a subject holding a small object on a chain... Spiegel disagrees. One of his best-known studies found...', trap: 'Both Kirsch\'s chain test and Spiegel\'s electric-shock study are presented as competing evidence.' },
+  29: { ans: ['v'], para: 'C', gist: 'Best heading for Paragraph C', qSays: 'v: The effects of hypnosis on parts of the brain involved in vision', pSays: 'the circuit which has been found to process the perception of color... both sides of the brain became active, just as in regular sight', trap: 'Do not pick ii ("convinced all the researchers") — Kirsch remained skeptical!' },
+  30: { ans: ['i'], para: 'D', gist: 'Best heading for Paragraph D', qSays: 'i: An experiment using people who are receiving medical treatment', pSays: 'Spiegel and Lang took 241 patients scheduled for surgery...', trap: 'Paragraph D is the clinical hospital trial.' },
+  31: { ans: ['iii'], para: 'E', gist: 'Best heading for Paragraph E', qSays: 'iii: Medical benefits of hypnosis make scientific proof less important', pSays: 'in the end, it doesn\'t really matter why it works, as long as it helps our patients.', trap: 'Spiegel acknowledges science matters to doctors, but concludes patient benefit is what counts most.' },
+  32: { ans: ['B'], para: 'B', gist: 'What does Kirsch\'s chain demonstration show?', qSays: 'responding to a suggestion does not require a trance', pSays: '"You don\'t have to enter a trance for your subconscious and your body to act upon a suggestion"', trap: 'Direct quote in Paragraph B.' },
+  33: { ans: ['B'], para: 'B', gist: 'Why does Spiegel disagree with Kirsch?', qSays: 'showed changes in brain activity', pSays: 'when subjects were hypnotised and given suggestions their brain wave patterns changed', trap: 'Brain-wave changes are Spiegel\'s evidence for a trance.' },
+  34: { ans: ['D'], para: 'B', gist: 'How did Kosslyn react to Spiegel\'s shock experiment?', qSays: 'accept that Spiegel\'s ideas might be correct', pSays: 'Stephen Kosslyn was willing to be convinced... wondered, \'Is there really something going on in the brain?\'', trap: 'He was not yet 100% convinced (that came after the C study), but was open to Spiegel\'s view.' },
+  35: { ans: ['A'], para: 'C', gist: 'What was the Spiegel-Kosslyn scanner study testing?', qSays: 'affects the electrical responses of the brain', pSays: 'set off the circuit by visualising color while under hypnosis... brain activity was mapped', trap: 'The brain scanner mapped neural/electrical circuit activation during colour visualisation.' },
+  36: { ans: ['D'], para: 'C', gist: 'What criticism did Kirsch make of the Spiegel-Kosslyn study?', qSays: 'were affected by the words used in the instructions', pSays: 'subjects were told to see the card in color when they were hypnotized but only to imagine it in color when they weren\'t.', trap: 'Kirsch pointed out the wording difference ("see" vs. "imagine/pretend").' },
+  37: { ans: ['FALSE'], para: 'D', gist: 'Does Spiegel value research more than medical practice?', qSays: 'Spiegel is more interested in scientific research than medical practice.', pSays: 'Spiegel, however, is a clinician first and a scientist second.', trap: 'Contradiction: "clinician first and a scientist second" means medical practice comes first.' },
+  38: { ans: ['NOT GIVEN'], para: 'D', gist: 'Were the third-group patients easy to hypnotise?', qSays: 'Patients in the third group in Spiegel and Lang\'s experiment were easily hypnotised.', pSays: 'the third received standard care, a sympathetic care provider and hypnosis.', trap: 'The passage never mentions how easy or difficult it was to hypnotise those patients.' },
+  39: { ans: ['TRUE'], para: 'D', gist: 'Did hypnotised patients use less painkiller?', qSays: 'a smaller amount of painkiller was needed by the hypnotised patients than by the other two groups', pSays: 'the hypnotized subjects used less medication, experienced less pain, and felt far less anxiety than the other two groups.', trap: 'Paraphrase check: "painkiller" = "painkilling medication".' },
+  40: { ans: ['FALSE'], para: 'E', gist: 'Does Spiegel think doctors should wait until hypnosis is fully understood?', qSays: 'Spiegel feels that doctors should use hypnotism only when it is fully understood.', pSays: 'in the end, it doesn\'t really matter why it works, as long as it helps our patients.', trap: 'Contradiction: he urges doctors to use it now for patient benefit without waiting for every mechanism to be explained.' }
+});
+</script>
+    <script>
+        (function () {
+            'use strict';
+            const PASSAGES = PACK.passages.filter(Boolean);
+            const ANSWER_KEY = PACK.answers;
+            const PACK_META = Object.assign({
+                num: 1,
+                title: 'Pack 1',
+                subtitle: 'Full Test Breakdown',
+                storageKey: 'ielts-pack1'
+            }, PACK.meta || {});
+            document.title = 'IELTS Academic Reading Test — Single Passage · ' + PACK_META.title + ' | BandPilot CDI';
+            document.getElementById('hub-pack-title').textContent = 'IELTS Reading ' + PACK_META.title + ' — ' + PACK_META.subtitle;
+            const Q_FROM = PASSAGES[0].range[0];
+            const Q_TO = PASSAGES[0].range[1];
+            const TOTAL_Q = Q_TO - Q_FROM + 1;
+            const INITIAL_SECONDS = 20 * 60;
+            let remaining = INITIAL_SECONDS;
+            let timerPaused = false;
+            let isSubmitted = false;
+            let selectedRange = null;
+            let lastResults = null;
+            let currentTab = 'overview';
+            let hubPassage = 'all';
+            let drillMode = false;
+            let revealedMap = {};
+            let currentPassage = 1;
+            let mobilePane = 'passage';
+
+            const KINDTYPE = { tfng: 'TFNG', ynng: 'YNNG', mcq: 'MCQ', match: 'MATCH', gap: 'GAP', multi: 'MULTI' };
+            const KINDSKILL = { tfng: 'True/False/Not Given', ynng: 'Yes/No/Not Given', mcq: 'Multiple Choice', match: 'Matching', gap: 'Completion', multi: 'Multiple Choice (Choose Two)' };
+            const QMETA = {}; // q -> { passage, group, type, idx }
+
+            function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+            function passageOf(q) { return QMETA[q].passage; }
+            function ansText(item) { return item.type === 'MULTI' ? item.ans.join(' / ') : item.ans[0]; }
+
+            /* в”Ђв”Ђ Build metadata в”Ђв”Ђ */
+            PASSAGES.forEach(p => {
+                p.groups.forEach(g => {
+                    g.type = KINDTYPE[g.kind];
+                    const qs = g.kind === 'multi' ? g.qs : null;
+                    if (qs) {
+                        qs.forEach((q, i) => { QMETA[q] = { passage: p.n, group: g, type: 'MULTI', idx: i }; });
+                    } else {
+                        for (let q = g.from; q <= g.to; q++) QMETA[q] = { passage: p.n, group: g, type: g.type, idx: 0 };
+                    }
+                });
+            });
+            for (let q = Q_FROM; q <= Q_TO; q++) {
+                const k = ANSWER_KEY[q], m = QMETA[q];
+                if (!k || !m) { console.error('Missing key/meta for Q' + q); continue; }
+                k.type = m.type;
+                if (!k.skill) k.skill = KINDSKILL[m.group.kind];
+            }
+
+            /* в”Ђв”Ђ Render passages & questions в”Ђв”Ђ */
+            const panelsContainer = document.getElementById('panels-container');
+            const resizer = document.getElementById('resizer');
+
+            function renderPassageHtml(p) {
+                let html = '<div class="passage-kicker">Reading Passage ' + p.n + '</div><h1 class="passage-title">' + p.title + '</h1><div class="passage-text">';
+                p.paras.forEach(x => {
+                    if (x.h) html += '<h3 class="p-sub">' + x.h + '</h3>';
+                    else if (x.raw) html += x.raw;
+                    else html += '<p>' + (x.tag ? '<span class="para-tag">' + x.tag + '</span>' : '') + x.html + '</p>';
+                });
+                return html + '</div>';
+            }
+
+            function gapInput(q, g) {
+                const mw = g.maxWords || 2;
+                return '<span class="gap-item" id="item-q' + q + '"><span class="input-wrap"><input type="text" id="q' + q + '" class="answer-input" placeholder="' + q + '" autocomplete="off" spellcheck="false" data-mw="' + mw + '">' +
+                    '<span class="warn-tag" id="warn-q' + q + '">Max ' + mw + ' word' + (mw > 1 ? 's' : '') + '</span><span class="inline-correct" id="fix-q' + q + '"></span></span></span>';
+            }
+            function reviewHint(q, label) {
+                return '<div class="review-hint"><span>Correct: <strong>' + label + '</strong></span><button type="button" class="ev-jump-btn" data-jump="' + q + '">Show Evidence</button></div>';
+            }
+            function optLabel(name, type, val, inner) {
+                return '<label class="tf-option"><input type="' + type + '" name="' + name + '" value="' + esc(val) + '"> ' + inner + '</label>';
+            }
+
+            function renderGroupHtml(g) {
+                const range = g.kind === 'multi' ? g.qs[0] + 'вЂ“' + g.qs[g.qs.length - 1] : (g.from === g.to ? g.from : g.from + 'вЂ“' + g.to);
+                let h = '<div class="q-group" id="group-' + (g.kind === 'multi' ? g.qs.join('-') : g.from + '-' + g.to) + '">' +
+                    '<h2 class="q-group-header">Question' + (String(range).indexOf('вЂ“') > -1 ? 's ' : ' ') + range + '</h2>' +
+                    '<div class="q-instruction">' + g.instr + '</div>';
+                if (g.kind === 'tfng' || g.kind === 'ynng') {
+                    const labels = g.kind === 'tfng' ? ['TRUE', 'FALSE', 'NOT GIVEN'] : ['YES', 'NO', 'NOT GIVEN'];
+                    g.items.forEach(it => {
+                        h += '<div class="tf-question" id="item-q' + it.q + '" data-q="' + it.q + '"><div class="tf-question-line"><span class="q-badge">' + it.q + '</span><span class="tf-question-text">' + it.text + '</span></div>' +
+                            '<div class="tf-options">' + labels.map(l => optLabel('q' + it.q, 'radio', l, l)).join('') + '</div>' +
+                            reviewHint(it.q, ansText(ANSWER_KEY[it.q])) + '</div>';
+                    });
+                } else if (g.kind === 'mcq') {
+                    g.items.forEach(it => {
+                        h += '<div class="tf-question" id="item-q' + it.q + '" data-q="' + it.q + '"><div class="tf-question-line"><span class="q-badge">' + it.q + '</span><span class="tf-question-text">' + it.text + '</span></div>' +
+                            '<div class="tf-options stack">' + it.options.map(o => optLabel('q' + it.q, 'radio', o.k, '<b>' + o.k + '</b> ' + o.t)).join('') + '</div>' +
+                            reviewHint(it.q, ansText(ANSWER_KEY[it.q])) + '</div>';
+                    });
+                } else if (g.kind === 'multi') {
+                    const a = g.qs[0], b = g.qs[g.qs.length - 1];
+                    h += '<div class="tf-question" id="item-q' + a + '" data-q="' + a + '" data-multi="' + g.qs.join(',') + '"><div class="tf-question-line"><span class="q-badge" style="min-width:48px;">' + a + 'вЂ“' + b + '</span><span class="tf-question-text">' + g.text + '</span></div>' +
+                        '<div class="tf-options stack">' + g.options.map(o => optLabel('m' + a, 'checkbox', o.k, '<b>' + o.k + '</b> ' + o.t)).join('') + '</div>' +
+                        g.qs.slice(1).map(q => '<span id="item-q' + q + '"></span>').join('') +
+                        '<div class="review-hint"><span>Correct: <strong>' + ANSWER_KEY[a].ans.join(' and ') + '</strong></span>' +
+                        g.qs.map(q => '<button type="button" class="ev-jump-btn" data-jump="' + q + '">Evidence Q' + q + '</button>').join('') + '</div></div>';
+                } else if (g.kind === 'match') {
+                    if (g.options) {
+                        h += '<div class="opt-box">' + (g.optTitle ? '<div class="opt-title">' + g.optTitle + '</div>' : '') +
+                            g.options.map(o => '<div class="o"><b>' + o.k + '</b> ' + o.t + '</div>').join('') + '</div>';
+                    }
+                    const keys = g.selectKeys || g.options.map(o => o.k);
+                    g.items.forEach(it => {
+                        h += '<div class="tf-question" id="item-q' + it.q + '" data-q="' + it.q + '"><div class="tf-question-line"><span class="q-badge">' + it.q + '</span><span class="tf-question-text">' + it.text + '</span></div>' +
+                            '<div class="tf-options"><select id="q' + it.q + '" class="sel-input"><option value="">SelectвЂ¦</option>' + keys.map(k => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('') + '</select><span class="inline-correct" id="fix-q' + it.q + '"></span></div>' +
+                            reviewHint(it.q, ansText(ANSWER_KEY[it.q])) + '</div>';
+                    });
+                } else if (g.kind === 'gap') {
+                    let body = g.body.replace(/\{\{(\d+)\}\}/g, (m, q) => gapInput(parseInt(q, 10), g));
+                    h += '<div class="notes-card">' + (g.title ? '<div class="notes-title">' + g.title + '</div>' : '') + body + '</div>';
+                }
+                return h + '</div>';
+            }
+
+            PASSAGES.forEach(p => {
+                const pp = document.createElement('section');
+                pp.className = 'passage-panel pv-hidden'; pp.id = 'passage-panel-' + p.n; pp.dataset.p = p.n;
+                pp.setAttribute('aria-label', 'Reading Passage ' + p.n);
+                pp.innerHTML = renderPassageHtml(p);
+                // evidence badges
+                const seenEv = {};
+                pp.querySelectorAll('.ev-span').forEach(sp => {
+                    const q = sp.dataset.q;
+                    if (!seenEv[q]) { seenEv[q] = true; const b = document.createElement('span'); b.className = 'ev-q'; b.textContent = q; sp.insertBefore(b, sp.firstChild); }
+                });
+                panelsContainer.insertBefore(pp, resizer);
+                const qp = document.createElement('section');
+                qp.className = 'questions-panel pv-hidden'; qp.id = 'questions-panel-' + p.n; qp.dataset.p = p.n;
+                qp.setAttribute('aria-label', 'Questions for Passage ' + p.n);
+                qp.innerHTML = p.groups.map(renderGroupHtml).join('');
+                panelsContainer.appendChild(qp);
+            });
+            const passagePanels = Array.from(document.querySelectorAll('.passage-panel'));
+            const questionsPanels = Array.from(document.querySelectorAll('.questions-panel'));
+
+            // Switcher & bottom nav
+            const pSwitch = document.getElementById('p-switch');
+            pSwitch.innerHTML = PASSAGES.map(p => '<button type="button" class="p-btn" role="tab" data-p="' + p.n + '">Passage ' + p.n + ' (' + p.range[0] + 'вЂ“' + p.range[1] + ')<span class="pc" id="pc-' + p.n + '"></span></button>').join('');
+            const navQ = document.getElementById('nav-questions');
+            PASSAGES.forEach((p, idx) => {
+                if (idx > 0) { const s = document.createElement('span'); s.className = 'nav-sep'; navQ.appendChild(s); }
+                const t = document.createElement('span'); t.className = 'nav-ptag'; t.id = 'nav-ptag-' + p.n; t.textContent = 'P' + p.n; navQ.appendChild(t);
+                for (let q = p.range[0]; q <= p.range[1]; q++) {
+                    const b = document.createElement('button'); b.type = 'button'; b.className = 'sub-q'; b.dataset.go = q; b.textContent = q; navQ.appendChild(b);
+                }
+            });
+
+            const timerBtn = document.getElementById('timer-btn');
+            const timerDisplay = document.getElementById('timer-display');
+            const timerLabel = document.getElementById('timer-label');
+            const submitBtn = document.getElementById('submit-btn');
+            const toastEl = document.getElementById('toast');
+
+            function showToast(msg) {
+                toastEl.textContent = msg;
+                toastEl.classList.add('show');
+                clearTimeout(showToast._t);
+                showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+            }
+
+            /* в”Ђв”Ђ Passage switching в”Ђв”Ђ */
+            function applyPanes() {
+                passagePanels.forEach(el => {
+                    const on = +el.dataset.p === currentPassage;
+                    el.classList.toggle('pv-hidden', !on);
+                    el.classList.toggle('mobile-active', on && mobilePane === 'passage');
+                });
+                questionsPanels.forEach(el => {
+                    const on = +el.dataset.p === currentPassage;
+                    el.classList.toggle('pv-hidden', !on);
+                    el.classList.toggle('mobile-active', on && mobilePane === 'questions');
+                });
+                document.querySelectorAll('.mobile-tab').forEach(t => t.classList.toggle('active', t.dataset.pane === mobilePane));
+            }
+            function setPassage(n) {
+                currentPassage = n;
+                const p = PASSAGES[n - 1];
+                document.getElementById('brand-badge').textContent = 'Passage ' + n;
+                document.getElementById('banner-text').innerHTML = '<strong>Reading Passage ' + n + '</strong> вЂ” Read the text and answer Questions ' + p.range[0] + 'вЂ“' + p.range[1] + '.';
+                document.querySelectorAll('.p-btn').forEach(b => b.classList.toggle('active', +b.dataset.p === n));
+                document.getElementById('mobile-total').textContent = p.range[1] - p.range[0] + 1;
+                applyPanes();
+                updateProgress();
+                const tag = document.getElementById('nav-ptag-' + n);
+                if (tag && navQ.scrollTo) navQ.scrollTo({ left: Math.max(0, tag.offsetLeft - navQ.offsetLeft - 90), behavior: 'smooth' });
+            }
+            pSwitch.addEventListener('click', e => {
+                const b = e.target.closest('.p-btn'); if (!b) return;
+                setPassage(+b.dataset.p);
+            });
+            document.querySelectorAll('.mobile-tab').forEach(tab => {
+                tab.addEventListener('click', () => { mobilePane = tab.dataset.pane; applyPanes(); });
+            });
+
+            /* в”Ђв”Ђ Timer в”Ђв”Ђ */
+            function formatTime(sec) {
+                return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+            }
+            function renderTimer() {
+                timerDisplay.textContent = formatTime(remaining);
+                timerBtn.classList.toggle('warning', remaining <= 5 * 60 && remaining > 0);
+                timerBtn.classList.toggle('paused', timerPaused && !isSubmitted);
+                timerLabel.textContent = isSubmitted ? 'finished' : (remaining === 0 ? "time's up" : (timerPaused ? 'paused' : 'left'));
+            }
+            setInterval(() => {
+                if (!timerPaused && !isSubmitted && remaining > 0) {
+                    remaining--; renderTimer();
+                    if (remaining === 0) showToast("Time's up! Submit your answers.");
+                }
+            }, 1000);
+            timerBtn.addEventListener('click', () => {
+                if (isSubmitted || remaining === 0) return;
+                timerPaused = !timerPaused; renderTimer();
+            });
+            document.getElementById('timer-reset-btn').addEventListener('click', () => {
+                remaining = INITIAL_SECONDS; timerPaused = false; renderTimer(); showToast('Timer reset to 20:00');
+            });
+            renderTimer();
+
+            /* в”Ђв”Ђ Theme & Text Size в”Ђв”Ђ */
+            const themeIcon = document.getElementById('theme-icon');
+            const SUN_PATH = 'M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 0 0 0-1.41l-1.06-1.06zm1.06-10.96a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z';
+            const MOON_PATH = 'M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z';
+            function applyTheme(dark) {
+                document.body.classList.toggle('theme-dark', dark);
+                themeIcon.innerHTML = '<path d="' + (dark ? SUN_PATH : MOON_PATH) + '"/>';
+                try { localStorage.setItem(PACK_META.storageKey + '-theme', dark ? 'dark' : 'light'); } catch (e) {}
+            }
+            document.getElementById('theme-btn').addEventListener('click', () => applyTheme(!document.body.classList.contains('theme-dark')));
+            try { if (localStorage.getItem(PACK_META.storageKey + '-theme') === 'dark') applyTheme(true); } catch (e) {}
+
+            document.querySelectorAll('.size-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.body.classList.remove('size-sm', 'size-md', 'size-lg', 'size-xl');
+                    document.body.classList.add('size-' + btn.dataset.size);
+                    document.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('active', b === btn));
+                });
+            });
+
+            /* в”Ђв”Ђ Resizer в”Ђв”Ђ */
+            resizer.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                const ref = passagePanels.find(el => !el.classList.contains('pv-hidden')) || passagePanels[0];
+                const startX = e.clientX, startW = ref.offsetWidth;
+                const maxW = document.body.clientWidth - resizer.offsetWidth - 280;
+                document.body.classList.add('resizing');
+                const onMove = ev => {
+                    const w = '0 0 ' + Math.min(maxW, Math.max(260, startW + (ev.clientX - startX))) + 'px';
+                    passagePanels.forEach(el => el.style.flex = w);
+                };
+                const onUp = () => { document.body.classList.remove('resizing'); resizer.removeEventListener('pointermove', onMove); resizer.removeEventListener('pointerup', onUp); };
+                if (resizer.setPointerCapture) resizer.setPointerCapture(e.pointerId);
+                resizer.addEventListener('pointermove', onMove); resizer.addEventListener('pointerup', onUp);
+            });
+            resizer.addEventListener('dblclick', () => { passagePanels.forEach(el => el.style.flex = '0 0 50%'); });
+
+            /* в”Ђв”Ђ Answers & Progress в”Ђв”Ђ */
+            function norm(s) {
+                return String(s || '').toLowerCase().trim().replace(/^(the|a|an)\s+/, '').replace(/[\u2018\u2019`]/g, "'").replace(/\s+/g, ' ').replace(/[.,;:!?"]+$/, '');
+            }
+            function checkedMulti(q) {
+                const m = QMETA[q];
+                const first = m.group.qs[0];
+                return Array.from(document.querySelectorAll('input[name="m' + first + '"]:checked')).map(i => i.value);
+            }
+            function getAnswer(q) {
+                const t = QMETA[q].type;
+                if (t === 'TFNG' || t === 'YNNG' || t === 'MCQ') {
+                    const c = document.querySelector('input[name="q' + q + '"]:checked');
+                    return c ? c.value : '';
+                }
+                if (t === 'MULTI') { return checkedMulti(q)[QMETA[q].idx] || ''; }
+                const el = document.getElementById('q' + q);
+                return el ? el.value.trim() : '';
+            }
+            function updateProgress() {
+                if (isSubmitted) return;
+                let count = 0; const per = {};
+                PASSAGES.forEach(p => per[p.n] = 0);
+                for (let i = Q_FROM; i <= Q_TO; i++) {
+                    const val = getAnswer(i), hasVal = val !== '';
+                    if (hasVal) { count++; per[passageOf(i)]++; }
+                    const nb = document.querySelector('.sub-q[data-go="' + i + '"]');
+                    nb.classList.toggle('answered', hasVal);
+                    const t = QMETA[i].type;
+                    const box = document.getElementById('item-q' + i);
+                    if (box && box.classList.contains('tf-question')) box.classList.toggle('answered', hasVal);
+                    if (t === 'GAP') {
+                        const mw = QMETA[i].group.maxWords || 2;
+                        const words = val ? val.split(/\s+/).filter(Boolean).length : 0;
+                        document.getElementById('q' + i).classList.toggle('word-warn', words > mw);
+                        document.getElementById('warn-q' + i).classList.toggle('visible', words > mw);
+                    }
+                }
+                // multi-answer: limit checks
+                document.querySelectorAll('[data-multi]').forEach(box => {
+                    const qs = box.dataset.multi.split(',');
+                    const boxes = box.querySelectorAll('input[type="checkbox"]');
+                    const n = box.querySelectorAll('input:checked').length;
+                    boxes.forEach(b => { b.disabled = !b.checked && n >= qs.length; });
+                });
+                document.getElementById('answered-count').textContent = count;
+                PASSAGES.forEach(p => { document.getElementById('pc-' + p.n).textContent = per[p.n] + '/' + (p.range[1] - p.range[0] + 1); });
+                document.getElementById('mobile-count').textContent = per[currentPassage];
+            }
+            function bindInputs() {
+                document.querySelectorAll('input[type="radio"], input[type="checkbox"], .answer-input, .sel-input').forEach(el => {
+                    el.addEventListener('change', updateProgress);
+                    el.addEventListener('input', updateProgress);
+                });
+            }
+            bindInputs();
+
+            /* в”Ђв”Ђ Jump to Question & Evidence в”Ђв”Ђ */
+            function jumpToEvidence(q) {
+                q = parseInt(q, 10);
+                document.getElementById('hub-modal').classList.remove('open');
+                setPassage(passageOf(q));
+                if (window.innerWidth <= 900) { mobilePane = 'passage'; applyPanes(); }
+                document.querySelectorAll('.ev-span.active').forEach(el => el.classList.remove('active'));
+                const spans = document.querySelectorAll('.ev-span[data-q="' + q + '"]');
+                if (spans.length) {
+                    spans.forEach(s => s.classList.add('active'));
+                    setTimeout(() => spans[0].scrollIntoView({ behavior: 'smooth', block: 'center' }), 30);
+                }
+            }
+            document.getElementById('panels-container').addEventListener('click', e => {
+                const b = e.target.closest('.ev-jump-btn'); if (b && b.dataset.jump) jumpToEvidence(b.dataset.jump);
+            });
+
+            document.querySelectorAll('.sub-q').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const q = parseInt(btn.dataset.go, 10);
+                    document.querySelectorAll('.sub-q').forEach(b => b.classList.toggle('active', b === btn));
+                    setPassage(passageOf(q));
+                    if (window.innerWidth <= 900) { mobilePane = 'questions'; applyPanes(); }
+                    const target = document.getElementById('item-q' + q);
+                    if (target) {
+                        setTimeout(() => {
+                            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash');
+                        }, 30);
+                    }
+                    if (isSubmitted) jumpToEvidence(q);
+                });
+            });
+
+            /* в”Ђв”Ђ Grading & Analysis Hub в”Ђв”Ђ */
+            const confirmModal = document.getElementById('confirm-modal');
+            const hubModal = document.getElementById('hub-modal');
+
+            function bandFor(s) {
+                if (s >= 39) return '9.0'; if (s >= 37) return '8.5'; if (s >= 35) return '8.0';
+                if (s >= 33) return '7.5'; if (s >= 30) return '7.0'; if (s >= 27) return '6.5';
+                if (s >= 23) return '6.0'; if (s >= 19) return '5.5'; if (s >= 15) return '5.0';
+                if (s >= 13) return '4.5'; if (s >= 10) return '4.0'; if (s >= 8) return '3.5';
+                if (s >= 6) return '3.0'; if (s >= 4) return '2.5'; if (s >= 2) return '2.0'; if (s >= 1) return '1.0';
+                return '0.0';
+            }
+
+            function gradeTest() {
+                isSubmitted = true;
+                document.body.classList.add('results-mode');
+                document.querySelectorAll('input[type="radio"], input[type="checkbox"], .answer-input, .sel-input').forEach(el => el.disabled = true);
+
+                let score = 0;
+                const rows = [], byPassage = {}, byGroup = {};
+                PASSAGES.forEach(p => byPassage[p.n] = 0);
+
+                for (let i = Q_FROM; i <= Q_TO; i++) {
+                    const item = ANSWER_KEY[i], m = QMETA[i], g = m.group;
+                    const userRaw = getAnswer(i);
+                    let ok;
+                    if (item.type === 'GAP') ok = userRaw !== '' && item.ans.some(a => norm(a) === norm(userRaw));
+                    else if (item.type === 'MULTI') ok = userRaw !== '' && item.ans.indexOf(userRaw) > -1;
+                    else ok = userRaw !== '' && userRaw === item.ans[0];
+                    if (ok) { score++; byPassage[m.passage]++; }
+                    const gk = g.label + '|' + m.passage;
+                    byGroup[gk] = byGroup[gk] || { label: g.label, passage: m.passage, from: Infinity, to: 0, score: 0, total: 0 };
+                    const bg = byGroup[gk]; bg.from = Math.min(bg.from, i); bg.to = Math.max(bg.to, i); bg.total++; if (ok) bg.score++;
+
+                    const navBtn = document.querySelector('.sub-q[data-go="' + i + '"]');
+                    navBtn.classList.remove('answered', 'active');
+                    navBtn.classList.add(ok ? 'correct' : 'wrong');
+
+                    const box = document.getElementById('item-q' + i);
+                    if (item.type === 'GAP') {
+                        const inp = document.getElementById('q' + i);
+                        inp.classList.add(ok ? 'correct-inp' : 'wrong-inp');
+                        if (!ok) document.getElementById('fix-q' + i).textContent = 'в†’ ' + item.ans[0];
+                    } else if (item.type === 'MATCH') {
+                        const sel = document.getElementById('q' + i);
+                        sel.classList.add(ok ? 'correct-inp' : 'wrong-inp');
+                        if (!ok) document.getElementById('fix-q' + i).textContent = 'в†’ ' + item.ans[0];
+                        box.classList.remove('answered'); box.classList.add(ok ? 'is-correct' : 'is-wrong');
+                    } else if (item.type === 'MULTI') {
+                        box.classList.remove('answered');
+                        const first = g.qs[0];
+                        document.querySelectorAll('input[name="m' + first + '"]').forEach(inp => {
+                            const lbl = inp.closest('.tf-option');
+                            if (item.ans.indexOf(inp.value) > -1) lbl.classList.add('opt-correct');
+                            else if (inp.checked) lbl.classList.add('opt-wrong');
+                        });
+                        if (i === g.qs[g.qs.length - 1]) {
+                            const allOk = g.qs.every(q => item.ans.indexOf(getAnswer(q)) > -1);
+                            box.classList.add(allOk ? 'is-correct' : 'is-wrong');
+                        }
+                    } else {
+                        box.classList.remove('answered');
+                        box.classList.add(ok ? 'is-correct' : 'is-wrong');
+                        box.querySelectorAll('.tf-option').forEach(lbl => {
+                            const val = lbl.querySelector('input').value;
+                            if (val === item.ans[0]) lbl.classList.add('opt-correct');
+                            else if (val === userRaw && !ok) lbl.classList.add('opt-wrong');
+                        });
+                    }
+                    rows.push(Object.assign({ q: i, passage: m.passage, user: userRaw || 'No Answer', ok }, item));
+                }
+                // fix multi box state: set on first-question box after all graded
+                document.querySelectorAll('[data-multi]').forEach(box => {
+                    const qs = box.dataset.multi.split(',').map(Number);
+                    const allOk = qs.every(q => rows[q - 1].ok);
+                    box.classList.remove('is-correct', 'is-wrong'); box.classList.add(allOk ? 'is-correct' : 'is-wrong');
+                });
+
+                lastResults = { score, byPassage, groups: Object.values(byGroup).sort((a, b) => a.from - b.from), band: bandFor(Math.round((score / TOTAL_Q) * 40)), used: formatTime(INITIAL_SECONDS - remaining), rows };
+                submitBtn.textContent = 'View Results';
+                renderTimer();
+                renderHub();
+                hubModal.classList.add('open');
+            }
+
+            const TABS = [
+                ['overview', 'Answer Announcement'],
+                ['qa', 'Question Breakdowns'],
+                ['drill', 'Paraphrase Drilling Map'],
+                ['vocab', 'Vocabulary & Synonyms']
+            ];
+
+            let drillKnown = {};
+            try { drillKnown = JSON.parse(localStorage.getItem(PACK_META.storageKey + '-drill-known')) || {}; } catch (e) {}
+
+            function passageFilterBar() {
+                const opts = [['all', 'All Passages']].concat(PASSAGES.map(p => [String(p.n), 'Passage ' + p.n + ' (Q' + p.range[0] + 'вЂ“' + p.range[1] + ')']));
+                return '<div class="pf-bar">' + opts.map(o => '<button type="button" class="hub-tab ' + (String(hubPassage) === o[0] ? 'active' : '') + '" data-pf="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
+            }
+            function inFilter(n) { return hubPassage === 'all' || String(n) === String(hubPassage); }
+            function pPct(p) { const tot = p.range[1] - p.range[0] + 1; return Math.round((lastResults.byPassage[p.n] / tot) * 100); }
+
+            function drillList() {
+                const out = [];
+                PASSAGES.forEach(p => (p.drill || []).forEach((d, i) => out.push(Object.assign({ id: 'p' + p.n + '-d' + (i + 1), passage: p.n }, d))));
+                return out;
+            }
+
+            function renderHub() {
+                document.getElementById('hub-tabs').innerHTML = TABS.map(t =>
+                    '<button type="button" class="hub-tab ' + (t[0] === currentTab ? 'active' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'
+                ).join('');
+                document.querySelectorAll('#hub-tabs .hub-tab').forEach(b => b.addEventListener('click', () => {
+                    currentTab = b.dataset.tab; renderHub();
+                }));
+
+                const body = document.getElementById('hub-body');
+                if (currentTab === 'overview') {
+                    const r = lastResults, pct = Math.round((r.score / TOTAL_Q) * 100);
+                    const rowsF = r.rows.filter(x => inFilter(x.passage));
+                    body.innerHTML =
+                        '<div class="ov-hero">' +
+                            '<div class="score-ring" style="--pct:' + pct + '"><div class="score-ring-inner"><b>' + r.score + '/40</b><span>Band ' + r.band + '</span></div></div>' +
+                            '<div style="flex:1; min-width:220px;">' +
+                                '<h3 style="font-size:22px; font-weight:800; margin-bottom:4px;">Official Answer Announcement</h3>' +
+                                '<p style="font-size:14px; color:var(--text-secondary);">Time used: <strong>' + r.used + '</strong> В· Click any question chip to jump to its detailed explanation or evidence in the passage.</p>' +
+                                '<div class="stat-grid" style="margin-top:12px;">' +
+                                    PASSAGES.map(p => '<div class="stat-tile"><div class="lbl">Passage ' + p.n + ' (Q' + p.range[0] + 'вЂ“' + p.range[1] + ')</div><div class="val">' + r.byPassage[p.n] + ' / ' + (p.range[1] - p.range[0] + 1) + '</div></div>').join('') +
+                                    '<div class="stat-tile"><div class="lbl">Projected Band</div><div class="val">' + r.band + '</div></div>' +
+                                    '<div class="stat-tile"><div class="lbl">Accuracy</div><div class="val">' + pct + '%</div></div>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="p-card-title">Score by question type</div>' +
+                        '<div class="stat-grid">' + r.groups.map(g => '<div class="stat-tile"><div class="lbl">P' + g.passage + ' В· ' + esc(g.label) + ' (Q' + g.from + (g.to > g.from ? 'вЂ“' + g.to : '') + ')</div><div class="val">' + g.score + ' / ' + g.total + '</div></div>').join('') + '</div>' +
+                        passageFilterBar() +
+                        '<div class="q-chip-row">' + rowsF.map(x =>
+                            '<button type="button" class="q-chip ' + (x.ok ? 'ok' : 'bad') + '" data-goqa="' + x.q + '">Q' + x.q + ' ' + (x.ok ? 'вњ“' : 'вњ—') + '</button>'
+                        ).join('') + '</div>' +
+                        '<table class="hub-table"><thead><tr><th>Q#</th><th>Type</th><th>Your Answer</th><th>Correct Answer</th><th>Locator</th><th>Result</th><th>Evidence</th></tr></thead><tbody>' +
+                        rowsF.map(x =>
+                            '<tr><td><strong>Q' + x.q + '</strong></td><td>' + x.type + '</td><td>' + esc(x.user) + '</td><td><strong>' + esc(ansText(x)) + '</strong></td><td>P' + x.passage + ' В· ' + esc(x.para) + '</td><td class="' + (x.ok ? 'res-ok' : 'res-bad') + '">' + (x.ok ? 'вњ“ Correct' : 'вњ— Incorrect') + '</td><td><button type="button" class="ev-jump-btn" data-ev="' + x.q + '">Show</button></td></tr>'
+                        ).join('') + '</tbody></table>';
+                } else if (currentTab === 'qa') {
+                    body.innerHTML = '<h3 style="margin-bottom:14px;">Question-by-Question Breakdown &amp; Trap Guide</h3>' + passageFilterBar() +
+                        lastResults.rows.filter(x => inFilter(x.passage)).map(x =>
+                            '<div class="ana-card ' + (x.ok ? '' : 'bad') + '" id="hub-qa-' + x.q + '">' +
+                                '<div class="ana-top">' +
+                                    '<div><span class="tag">Q' + x.q + '</span><span class="tag">' + esc(x.skill) + '</span><span class="tag">P' + x.passage + ' В· ' + esc(x.para) + '</span> <button type="button" class="ev-jump-btn" data-ev="' + x.q + '">Show in Passage</button></div>' +
+                                    '<span class="' + (x.ok ? 'pill-ok' : 'pill-bad') + '">' + (x.ok ? 'вњ“ Correct' : 'вњ— Incorrect') + '</span>' +
+                                '</div>' +
+                                '<div style="font-weight:700; margin-bottom:4px;">' + esc(x.gist) + '</div>' +
+                                '<div style="font-size:14px;">Correct Answer: <strong>' + esc(ansText(x)) + '</strong> В· Your Answer: <strong>' + esc(x.user) + '</strong></div>' +
+                                '<div class="x2-grid"><div><small>Question Says</small>' + esc(x.qSays) + '</div><div><small>Passage Says</small>вЂњ' + esc(x.pSays) + 'вЂќ</div></div>' +
+                                '<div class="trap-note"><strong>Why / Trap:</strong> ' + esc(x.trap) + '</div>' +
+                            '</div>'
+                        ).join('');
+                } else if (currentTab === 'drill') {
+                    const list = drillList().filter(d => inFilter(d.passage));
+                    const all = drillList();
+                    const knownCount = list.filter(d => drillKnown[d.id] === 1).length;
+                    body.innerHTML = passageFilterBar() +
+                        '<div class="dm-bar">' +
+                            '<label style="font-weight:700; cursor:pointer;"><input type="checkbox" id="dm-toggle" ' + (drillMode ? 'checked' : '') + '> Drill mode: hide right column</label>' +
+                            '<button type="button" class="mini-btn" id="dm-rev-all">Reveal all</button>' +
+                            '<span style="font-size:13.5px; color:var(--text-muted); font-weight:700;">Known ' + knownCount + ' / ' + list.length + ' В· All passages ' + all.filter(d => drillKnown[d.id] === 1).length + ' / ' + all.length + '</span>' +
+                        '</div>' +
+                        '<table class="dm-table"><thead><tr><th>Question Wording</th><th>Passage Paraphrase</th></tr></thead><tbody>' +
+                        list.map(d =>
+                            '<tr><td>' + d.l + '<div><span class="tag">P' + d.passage + ' В· ' + d.q + '</span>' +
+                            '<button type="button" class="mini-btn ' + (drillKnown[d.id] === 1 ? 'known' : '') + '" data-mark="' + d.id + '" data-v="1">вњ“ I know it</button>' +
+                            '<button type="button" class="mini-btn ' + (drillKnown[d.id] === 0 ? 'rev' : '') + '" data-mark="' + d.id + '" data-v="0">в†» Review</button></div></td>' +
+                            '<td class="r ' + (drillMode && !revealedMap[d.id] ? 'hid' : '') + '" data-rev="' + d.id + '"><span class="rv">' + d.r + '</span><span class="ph">рџ‘Ѓ Tap to reveal</span></td></tr>'
+                        ).join('') + '</tbody></table>';
+                    document.getElementById('dm-toggle').addEventListener('change', e => { drillMode = e.target.checked; revealedMap = {}; renderHub(); });
+                    document.getElementById('dm-rev-all').addEventListener('click', () => { list.forEach(d => revealedMap[d.id] = 1); renderHub(); });
+                } else if (currentTab === 'vocab') {
+                    const cards = [];
+                    PASSAGES.forEach(p => { if (inFilter(p.n)) (p.vocab || []).forEach(v => cards.push(Object.assign({ passage: p.n }, v))); });
+                    body.innerHTML = '<h3 style="margin-bottom:6px;">Key Vocabulary &amp; Synonyms</h3><p style="font-size:14px; color:var(--text-muted); margin-bottom:14px;">Tap any card to reveal its definition and synonyms.</p>' + passageFilterBar() +
+                        '<div class="vocab-grid">' + cards.map(v =>
+                            '<div class="v-card"><strong>' + esc(v.w) + '</strong> <span class="tag">' + esc(v.pos) + '</span> <span class="tag">P' + v.passage + '</span>' +
+                            '<div class="v-back"><div>' + esc(v.def) + '</div><div style="margin-top:6px; color:var(--accent); font-weight:600;">Synonyms: ' + esc(v.syn) + '</div></div></div>'
+                        ).join('') + '</div>';
+                }
+            }
+
+            document.getElementById('hub-body').addEventListener('click', e => {
+                const t = e.target;
+                let el;
+                if ((el = t.closest('[data-pf]'))) { hubPassage = el.dataset.pf; renderHub(); return; }
+                if ((el = t.closest('[data-ev]'))) { jumpToEvidence(el.dataset.ev); return; }
+                if ((el = t.closest('[data-goqa]'))) {
+                    const q = el.dataset.goqa; currentTab = 'qa'; hubPassage = String(passageOf(+q)); renderHub();
+                    setTimeout(() => { const c = document.getElementById('hub-qa-' + q); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+                    return;
+                }
+                if ((el = t.closest('[data-mark]'))) {
+                    const id = el.dataset.mark, v = parseInt(el.dataset.v, 10);
+                    drillKnown[id] = drillKnown[id] === v ? undefined : v;
+                    try { localStorage.setItem(PACK_META.storageKey + '-drill-known', JSON.stringify(drillKnown)); } catch (er) {}
+                    const top = document.getElementById('hub-body').scrollTop;
+                    renderHub(); document.getElementById('hub-body').scrollTop = top; return;
+                }
+                if ((el = t.closest('td.r[data-rev]'))) { el.classList.remove('hid'); revealedMap[el.dataset.rev] = 1; return; }
+                if ((el = t.closest('.v-card'))) { el.classList.toggle('open'); return; }
+            });
+
+            function buildReport() {
+                if (!lastResults) return '';
+                const L = lastResults;
+                const lines = [
+                    'IELTS Academic Reading — Full Test (' + PACK_META.title + ')',
+                    'Score: ' + L.score + ' / 40 (Projected Band ' + L.band + ')',
+                    PASSAGES.map(p => 'Passage ' + p.n + ': ' + L.byPassage[p.n] + ' / ' + (p.range[1] - p.range[0] + 1)).join(' | '),
+                    'Time used: ' + L.used,
+                    '--------------------------------------------------'
+                ];
+                L.rows.forEach(x => {
+                    lines.push('Q' + x.q + ' [P' + x.passage + ' ' + x.type + ']: ' + x.user + ' | Correct: ' + ansText(x) + ' [' + (x.ok ? 'CORRECT' : 'INCORRECT') + ']');
+                });
+                return lines.join('\n');
+            }
+
+            submitBtn.addEventListener('click', () => {
+                if (isSubmitted) { renderHub(); hubModal.classList.add('open'); return; }
+                let answered = 0; for (let i = Q_FROM; i <= Q_TO; i++) if (getAnswer(i)) answered++;
+                const left = TOTAL_Q - answered;
+                document.getElementById('confirm-text').textContent = left > 0
+                    ? 'You answered ' + answered + ' of ' + TOTAL_Q + ' questions (' + left + ' blank). Submit to see your score and Analysis Hub?'
+                    : 'All 40 questions answered! Ready to submit and open the Analysis Hub?';
+                confirmModal.classList.add('open');
+            });
+            document.getElementById('hub-open-btn').addEventListener('click', () => { renderHub(); hubModal.classList.add('open'); });
+            document.getElementById('confirm-close').addEventListener('click', () => confirmModal.classList.remove('open'));
+            document.getElementById('confirm-cancel').addEventListener('click', () => confirmModal.classList.remove('open'));
+            document.getElementById('confirm-ok').addEventListener('click', () => { confirmModal.classList.remove('open'); gradeTest(); });
+            document.getElementById('hub-close').addEventListener('click', () => hubModal.classList.remove('open'));
+            document.getElementById('hub-copy-btn').addEventListener('click', () => {
+                navigator.clipboard && navigator.clipboard.writeText(buildReport());
+                showToast('Report copied to clipboard');
+            });
+            document.getElementById('hub-dl-btn').addEventListener('click', () => {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([buildReport()], { type: 'text/plain;charset=utf-8' }));
+                a.download = 'ielts_reading_pack' + PACK_META.num + '_report.txt';
+                a.click();
+                showToast('Report downloaded');
+            });
+
+            /* в”Ђв”Ђ Highlighting & Notes в”Ђв”Ђ */
+            const toolbar = document.getElementById('selectionToolbar');
+            const notesDrawer = document.getElementById('notesDrawer');
+            const notesList = document.getElementById('notesList');
+            function hideToolbar() { toolbar.style.display = 'none'; }
+
+            document.addEventListener('mouseup', (e) => {
+                if (e.target.closest('.selection-toolbar')) return;
+                setTimeout(() => {
+                    const sel = window.getSelection();
+                    if (!sel || sel.isCollapsed || !sel.toString().trim()) { hideToolbar(); return; }
+                    const anchor = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+                    if (!anchor || !anchor.closest('.passage-panel')) { hideToolbar(); return; }
+                    selectedRange = sel.getRangeAt(0).cloneRange();
+                    const rect = selectedRange.getBoundingClientRect();
+                    toolbar.style.display = 'flex';
+                    toolbar.style.top = Math.max(70, rect.top - toolbar.offsetHeight - 8) + 'px';
+                    toolbar.style.left = Math.max(10, Math.min(window.innerWidth - toolbar.offsetWidth - 10, rect.left + rect.width / 2 - toolbar.offsetWidth / 2)) + 'px';
+                }, 0);
+            });
+
+            function wrapRange(range, makeSpan) {
+                const root = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentNode;
+                const nodes = [];
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+                    acceptNode(n) { return (!n.textContent.trim() || !range.intersectsNode(n)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }
+                });
+                while (walker.nextNode()) nodes.push(walker.currentNode);
+                if (root.nodeType === 3 && root.textContent.trim()) nodes.push(root);
+                const created = [];
+                nodes.forEach(n => {
+                    let start = n === range.startContainer ? range.startOffset : 0;
+                    let end = n === range.endContainer ? range.endOffset : n.textContent.length;
+                    if (start >= end) return;
+                    let target = n;
+                    if (end < target.textContent.length) target.splitText(end);
+                    if (start > 0) target = target.splitText(start);
+                    const span = makeSpan();
+                    target.parentNode.insertBefore(span, target);
+                    span.appendChild(target);
+                    created.push(span);
+                });
+                return created;
+            }
+
+            document.getElementById('hl-btn').addEventListener('click', () => {
+                if (!selectedRange) return;
+                wrapRange(selectedRange, () => { const s = document.createElement('span'); s.className = 'highlight'; s.title = 'Click to remove'; return s; });
+                window.getSelection().removeAllRanges(); hideToolbar();
+            });
+            document.getElementById('note-btn').addEventListener('click', () => {
+                if (!selectedRange) return;
+                const nid = 'note-' + Date.now();
+                const parts = wrapRange(selectedRange, () => {
+                    const s = document.createElement('span'); s.className = 'comment-highlight';
+                    s.dataset.noteId = nid; s.dataset.noteText = ''; return s;
+                });
+                window.getSelection().removeAllRanges(); hideToolbar();
+                if (parts.length) { renderNotes(); notesDrawer.classList.add('open'); }
+            });
+            function unwrapSpan(sp) {
+                const p = sp.parentNode; if (!p) return;
+                while (sp.firstChild) p.insertBefore(sp.firstChild, sp);
+                p.removeChild(sp); p.normalize();
+            }
+            passagePanels.forEach(pp => pp.addEventListener('click', (e) => {
+                if (window.getSelection().toString()) return;
+                const hl = e.target.closest('.highlight');
+                if (hl) { unwrapSpan(hl); return; }
+                const noteSp = e.target.closest('.comment-highlight');
+                if (noteSp) { renderNotes(); notesDrawer.classList.add('open'); }
+                const ev = e.target.closest('.ev-span');
+                if (ev && document.body.classList.contains('results-mode')) {
+                    document.querySelectorAll('.ev-span.active').forEach(el => el.classList.remove('active'));
+                    document.querySelectorAll('.ev-span[data-q="' + ev.dataset.q + '"]').forEach(s => s.classList.add('active'));
+                }
+            }));
+
+            function renderNotes() {
+                const seen = {}, groups = [];
+                document.querySelectorAll('.comment-highlight[data-note-id]').forEach(sp => {
+                    if (!seen[sp.dataset.noteId]) { seen[sp.dataset.noteId] = true; groups.push(sp.dataset.noteId); }
+                });
+                notesList.innerHTML = groups.length ? '' : '<p class="notes-empty">No notes yet.<br>Select any text in the passage and click <strong>Note</strong>.</p>';
+                groups.forEach(id => {
+                    const spans = Array.from(document.querySelectorAll('.comment-highlight[data-note-id="' + id + '"]'));
+                    const pn = spans[0].closest('.passage-panel').dataset.p;
+                    let quote = spans.map(s => s.textContent).join(' ').replace(/\s+/g, ' ').trim();
+                    if (quote.length > 130) quote = quote.slice(0, 130) + 'вЂ¦';
+                    const card = document.createElement('div'); card.className = 'note-card';
+                    const qEl = document.createElement('div'); qEl.className = 'note-card-quote'; qEl.textContent = 'P' + pn + ' В· вЂњ' + quote + 'вЂќ';
+                    qEl.onclick = () => { setPassage(+pn); setTimeout(() => spans[0].scrollIntoView({ behavior: 'smooth', block: 'center' }), 30); };
+                    const ta = document.createElement('textarea'); ta.placeholder = 'Write your note...'; ta.value = spans[0].dataset.noteText || '';
+                    ta.oninput = () => spans.forEach(s => s.dataset.noteText = ta.value);
+                    const foot = document.createElement('div'); foot.className = 'note-card-foot';
+                    const del = document.createElement('button'); del.type = 'button'; del.className = 'note-delete'; del.textContent = 'Delete';
+                    del.onclick = () => { spans.forEach(unwrapSpan); renderNotes(); };
+                    foot.appendChild(del); card.appendChild(qEl); card.appendChild(ta); card.appendChild(foot);
+                    notesList.appendChild(card);
+                });
+            }
+            document.getElementById('notes-open-btn').addEventListener('click', () => { renderNotes(); notesDrawer.classList.add('open'); });
+            document.getElementById('notes-close-btn').addEventListener('click', () => notesDrawer.classList.remove('open'));
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { notesDrawer.classList.remove('open'); confirmModal.classList.remove('open'); hubModal.classList.remove('open'); }
+            });
+
+            setPassage(1);
+            document.querySelector('.sub-q[data-go="1"]').classList.add('active');
+        })();
+    </script>
+</body>
+</html>
+

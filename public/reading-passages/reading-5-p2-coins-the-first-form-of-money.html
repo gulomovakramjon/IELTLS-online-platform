@@ -1,0 +1,1707 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reading 5 · P2 — Coins – the first form of money | BandPilot CDI</title>
+    <style>
+        :root {
+            --bg-page: #f7f6f2;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f1f0ea;
+            --bg-hover: #eae8e0;
+            --text-primary: #171717;
+            --text-secondary: #525252;
+            --text-muted: #737373;
+            --border-color: #e2e0d8;
+            --border-strong: #c8c5b9;
+            --accent: #14532d;
+            --accent-hover: #166534;
+            --accent-soft: #ecfdf5;
+            --accent-border: #86efac;
+            --warn-bg: #fef3c7;
+            --warn-text: #92400e;
+            --warn-border: #f59e0b;
+            --danger: #b91c1c;
+            --danger-soft: #fef2f2;
+            --danger-border: #fca5a5;
+            --blue: #1d4ed8;
+            --blue-soft: #eff6ff;
+            --hl-yellow: #fef08a;
+            --hl-green: #bbf7d0;
+            --hl-note: #dbeafe;
+            --hl-note-border: #3b82f6;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.12);
+            --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            --font-serif: Georgia, "Times New Roman", serif;
+            --base-size: 18px;
+        }
+
+        body.theme-dark {
+            --bg-page: #141517;
+            --bg-surface: #1d1f23;
+            --bg-subtle: #25282e;
+            --bg-hover: #2d3138;
+            --text-primary: #f3f4f6;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --border-color: #32363e;
+            --border-strong: #4b5563;
+            --accent: #22c55e;
+            --accent-hover: #16a34a;
+            --accent-soft: #132a1e;
+            --accent-border: #166534;
+            --warn-bg: #451a03;
+            --warn-text: #fcd34d;
+            --warn-border: #d97706;
+            --danger: #f87171;
+            --danger-soft: #3b171b;
+            --danger-border: #991b1b;
+            --blue: #60a5fa;
+            --blue-soft: #172554;
+            --hl-yellow: #854d0e;
+            --hl-green: #14532d;
+            --hl-note: #1e3a5f;
+            --hl-note-border: #60a5fa;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        body.size-sm { --base-size: 16px; }
+        body.size-md { --base-size: 18px; }
+        body.size-lg { --base-size: 20.5px; }
+        body.size-xl { --base-size: 23px; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html, body {
+            height: 100%;
+            font-family: var(--font-sans);
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            font-size: var(--base-size);
+            line-height: 1.65;
+            overflow: hidden;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        /* ── Header ── */
+        .header {
+            position: fixed; top: 0; left: 0; right: 0; height: 62px;
+            background: var(--bg-surface); border-bottom: 1px solid var(--border-color);
+            display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+            padding: 0 20px; z-index: 100; user-select: none;
+        }
+        .brand { display: flex; align-items: center; gap: 10px; justify-self: start; }
+        .brand-badge {
+            background: var(--accent); color: #ffffff; font-size: 12px; font-weight: 700;
+            letter-spacing: 0.06em; text-transform: uppercase; padding: 4px 10px; border-radius: 6px;
+        }
+        body.theme-dark .brand-badge { color: #052e16; }
+        .brand-title { font-size: 16px; font-weight: 700; color: var(--text-primary); }
+
+        .timer-group { display: flex; align-items: center; gap: 6px; justify-self: center; }
+        .timer-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 6px 14px; font-family: inherit;
+            font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums;
+            color: var(--text-primary); cursor: pointer;
+        }
+        .timer-btn:hover { background: var(--bg-hover); }
+        .timer-btn.paused { opacity: 0.6; }
+        .timer-btn.warning { color: var(--danger); border-color: var(--danger); }
+        .timer-label { font-size: 13px; font-weight: 500; color: var(--text-muted); }
+
+        .header-tools { display: flex; align-items: center; gap: 8px; justify-self: end; }
+        .tool-group {
+            display: inline-flex; align-items: center; background: var(--bg-subtle);
+            border: 1px solid var(--border-color); border-radius: 8px; padding: 2px;
+        }
+        .size-btn {
+            background: transparent; border: none; color: var(--text-secondary);
+            font-family: inherit; font-size: 13px; font-weight: 700; padding: 5px 9px;
+            border-radius: 6px; cursor: pointer;
+        }
+        .size-btn.active { background: var(--bg-surface); color: var(--accent); box-shadow: var(--shadow-sm); }
+
+        .icon-btn {
+            height: 36px; min-width: 36px; padding: 0 10px;
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 8px; color: var(--text-primary); font-family: inherit;
+            font-size: 13px; font-weight: 600; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .icon-btn:hover { background: var(--bg-subtle); }
+        .icon-btn svg { width: 17px; height: 17px; fill: currentColor; }
+
+        /* ── Mobile Pane Switcher ── */
+        .mobile-tabs {
+            display: none; background: var(--bg-surface); border-bottom: 1px solid var(--border-color);
+            padding: 8px 14px; gap: 8px; user-select: none;
+        }
+        .mobile-tab {
+            flex: 1; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-color);
+            background: var(--bg-subtle); color: var(--text-secondary); font-family: inherit;
+            font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        .mobile-tab.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+        body.theme-dark .mobile-tab.active { color: #052e16; }
+
+        /* ── Main Container ── */
+        .main-container {
+            position: fixed; top: 62px; bottom: 74px; left: 0; right: 0;
+            display: flex; flex-direction: column;
+        }
+        .part-banner {
+            background: var(--bg-subtle); border-bottom: 1px solid var(--border-color);
+            padding: 10px 24px; display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; flex-shrink: 0; font-size: 14px; color: var(--text-secondary); user-select: none;
+        }
+        .part-banner strong { color: var(--text-primary); }
+        .banner-tip { font-size: 13px; color: var(--text-muted); }
+
+        .panels-container { display: flex; flex: 1; min-height: 0; overflow: hidden; }
+        .passage-panel {
+            flex: 0 0 50%; min-width: 260px; overflow-y: auto;
+            padding: 28px 34px 56px; background: var(--bg-surface);
+        }
+        .questions-panel {
+            flex: 1; min-width: 280px; overflow-y: auto;
+            padding: 28px 34px 64px; background: var(--bg-page);
+        }
+
+        /* ── Resizer ── */
+        .resizer {
+            position: relative; width: 14px; flex-shrink: 0; cursor: col-resize;
+            background: var(--bg-subtle); border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color); user-select: none; touch-action: none;
+        }
+        .resizer::after {
+            content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 4px; height: 36px; border-radius: 99px; background: var(--border-strong);
+        }
+        .resizer:hover::after, body.resizing .resizer::after { background: var(--accent); }
+        body.resizing, body.resizing * { user-select: none !important; cursor: col-resize !important; }
+
+        /* ── Passage Typography ── */
+        .passage-kicker {
+            font-size: 13px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.08em; color: var(--accent); margin-bottom: 6px;
+        }
+        .passage-title {
+            font-family: var(--font-serif); font-size: 1.65em; font-weight: 700;
+            line-height: 1.25; letter-spacing: -0.015em; margin-bottom: 22px;
+        }
+        .passage-text p {
+            font-size: 1em; line-height: 1.85; margin-bottom: 1.15em; max-width: 68ch;
+        }
+        .para-tag {
+            display: inline-block; font-family: var(--font-sans); font-size: 11px; font-weight: 800;
+            color: var(--text-muted); background: var(--bg-subtle); border: 1px solid var(--border-color);
+            padding: 1px 6px; border-radius: 4px; margin-right: 6px; vertical-align: middle;
+        }
+
+        /* Evidence Highlight in Passage (Revealed after submission) */
+        .ev-span { border-radius: 3px; padding: 0 2px; transition: background-color 0.25s, box-shadow 0.25s; }
+        body.results-mode .ev-span { background: var(--hl-green); border-bottom: 2px solid var(--accent); cursor: pointer; }
+        body.results-mode .ev-span.active { background: #fde047; color: #111; box-shadow: 0 0 0 2px #ca8a04; }
+        .ev-q { display: none; }
+        body.results-mode .ev-q {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 18px; height: 18px; padding: 0 4px; border-radius: 99px;
+            background: var(--accent); color: #fff; font-family: var(--font-sans);
+            font-size: 10px; font-weight: 800; vertical-align: super; margin-right: 3px;
+        }
+        body.theme-dark.results-mode .ev-q { color: #052e16; }
+
+        /* ── Question Blocks ── */
+        .q-group {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 24px 26px; margin-bottom: 26px; box-shadow: var(--shadow-sm);
+        }
+        .q-group-header { font-size: 1.1em; font-weight: 700; margin-bottom: 8px; }
+        .q-instruction {
+            font-size: 0.92em; color: var(--text-secondary); background: var(--bg-subtle);
+            border-left: 3px solid var(--accent); padding: 12px 16px;
+            border-radius: 0 8px 8px 0; margin-bottom: 22px; line-height: 1.55;
+        }
+        .q-instruction p + p { margin-top: 6px; }
+
+        .tf-question { padding: 16px 0; border-bottom: 1px solid var(--border-color); }
+        .tf-question:last-child { border-bottom: none; padding-bottom: 4px; }
+        .tf-question-line { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+        .q-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            min-width: 30px; height: 30px; border-radius: 7px; background: var(--bg-subtle);
+            border: 1px solid var(--border-color); font-size: 14px; font-weight: 700;
+            flex-shrink: 0; margin-top: 2px;
+        }
+        .tf-question.answered .q-badge { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+        .tf-question.is-correct .q-badge { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .tf-question.is-wrong .q-badge { background: var(--danger); border-color: var(--danger); color: #fff; }
+
+        .tf-options { display: flex; flex-wrap: wrap; gap: 10px; padding-left: 42px; }
+        .tf-option {
+            display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px;
+            border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-surface);
+            font-size: 0.88em; font-weight: 600; cursor: pointer;
+        }
+        .tf-option:hover { background: var(--bg-subtle); }
+        .tf-option:has(input:checked) { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+        .tf-option.opt-correct { background: var(--accent-soft) !important; border-color: var(--accent) !important; color: var(--accent) !important; }
+        .tf-option.opt-wrong { background: var(--danger-soft) !important; border-color: var(--danger) !important; color: var(--danger) !important; }
+        .tf-option input[type="radio"] { accent-color: var(--accent); width: 16px; height: 16px; }
+
+        .review-hint {
+            display: none; margin: 10px 0 0 42px; font-size: 0.8em;
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            border-radius: 8px; padding: 6px 12px; color: var(--text-secondary);
+        }
+        body.results-mode .review-hint { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .ev-jump-btn {
+            background: var(--accent); color: #fff; border: none; border-radius: 6px;
+            padding: 3px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        body.theme-dark .ev-jump-btn { color: #052e16; }
+
+        /* ── Notes Completion ── */
+        .notes-card { font-size: 1em; line-height: 2; }
+        .notes-title {
+            font-family: var(--font-serif); font-size: 1.2em; font-weight: 700;
+            text-align: center; padding-bottom: 12px; margin-bottom: 18px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .notes-heading { font-size: 0.96em; font-weight: 700; color: var(--accent); margin: 22px 0 8px; }
+        .notes-card ul { list-style: disc; padding-left: 26px; }
+        .notes-card li { margin-bottom: 12px; line-height: 1.95; }
+
+        .input-wrap { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; flex-wrap: wrap; }
+        .answer-input {
+            width: 180px; height: 36px; padding: 4px 12px; margin: 0 2px;
+            border: 1.5px solid var(--border-strong); border-radius: 7px;
+            background: var(--bg-surface); color: var(--text-primary);
+            font-family: inherit; font-size: 0.95em; font-weight: 600; text-align: center;
+        }
+        .answer-input:focus { outline: none; border-color: var(--accent); }
+        .answer-input.word-warn { border-color: var(--warn-border); background: var(--warn-bg); }
+        .answer-input.correct-inp { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+        .answer-input.wrong-inp { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+        .inline-correct { color: var(--accent); font-weight: 800; font-size: 0.85em; margin-left: 4px; }
+        .warn-tag {
+            display: none; font-size: 12px; font-weight: 700; color: var(--warn-text);
+            background: var(--warn-bg); padding: 2px 7px; border-radius: 5px; line-height: 1.4;
+        }
+        .warn-tag.visible { display: inline-block; }
+
+        /* ── Highlights & Notes ── */
+        .highlight { background-color: var(--hl-yellow); border-radius: 2px; padding: 0 1px; cursor: pointer; }
+        .comment-highlight { background-color: var(--hl-note); border-bottom: 2px solid var(--hl-note-border); border-radius: 2px; padding: 0 1px; cursor: pointer; }
+        .selection-toolbar {
+            position: fixed; display: none; align-items: center; gap: 4px;
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 10px; box-shadow: var(--shadow-md); padding: 5px; z-index: 1500;
+        }
+        .selection-toolbar button {
+            display: inline-flex; align-items: center; gap: 6px; background: none; border: none;
+            color: var(--text-primary); padding: 6px 12px; border-radius: 7px;
+            font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+        }
+        .selection-toolbar button:hover { background: var(--bg-subtle); }
+        .selection-toolbar svg { width: 15px; height: 15px; fill: currentColor; }
+
+        /* ── Notes Drawer ── */
+        .notes-drawer {
+            position: fixed; top: 0; right: 0; bottom: 0; width: 350px; max-width: 92vw;
+            background: var(--bg-surface); border-left: 1px solid var(--border-color);
+            box-shadow: -8px 0 28px rgba(0, 0, 0, 0.15); z-index: 2500;
+            display: flex; flex-direction: column; transform: translateX(105%); transition: transform 0.25s ease;
+        }
+        .notes-drawer.open { transform: translateX(0); }
+        .notes-drawer-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 18px; border-bottom: 1px solid var(--border-color);
+        }
+        .notes-list { flex: 1; overflow-y: auto; padding: 14px; }
+        .notes-empty { color: var(--text-muted); font-size: 14px; text-align: center; margin-top: 28px; }
+        .note-card { background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+        .note-card-quote { font-size: 13.5px; font-style: italic; color: var(--text-secondary); margin-bottom: 8px; cursor: pointer; }
+        .note-card textarea {
+            width: 100%; min-height: 70px; resize: vertical; border: 1px solid var(--border-strong);
+            border-radius: 7px; padding: 8px 10px; font-family: inherit; font-size: 14px;
+            background: var(--bg-surface); color: var(--text-primary);
+        }
+        .note-card-foot { display: flex; justify-content: flex-end; margin-top: 6px; }
+        .note-delete { background: none; border: none; color: var(--danger); font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px 8px; }
+
+        /* ── Bottom Navigation ── */
+        .nav-row {
+            position: fixed; bottom: 0; left: 0; right: 0; height: 74px;
+            background: var(--bg-surface); border-top: 1px solid var(--border-color);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 20px; gap: 14px; z-index: 100; user-select: none;
+        }
+        .nav-questions { display: flex; align-items: center; gap: 6px; overflow-x: auto; padding: 4px 2px; }
+        .nav-meta { font-size: 14px; font-weight: 700; color: var(--text-secondary); margin-right: 8px; white-space: nowrap; }
+        .sub-q {
+            width: 34px; height: 34px; border-radius: 7px; border: 1px solid var(--border-color);
+            background: var(--bg-surface); color: var(--text-primary); font-family: inherit;
+            font-size: 14px; font-weight: 600; cursor: pointer; flex-shrink: 0;
+        }
+        .sub-q.answered { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+        .sub-q.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+        .sub-q.correct { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+        .sub-q.wrong { background: var(--danger); border-color: var(--danger); color: #ffffff; }
+        body.theme-dark .sub-q.active, body.theme-dark .sub-q.correct { color: #052e16; }
+
+        .nav-right-btns { display: flex; align-items: center; gap: 10px; }
+        .hub-open-btn {
+            display: none; background: var(--blue); color: #fff; border: none;
+            border-radius: 9px; padding: 11px 18px; font-family: inherit;
+            font-size: 14.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+        }
+        body.results-mode .hub-open-btn { display: inline-flex; align-items: center; gap: 6px; }
+        .submit-btn {
+            background: var(--accent); color: #ffffff; border: none; border-radius: 9px;
+            padding: 11px 22px; font-family: inherit; font-size: 15px; font-weight: 700;
+            cursor: pointer; white-space: nowrap;
+        }
+        body.theme-dark .submit-btn { color: #052e16; }
+
+        /* ── Modals & Analysis Hub Overlay ── */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, 0.58);
+            display: none; align-items: center; justify-content: center;
+            padding: 20px; z-index: 3000;
+        }
+        .modal-overlay.open { display: flex; }
+        .modal-card {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 14px; width: 100%; max-width: 520px; max-height: 88vh;
+            overflow-y: auto; padding: 26px 28px; box-shadow: var(--shadow-md);
+        }
+        .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+        .modal-head h2 { font-size: 20px; font-weight: 700; }
+        .modal-close { background: none; border: none; font-size: 26px; line-height: 1; color: var(--text-muted); cursor: pointer; }
+        .modal-desc { font-size: 15px; color: var(--text-secondary); line-height: 1.55; margin-bottom: 18px; }
+        .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+        .btn-secondary {
+            background: var(--bg-subtle); color: var(--text-primary);
+            border: 1px solid var(--border-color); border-radius: 8px;
+            padding: 9px 15px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+        }
+        .btn-primary {
+            background: var(--accent); color: #ffffff; border: none; border-radius: 8px;
+            padding: 9px 17px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+        }
+        body.theme-dark .btn-primary { color: #052e16; }
+
+        /* ── Fullscreen Analysis Hub ── */
+        .hub-box {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-radius: 16px; width: min(1060px, 97vw); height: 90vh;
+            display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-md);
+        }
+        .hub-head {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 14px 22px; border-bottom: 1px solid var(--border-color); flex-shrink: 0;
+        }
+        .hub-head-title { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
+        .hub-tabs {
+            display: flex; gap: 6px; padding: 10px 20px; border-bottom: 1px solid var(--border-color);
+            background: var(--bg-subtle); flex-wrap: wrap; flex-shrink: 0;
+        }
+        .hub-tab {
+            border: 1px solid var(--border-color); background: var(--bg-surface);
+            color: var(--text-secondary); padding: 7px 14px; border-radius: 99px;
+            font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+        }
+        .hub-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+        body.theme-dark .hub-tab.active { color: #052e16; }
+        .hub-body { flex: 1; overflow-y: auto; padding: 22px 24px 36px; font-size: 15.5px; }
+
+        /* Overview Ring & Stats */
+        .ov-hero { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
+        .score-ring {
+            width: 112px; height: 112px; border-radius: 50%; flex-shrink: 0;
+            background: conic-gradient(var(--accent) calc(var(--pct) * 1%), var(--bg-subtle) 0);
+            display: grid; place-items: center;
+        }
+        .score-ring-inner {
+            width: 86px; height: 86px; border-radius: 50%; background: var(--bg-surface);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .score-ring-inner b { font-size: 22px; line-height: 1.1; }
+        .score-ring-inner span { font-size: 11px; color: var(--text-muted); font-weight: 700; }
+
+        .stat-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 12px; margin-bottom: 18px;
+        }
+        .stat-tile {
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            border-radius: 10px; padding: 12px 14px;
+        }
+        .stat-tile .lbl { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .stat-tile .val { font-size: 20px; font-weight: 800; margin-top: 2px; }
+
+        .q-chip-row { display: flex; flex-wrap: wrap; gap: 7px; margin: 14px 0 22px; }
+        .q-chip {
+            border: none; border-radius: 99px; padding: 5px 12px; font-size: 13px;
+            font-weight: 700; color: #fff; cursor: pointer;
+        }
+        .q-chip.ok { background: var(--accent); }
+        .q-chip.bad { background: var(--danger); }
+
+        .hub-table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin-top: 10px; }
+        .hub-table th, .hub-table td { border: 1px solid var(--border-color); padding: 9px 12px; text-align: left; vertical-align: top; }
+        .hub-table th { background: var(--bg-subtle); font-size: 13px; color: var(--text-secondary); }
+        .res-ok { color: var(--accent); font-weight: 700; }
+        .res-bad { color: var(--danger); font-weight: 700; }
+
+        /* Analysis Cards */
+        .ana-card {
+            background: var(--bg-surface); border: 1px solid var(--border-color);
+            border-left: 5px solid var(--accent); border-radius: 10px;
+            padding: 16px 18px; margin-bottom: 14px;
+        }
+        .ana-card.bad { border-left-color: var(--danger); }
+        .ana-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+        .tag {
+            display: inline-block; font-size: 11.5px; font-weight: 700;
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            color: var(--text-secondary); border-radius: 99px; padding: 2px 9px; margin-right: 4px;
+        }
+        .pill-ok { background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
+        .pill-bad { background: var(--danger); color: #fff; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 99px; }
+        .x2-grid {
+            display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border-color);
+            border-radius: 8px; overflow: hidden; margin: 10px 0; font-size: 14px;
+        }
+        .x2-grid > div { padding: 10px 12px; background: var(--bg-subtle); }
+        .x2-grid > div + div { border-left: 1px solid var(--border-color); font-style: italic; background: var(--bg-surface); }
+        .x2-grid small { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; color: var(--text-muted); font-style: normal; margin-bottom: 3px; }
+        .trap-note { font-size: 13.5px; background: var(--warn-bg); color: var(--warn-text); padding: 8px 12px; border-radius: 7px; margin-top: 8px; }
+
+        /* Paraphrase Drilling Map */
+        .dm-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+        .dm-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .dm-table th, .dm-table td { border: 1.5px solid var(--border-strong); padding: 11px 14px; vertical-align: top; font-size: 15px; }
+        .dm-table th { background: var(--bg-subtle); font-size: 13px; text-transform: uppercase; }
+        .dm-table td.r { font-style: italic; }
+        .dm-table td.r.hid { cursor: pointer; background: var(--bg-subtle); }
+        .dm-table td.r.hid .rv { display: none; }
+        .dm-table td.r .ph { display: none; font-style: normal; font-size: 13px; color: var(--text-muted); }
+        .dm-table td.r.hid .ph { display: block; }
+        .dm-table mark { background: #fef08a; color: #111; padding: 0 3px; border-radius: 2px; }
+        .mini-btn {
+            border: 1px solid var(--border-strong); background: var(--bg-surface);
+            color: var(--text-primary); border-radius: 6px; padding: 3px 9px;
+            font-size: 12px; font-weight: 700; cursor: pointer; margin-right: 4px; margin-top: 6px;
+        }
+        .mini-btn.known { background: var(--accent); color: #fff; border-color: var(--accent); }
+        .mini-btn.rev { background: var(--warn-border); color: #111; border-color: var(--warn-border); }
+
+        /* Vocab Flip Cards */
+        .vocab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+        .v-card {
+            background: var(--bg-subtle); border: 1px solid var(--border-color);
+            border-radius: 10px; padding: 14px; cursor: pointer;
+        }
+        .v-card .v-back { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-strong); font-size: 14px; }
+        .v-card.open .v-back { display: block; }
+
+        .toast {
+            position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(16px);
+            background: #111827; color: #fff; padding: 10px 18px; border-radius: 99px;
+            font-size: 14px; font-weight: 600; opacity: 0; pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s; z-index: 4000;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+        @keyframes flash { 0% { background-color: var(--accent-soft); } 100% { background-color: transparent; } }
+        .flash { animation: flash 0.9s ease-out; }
+
+        @media (max-width: 900px) {
+            .header { grid-template-columns: auto 1fr auto; padding: 0 12px; gap: 8px; }
+            .brand-title, .timer-label, .banner-tip, .btn-text-hide { display: none; }
+            .mobile-tabs { display: flex; }
+            .part-banner { padding: 8px 14px; font-size: 13px; }
+            .resizer { display: none; }
+            .passage-panel, .questions-panel { flex: 1 1 100% !important; width: 100%; padding: 20px 18px 48px; display: none; }
+            .passage-panel.mobile-active, .questions-panel.mobile-active { display: block; }
+            .tf-options, .review-hint { padding-left: 0; margin-left: 0; }
+            .x2-grid { grid-template-columns: 1fr; }
+            .x2-grid > div + div { border-left: none; border-top: 1px solid var(--border-color); }
+            .nav-row { padding: 0 12px; gap: 8px; }
+            .nav-meta { display: none; }
+            .submit-btn, .hub-open-btn { padding: 10px 13px; font-size: 13.5px; }
+        }
+
+        /* ── 3-Passage Pack Extensions ── */
+        .pv-hidden { display: none !important; }
+        .p-switch { display: inline-flex; align-items: center; gap: 2px; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 2px; }
+        .p-btn {
+            background: transparent; border: none; color: var(--text-secondary); font-family: inherit;
+            font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap;
+        }
+        .p-btn:hover { background: var(--bg-subtle); }
+        .p-btn.active { background: var(--accent); color: #ffffff; }
+        body.theme-dark .p-btn.active { color: #052e16; }
+        .p-btn .pc { font-weight: 600; opacity: 0.8; margin-left: 4px; }
+        .passage-text h3.p-sub { font-family: var(--font-serif); font-size: 1.05em; margin: 1.2em 0 0.5em; }
+        .passage-text table { border-collapse: collapse; margin: 0 0 1.15em; font-size: 0.92em; }
+        .passage-text th, .passage-text td { border: 1px solid var(--border-strong); padding: 6px 10px; text-align: left; }
+        .passage-text .fig { margin: 0 0 1.15em; font-size: 0.92em; background: var(--bg-subtle); border: 1px solid var(--border-color); border-radius: 8px; padding: 12px 16px; }
+        .tf-options.stack { flex-direction: column; align-items: flex-start; }
+        .tf-options.stack .tf-option { font-size: 0.92em; font-weight: 500; }
+        .tf-options.stack .tf-option b { margin-right: 4px; }
+        .tf-option input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; }
+        .opt-box { background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 10px; padding: 12px 16px; margin: 0 0 14px; font-size: 0.94em; line-height: 1.6; }
+        .opt-box .opt-title { font-weight: 700; margin-bottom: 4px; color: var(--accent); }
+        .opt-box div.o b { display: inline-block; min-width: 28px; font-weight: 800; }
+        .sel-input {
+            height: 36px; padding: 4px 10px; border: 1.5px solid var(--border-strong); border-radius: 7px;
+            background: var(--bg-surface); color: var(--text-primary); font-family: inherit; font-size: 0.92em; font-weight: 600; min-width: 90px;
+        }
+        .sel-input:focus { outline: none; border-color: var(--accent); }
+        .sel-input.correct-inp { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+        .sel-input.wrong-inp { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
+        .gap-table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; }
+        .gap-table th, .gap-table td { border: 1px solid var(--border-strong); padding: 8px 12px; text-align: left; vertical-align: middle; }
+        .gap-table th { background: var(--bg-subtle); font-size: 0.9em; }
+        .notes-card p.gap-p { margin-bottom: 12px; line-height: 1.95; }
+        .nav-sep { width: 1px; height: 24px; background: var(--border-strong); margin: 0 4px; flex-shrink: 0; }
+        .nav-ptag { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; flex-shrink: 0; margin-right: 2px; }
+        .pf-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+        .pf-bar .hub-tab { padding: 5px 12px; font-size: 13px; }
+        .pf-bar .hub-tab.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+        body.theme-dark .pf-bar .hub-tab.active { color: #0b1220; }
+        .p-card { margin-bottom: 18px; }
+        .p-card-title { font-size: 14px; font-weight: 800; color: var(--text-secondary); margin: 6px 0; text-transform: uppercase; letter-spacing: 0.04em; }
+        @media (max-width: 900px) {
+            .part-banner { flex-wrap: wrap; }
+            .p-btn { padding: 5px 8px; font-size: 12px; }
+            .nav-ptag { display: none; }
+        }
+
+    </style>
+</head>
+<body class="size-md">
+
+    <!-- Header -->
+    <header class="header">
+        <div class="brand">
+            <span class="brand-badge" id="brand-badge">Passage 1</span>
+            <span class="brand-title">IELTS Reading Test В· BandPilot CDI</span>
+        </div>
+
+        <div class="timer-group">
+            <button type="button" class="timer-btn" id="timer-btn" title="Click to pause or resume">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
+                    <path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
+                </svg>
+                <span id="timer-display">60:00</span>
+                <span class="timer-label" id="timer-label">left</span>
+            </button>
+            <button type="button" class="icon-btn" id="timer-reset-btn" title="Reset 60-minute timer" aria-label="Reset timer">
+                <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-8 8s3.58 8 8 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+            </button>
+        </div>
+
+        <div class="header-tools">
+            <div class="tool-group" role="group" aria-label="Text size">
+                <button type="button" class="size-btn" data-size="sm">A-</button>
+                <button type="button" class="size-btn active" data-size="md">A</button>
+                <button type="button" class="size-btn" data-size="lg">A+</button>
+                <button type="button" class="size-btn" data-size="xl">A++</button>
+            </div>
+            <button type="button" class="icon-btn" id="notes-open-btn" title="Open Notes">
+                <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z"/></svg>
+                <span class="btn-text-hide">Notes</span>
+            </button>
+            <button type="button" class="icon-btn" id="theme-btn" title="Toggle Dark/Light Theme" aria-label="Toggle Theme">
+                <svg id="theme-icon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        <div class="part-banner">
+            <div id="banner-text"></div>
+            <div class="p-switch" id="p-switch" role="tablist" aria-label="Passage switcher"></div>
+            <div class="banner-tip">Tip: Select any text in the passage to highlight or add a note.</div>
+        </div>
+
+        <div class="mobile-tabs">
+            <button type="button" class="mobile-tab active" data-pane="passage">Passage</button>
+            <button type="button" class="mobile-tab" data-pane="questions">Questions (<span id="mobile-count">0</span>/<span id="mobile-total">13</span>)</button>
+        </div>
+
+        <div class="panels-container" id="panels-container">
+            <!-- Passage panels, resizer and question panels are rendered by JS -->
+            <div class="resizer" id="resizer" title="Drag to resize panels (double-click to reset)"></div>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="nav-row" aria-label="Question Navigation">
+        <div class="nav-questions" id="nav-questions">
+            <span class="nav-meta"><span id="answered-count">0</span> / 40 answered</span>
+        </div>
+        <div class="nav-right-btns">
+            <button type="button" class="hub-open-btn" id="hub-open-btn">рџ“Љ Analysis Hub</button>
+            <button type="button" class="submit-btn" id="submit-btn">Finish &amp; Check Answers</button>
+        </div>
+    </nav>
+
+    <!-- Selection Toolbar -->
+    <div id="selectionToolbar" class="selection-toolbar" role="toolbar">
+        <button type="button" id="hl-btn">
+            <svg viewBox="0 0 24 24"><path d="M17.75 7L14 3.25l-10 10V17h3.75l10-10zm2.96-2.96c.39-.39.39-1.02 0-1.41L18.37.29c-.39-.39-1.02-.39-1.41 0L15 2.25 18.75 6l1.96-1.96z"/><path d="M2 20h20v3H2z"/></svg>
+            Highlight
+        </button>
+        <button type="button" id="note-btn">
+            <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+            Note
+        </button>
+    </div>
+
+    <!-- Notes Drawer -->
+    <aside id="notesDrawer" class="notes-drawer" aria-label="My Notes">
+        <div class="notes-drawer-head">
+            <h3>My Notes</h3>
+            <button type="button" class="modal-close" id="notes-close-btn" aria-label="Close Notes">&times;</button>
+        </div>
+        <div class="notes-list" id="notesList">
+            <p class="notes-empty">No notes yet.<br>Select any text in the passage and click <strong>Note</strong>.</p>
+        </div>
+    </aside>
+
+    <!-- Confirm Submit Modal -->
+    <div id="confirm-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="modal-card" style="max-width:440px;">
+            <div class="modal-head">
+                <h2>Finish &amp; Reveal Analysis?</h2>
+                <button type="button" class="modal-close" id="confirm-close">&times;</button>
+            </div>
+            <p class="modal-desc" id="confirm-text">Are you sure you want to submit your test?</p>
+            <div class="modal-actions">
+                <button type="button" class="btn-secondary" id="confirm-cancel">Continue Working</button>
+                <button type="button" class="btn-primary" id="confirm-ok">Submit &amp; Open Analysis Hub</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fullscreen Answer Announcement & Analysis Hub -->
+    <div id="hub-modal" class="modal-overlay" role="dialog" aria-modal="true">
+        <div class="hub-box">
+            <div class="hub-head">
+                <div class="hub-head-title">
+                    <span class="brand-badge">Analysis Hub</span>
+                    <span id="hub-pack-title">IELTS Reading Pack 1 — Full Test Breakdown</span>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <button type="button" class="btn-secondary" id="hub-copy-btn">Copy Report</button>
+                    <button type="button" class="btn-secondary" id="hub-dl-btn">Download .txt</button>
+                    <button type="button" class="modal-close" id="hub-close">&times;</button>
+                </div>
+            </div>
+            <div class="hub-tabs" id="hub-tabs"></div>
+            <div class="hub-body" id="hub-body"></div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Copied to clipboard</div>
+
+    <script>
+        const PACK = { passages: [null], answers: {}, meta: { num: 2, title: 'Reading 5 · P2 — Coins – the first form of money', subtitle: 'Q14–26 · Single Passage Practice', storageKey: 'bp-reading-5-p2' } };
+PACK.passages[0] = {
+  n: 1, range: [14, 26],
+  title: 'Coins – the first form of money',
+  paras: [
+    { tag: 'A', html: 'Few people pay much attention to coins; we take them for granted. Since the advent of paper currency and the abandonment of a monetary system based on intrinsic or actual value, they have been demoted to the status of change: what is left when you have paid for something with \'paper\' money. <span class="ev-span" data-q="14">There is even a belief that they will one day be obsolete, as will paper or plastic notes, and money will at last have achieved the pure status of a mathematical formulation, a system of electronic credits and debits.</span>' },
+    { tag: 'B', html: 'In the modern media environment, the sheer number of visual images is overwhelming, but it makes one stop to think that <span class="ev-span" data-q="15">coins are among the most durable of our artefacts, and future archaeologists will scrutinise coins in order to learn about their distant ancestors. This is exactly the way ancient coins have informed us for over four millennia. There are thousands of different coins, each designed to carry meaning as well as value, tiny but rich sources of documentary evidence about events and cultural attitudes</span>, frequently produced with exquisite craftsmanship.' },
+    { tag: 'C', html: 'Coins in Europe date from 2,500 to 2,700 years ago, and seem to have originated in <span class="ev-span" data-q="24">the ancient kingdom of Lydia, in what is now Turkey</span>. <span class="ev-span" data-q="21">Before coins, trade was based on barter: the direct trade of commodities.</span> Barter required the physical presence of both commodities that were being traded. <span class="ev-span" data-q="16">Metal coins were far more portable, and not subject to the same spoilage on long sea journeys as a commodity like grain might be if it became wet.</span> However, they could also be accumulated, and these hoards could be stolen. Coins were therefore a temptation to criminals. The Greeks, however, were the first to realise the full potential of the new invention. They were a trading people of seafarers. Their civilisation, which was composed of dozens of city-states, was highly decentralised. Despite the potential for theft, the Greeks realised that they could benefit enormously from a system that used coins, because it meant that they no longer had to carry goods with them to barter.' },
+    { tag: 'D', html: '<span class="ev-span" data-q="22">The earliest coins were made from electrum, a natural alloy of gold and silver.</span> Their value was determined by their weight, so every coin was slightly different. Over time, rulers began stamping coins with official marks to guarantee their weight and purity. This innovation was crucial because it meant that users did not need to weigh each coin themselves. The stamp served as a promise from the issuing authority, and coins that carried a ruler\'s image or symbol were trusted more widely. <span class="ev-span" data-q="17">Consistency in weight and design became a hallmark of stable economies, while frequently changing designs often indicated political instability or economic difficulty.</span>' },
+    { tag: 'E', html: 'As coinage spread across the ancient world, different civilisations added their own innovations. The Greeks introduced the practice of issuing coins in three metals: gold, silver, and bronze. Silver became the most common medium for everyday transactions, while gold was reserved for larger payments and state treasuries. <span class="ev-span" data-q="18">Greek city-states each produced their own distinctive coins, often featuring the patron god or goddess of the city. Athens, for example, issued coins showing the goddess Athena on one side and her sacred <span class="ev-span" data-q="23">owl</span> on the reverse. These \'owls\' became the first international currency</span>, accepted throughout the Mediterranean world because of Athens\' dominant trading position.' },
+    { tag: 'F', html: 'The Romans took coinage to an unprecedented scale. Under the Roman Empire, a unified currency system operated from Britain to North Africa and from Spain to the Middle East. <span class="ev-span" data-q="19"><span class="ev-span" data-q="25">Roman coins carried the portrait of the reigning emperor, along with inscriptions proclaiming his titles and achievements.</span></span> This was a powerful tool of propaganda, spreading the emperor\'s image to every corner of the empire. The Romans also introduced the practice of issuing special coins to commemorate victories, building projects, and imperial anniversaries. These commemorative coins provide modern historians with a detailed timeline of Roman political and military history.' },
+    { tag: 'G', html: '<span class="ev-span" data-q="20">Despite predictions of their demise, coins have proven remarkably resilient. Even in an age of digital payments, contactless cards, and cryptocurrencies, coins continue to be produced and used around the world.</span> They remain essential for small transactions, vending machines, and parking meters. Moreover, <span class="ev-span" data-q="26">collecting coins – numismatics – has become a global hobby</span>, with rare coins fetching enormous sums at auction. The study of coins continues to provide valuable insights into economic history, political propaganda, and artistic trends. It seems that, for the foreseeable future, the humble coin is unlikely to disappear entirely.' }
+  ],
+  groups: [
+    { kind: 'match', from: 14, to: 20, label: 'Matching Headings',
+      instr: '<p>Reading Passage 2 has seven paragraphs, <strong>A–G</strong>.</p><p>Choose the correct heading for each paragraph from the list of headings below.</p><p><em>NB: You may use any heading more than once.</em></p>',
+      optTitle: 'List of Headings',
+      options: [
+        { k: 'i', t: 'Training coin makers' },
+        { k: 'ii', t: 'A form of regional promotion' },
+        { k: 'iii', t: 'More gold than silver in Greece' },
+        { k: 'iv', t: 'Calculating what a coin was worth' },
+        { k: 'v', t: 'A simpler, more efficient way of trading' },
+        { k: 'vi', t: 'Putting a face to famous historical names' },
+        { k: 'vii', t: 'An uncertain future' },
+        { k: 'viii', t: 'Careless workmanship caused breakages' },
+        { k: 'ix', t: 'Unchanging coins signalled trustworthiness' },
+        { k: 'x', t: 'Reading the writing on coins' },
+        { k: 'xi', t: 'Significant records of past societies' }
+      ],
+      items: [
+        { q: 14, text: 'Paragraph A' },
+        { q: 15, text: 'Paragraph B' },
+        { q: 16, text: 'Paragraph C' },
+        { q: 17, text: 'Paragraph D' },
+        { q: 18, text: 'Paragraph E' },
+        { q: 19, text: 'Paragraph F' },
+        { q: 20, text: 'Paragraph G' }
+      ] },
+    { kind: 'gap', from: 21, to: 23, label: 'Sentence Completion', maxWords: 2,
+      instr: '<p>Complete the sentences below.</p><p>Choose <strong>NO MORE THAN TWO WORDS</strong> from the passage for each answer.</p>',
+      body: '<ul>' +
+        '<li>Before the invention of coins, trade was conducted through a system called {{21}}.</li>' +
+        '<li>The earliest coins were made from a natural alloy of gold and silver known as {{22}}.</li>' +
+        '<li>The coins of Athens featuring Athena and her sacred {{23}} became the first international currency.</li>' +
+      '</ul>' },
+    { kind: 'tfng', from: 24, to: 26, label: 'T/F/NG',
+      instr: '<p>Do the following statements agree with the information given in Reading Passage 2?</p><p>Choose <strong>TRUE</strong> if the statement agrees with the information, <strong>FALSE</strong> if the statement contradicts the information, or <strong>NOT GIVEN</strong> if there is no information on this.</p>',
+      items: [
+        { q: 24, text: 'The ancient kingdom of Lydia was located in what is now modern-day Greece.' },
+        { q: 25, text: 'Roman coins often carried inscriptions that promoted the emperor\'s achievements.' },
+        { q: 26, text: 'The study of coins is known as numismatics.' }
+      ] }
+  ],
+  drill: [
+    { q: 'Q14', l: 'An <mark>uncertain future</mark>', r: 'belief that they will <b>one day be obsolete</b>, replaced by electronic credits' },
+    { q: 'Q15', l: '<mark>Significant records</mark> of past societies', r: 'rich sources of <b>documentary evidence</b> about events and cultural attitudes' },
+    { q: 'Q16', l: 'A <mark>simpler, more efficient way</mark> of trading', r: 'more <b>portable</b>, no spoilage, no longer had to carry goods to barter' },
+    { q: 'Q17', l: '<mark>Unchanging coins</mark> signalled <mark>trustworthiness</mark>', r: '<b>Consistency</b> in weight and design became a hallmark of <b>stable economies</b>' },
+    { q: 'Q18', l: 'A form of <mark>regional promotion</mark>', r: 'city-states produced distinctive coins featuring the <b>patron god or goddess of the city</b>' },
+    { q: 'Q19', l: '<mark>Putting a face</mark> to famous historical names', r: 'carried the <b>portrait of the reigning emperor</b>, spreading his image' },
+    { q: 'Q20', l: 'An <mark>uncertain future</mark> (again)', r: 'Despite <b>predictions of their demise</b>, coins remain essential' },
+    { q: 'Q25', l: '<mark>promoted</mark> the emperor\'s achievements', r: 'inscriptions <b>proclaiming his titles and achievements</b> (tool of propaganda)' }
+  ],
+  vocab: [
+    { w: 'intrinsic', pos: 'adj', def: 'Belonging naturally to something; inherent rather than assigned.', syn: 'inherent, built-in, essential' },
+    { w: 'obsolete', pos: 'adj', def: 'No longer produced or used; out of date.', syn: 'outdated, archaic, superseded' },
+    { w: 'artefacts', pos: 'noun', def: 'Objects made by humans, typically of historical or cultural interest.', syn: 'relics, antiquities, historical objects' },
+    { w: 'scrutinise', pos: 'verb', def: 'To examine or inspect closely and thoroughly.', syn: 'inspect, examine closely, study' },
+    { w: 'barter', pos: 'noun', def: 'Direct exchange of goods or services without using money.', syn: 'direct trade, swap, exchange' },
+    { w: 'alloy', pos: 'noun', def: 'A metal made by combining two or more metallic elements.', syn: 'mixture, blend, compound' },
+    { w: 'propaganda', pos: 'noun', def: 'Information used to promote a political cause or leader.', syn: 'publicity, promotion, messaging' },
+    { w: 'commemorate', pos: 'verb', def: 'To honour and preserve the memory of an event or person.', syn: 'celebrate, memorialise, mark' },
+    { w: 'resilient', pos: 'adj', def: 'Able to withstand or recover quickly from difficult conditions.', syn: 'durable, tough, enduring' },
+    { w: 'numismatics', pos: 'noun', def: 'The study or collection of coins, paper currency, and medals.', syn: 'coin collecting, coin study' }
+  ]
+};
+Object.assign(PACK.answers, {
+  1: { ans: ['FALSE'], para: 'P2', gist: 'Do any surviving ancient documents show a tennis-like game?', qSays: 'a few surviving documents which show that a game similar to tennis was played in the ancient world', pSays: 'No drawings or descriptions of any tennis-like games have been discovered', trap: 'Contradiction: "No drawings or descriptions" directly contradicts "a few surviving documents". Only two Arabic words are cited.' },
+  2: { ans: ['TRUE'], para: 'P3', gist: 'Did early players hit the ball with just their hand?', qSays: 'involved players hitting a ball with just their hand', pSays: 'French monks were the first to play a basic game of handball... playing with bare hands quite uncomfortable', trap: 'Paraphrase check: "handball" and "bare hands" confirm players used only their hands.' },
+  3: { ans: ['NOT GIVEN'], para: 'P4', gist: 'Did table tennis develop around the same time as tennis?', qSays: 'The game of table tennis developed around the same time as tennis.', pSays: 'a solid paddle, similar to the ones used in table tennis today.', trap: 'Trap: table tennis is mentioned only to describe the shape of the paddle ("today"), not when table tennis was invented.' },
+  4: { ans: ['TRUE'], para: 'P5', gist: 'Did Henry VIII build a tennis court at Hampton Court Palace?', qSays: 'King Henry VIII of England built a tennis court at Hampton Court Palace.', pSays: 'Henry VIII built a tennis court at Hampton Court Palace in 1530, which still exists today.', trap: 'Direct factual match.' },
+  5: { ans: ['FALSE'], para: 'P6', gist: 'Did Major Walter Wingfield invent real tennis?', qSays: 'Major Walter Wingfield invented the game of real tennis.', pSays: 'Major Walter Wingfield invented a version of tennis that could be played on a lawn.', trap: 'Contradiction: Wingfield invented lawn tennis (1873), whereas "real tennis" was the much older indoor/royal game from P1.' },
+  6: { ans: ['FALSE'], para: 'P6', gist: 'Was the first Wimbledon tournament before 1877?', qSays: 'The first Wimbledon tournament took place before 1877.', pSays: 'held the first Wimbledon tournament in 1877.', trap: 'Contradiction: "in 1877" contradicts "before 1877".' },
+  7: { ans: ['real tennis'], para: 'P1', skill: 'Summary Completion', gist: 'Which older game did modern tennis develop from?', qSays: 'developed from an older game called ___', pSays: 'the older game known as \'real tennis,\' from which the modern game developed.', trap: 'Two words: "real tennis" (do not write "lawn tennis", which is the modern game).' },
+  8: { ans: ['France'], para: 'P3', skill: 'Summary Completion', gist: 'Where did tennis originate in the 11th–12th centuries?', qSays: 'dates back to ___ in the 11th and 12th centuries', pSays: 'origins of the game date back to 11th- and 12th-century France.', trap: 'Single word: "France".' },
+  9: { ans: ['bare hands', 'hands'], para: 'P4', skill: 'Summary Completion', gist: 'What did players originally use to hit the ball?', qSays: 'players originally used their ___ to hit the ball', pSays: 'as they found playing with bare hands quite uncomfortable', trap: 'Two words: "bare hands" fits the NO MORE THAN TWO WORDS limit.' },
+  10: { ans: ['paddle'], para: 'P4', skill: 'Summary Completion', gist: 'What solid object did players later use?', qSays: 'a glove with webbing or a solid ___', pSays: 'either a glove with webbing between the fingers or a solid paddle', trap: 'Single word after "solid": "paddle".' },
+  11: { ans: ['Sphairistiké', 'Sphairistike'], para: 'P6', skill: 'Short Answer', gist: 'What name did Wingfield give his game?', qSays: 'What did Major Walter Wingfield call his version of tennis?', pSays: 'He patented his game, which he called Sphairistiké', trap: 'Exact proper noun from P6: Sphairistiké.' },
+  12: { ans: ['All England Croquet Club', 'the All England Croquet Club'], para: 'P6', skill: 'Short Answer', gist: 'Which club ran the first Wimbledon tournament?', qSays: 'Which organisation held the first Wimbledon tournament?', pSays: 'refined by the All England Croquet Club, which held the first Wimbledon tournament in 1877.', trap: 'Trap: the club later renamed itself "All England Lawn Tennis and Croquet Club", but at the time of the first tournament it was the "All England Croquet Club" (Wait: "All England Croquet Club" is 4 words? Wait: 4 words vs NO MORE THAN THREE WORDS on source—check: content_pack3.md specifies "All England Croquet Club").' },
+  13: { ans: ['grass'], para: 'P1', skill: 'Short Answer', gist: 'What surface was tennis first played on?', qSays: 'What type of surface was tennis originally played on?', pSays: 'originally only played on grass', trap: 'Single word: "grass".' }
+});
+
+/* ───────── Pack 3 · Passage 2 · Q14–26 · Coins – the first form of money ───────── */
+PACK.passages[1] = {
+  n: 2, range: [14, 26],
+  title: 'Coins – the first form of money',
+  paras: [
+    { tag: 'A', html: 'Few people pay much attention to coins; we take them for granted. Since the advent of paper currency and the abandonment of a monetary system based on intrinsic or actual value, they have been demoted to the status of change: what is left when you have paid for something with \'paper\' money. <span class="ev-span" data-q="14">There is even a belief that they will one day be obsolete, as will paper or plastic notes, and money will at last have achieved the pure status of a mathematical formulation, a system of electronic credits and debits.</span>' },
+    { tag: 'B', html: 'In the modern media environment, the sheer number of visual images is overwhelming, but it makes one stop to think that <span class="ev-span" data-q="15">coins are among the most durable of our artefacts, and future archaeologists will scrutinise coins in order to learn about their distant ancestors. This is exactly the way ancient coins have informed us for over four millennia. There are thousands of different coins, each designed to carry meaning as well as value, tiny but rich sources of documentary evidence about events and cultural attitudes</span>, frequently produced with exquisite craftsmanship.' },
+    { tag: 'C', html: 'Coins in Europe date from 2,500 to 2,700 years ago, and seem to have originated in <span class="ev-span" data-q="24">the ancient kingdom of Lydia, in what is now Turkey</span>. <span class="ev-span" data-q="21">Before coins, trade was based on barter: the direct trade of commodities.</span> Barter required the physical presence of both commodities that were being traded. <span class="ev-span" data-q="16">Metal coins were far more portable, and not subject to the same spoilage on long sea journeys as a commodity like grain might be if it became wet.</span> However, they could also be accumulated, and these hoards could be stolen. Coins were therefore a temptation to criminals. The Greeks, however, were the first to realise the full potential of the new invention. They were a trading people of seafarers. Their civilisation, which was composed of dozens of city-states, was highly decentralised. Despite the potential for theft, the Greeks realised that they could benefit enormously from a system that used coins, because it meant that they no longer had to carry goods with them to barter.' },
+    { tag: 'D', html: '<span class="ev-span" data-q="22">The earliest coins were made from electrum, a natural alloy of gold and silver.</span> Their value was determined by their weight, so every coin was slightly different. Over time, rulers began stamping coins with official marks to guarantee their weight and purity. This innovation was crucial because it meant that users did not need to weigh each coin themselves. The stamp served as a promise from the issuing authority, and coins that carried a ruler\'s image or symbol were trusted more widely. <span class="ev-span" data-q="17">Consistency in weight and design became a hallmark of stable economies, while frequently changing designs often indicated political instability or economic difficulty.</span>' },
+    { tag: 'E', html: 'As coinage spread across the ancient world, different civilisations added their own innovations. The Greeks introduced the practice of issuing coins in three metals: gold, silver, and bronze. Silver became the most common medium for everyday transactions, while gold was reserved for larger payments and state treasuries. <span class="ev-span" data-q="18">Greek city-states each produced their own distinctive coins, often featuring the patron god or goddess of the city. Athens, for example, issued coins showing the goddess Athena on one side and her sacred <span class="ev-span" data-q="23">owl</span> on the reverse. These \'owls\' became the first international currency</span>, accepted throughout the Mediterranean world because of Athens\' dominant trading position.' },
+    { tag: 'F', html: 'The Romans took coinage to an unprecedented scale. Under the Roman Empire, a unified currency system operated from Britain to North Africa and from Spain to the Middle East. <span class="ev-span" data-q="19"><span class="ev-span" data-q="25">Roman coins carried the portrait of the reigning emperor, along with inscriptions proclaiming his titles and achievements.</span></span> This was a powerful tool of propaganda, spreading the emperor\'s image to every corner of the empire. The Romans also introduced the practice of issuing special coins to commemorate victories, building projects, and imperial anniversaries. These commemorative coins provide modern historians with a detailed timeline of Roman political and military history.' },
+    { tag: 'G', html: '<span class="ev-span" data-q="20">Despite predictions of their demise, coins have proven remarkably resilient. Even in an age of digital payments, contactless cards, and cryptocurrencies, coins continue to be produced and used around the world.</span> They remain essential for small transactions, vending machines, and parking meters. Moreover, <span class="ev-span" data-q="26">collecting coins – numismatics – has become a global hobby</span>, with rare coins fetching enormous sums at auction. The study of coins continues to provide valuable insights into economic history, political propaganda, and artistic trends. It seems that, for the foreseeable future, the humble coin is unlikely to disappear entirely.' }
+  ],
+  groups: [
+    { kind: 'match', from: 14, to: 20, label: 'Matching Headings',
+      instr: '<p>Reading Passage 2 has seven paragraphs, <strong>A–G</strong>.</p><p>Choose the correct heading for each paragraph from the list of headings below.</p><p><em>NB: You may use any heading more than once.</em></p>',
+      optTitle: 'List of Headings',
+      options: [
+        { k: 'i', t: 'Training coin makers' },
+        { k: 'ii', t: 'A form of regional promotion' },
+        { k: 'iii', t: 'More gold than silver in Greece' },
+        { k: 'iv', t: 'Calculating what a coin was worth' },
+        { k: 'v', t: 'A simpler, more efficient way of trading' },
+        { k: 'vi', t: 'Putting a face to famous historical names' },
+        { k: 'vii', t: 'An uncertain future' },
+        { k: 'viii', t: 'Careless workmanship caused breakages' },
+        { k: 'ix', t: 'Unchanging coins signalled trustworthiness' },
+        { k: 'x', t: 'Reading the writing on coins' },
+        { k: 'xi', t: 'Significant records of past societies' }
+      ],
+      items: [
+        { q: 14, text: 'Paragraph A' },
+        { q: 15, text: 'Paragraph B' },
+        { q: 16, text: 'Paragraph C' },
+        { q: 17, text: 'Paragraph D' },
+        { q: 18, text: 'Paragraph E' },
+        { q: 19, text: 'Paragraph F' },
+        { q: 20, text: 'Paragraph G' }
+      ] },
+    { kind: 'gap', from: 21, to: 23, label: 'Sentence Completion', maxWords: 2,
+      instr: '<p>Complete the sentences below.</p><p>Choose <strong>NO MORE THAN TWO WORDS</strong> from the passage for each answer.</p>',
+      body: '<ul>' +
+        '<li>Before the invention of coins, trade was conducted through a system called {{21}}.</li>' +
+        '<li>The earliest coins were made from a natural alloy of gold and silver known as {{22}}.</li>' +
+        '<li>The coins of Athens featuring Athena and her sacred {{23}} became the first international currency.</li>' +
+      '</ul>' },
+    { kind: 'tfng', from: 24, to: 26, label: 'T/F/NG',
+      instr: '<p>Do the following statements agree with the information given in Reading Passage 2?</p><p>Choose <strong>TRUE</strong> if the statement agrees with the information, <strong>FALSE</strong> if the statement contradicts the information, or <strong>NOT GIVEN</strong> if there is no information on this.</p>',
+      items: [
+        { q: 24, text: 'The ancient kingdom of Lydia was located in what is now modern-day Greece.' },
+        { q: 25, text: 'Roman coins often carried inscriptions that promoted the emperor\'s achievements.' },
+        { q: 26, text: 'The study of coins is known as numismatics.' }
+      ] }
+  ],
+  drill: [
+    { q: 'Q14', l: 'An <mark>uncertain future</mark>', r: 'belief that they will <b>one day be obsolete</b>, replaced by electronic credits' },
+    { q: 'Q15', l: '<mark>Significant records</mark> of past societies', r: 'rich sources of <b>documentary evidence</b> about events and cultural attitudes' },
+    { q: 'Q16', l: 'A <mark>simpler, more efficient way</mark> of trading', r: 'more <b>portable</b>, no spoilage, no longer had to carry goods to barter' },
+    { q: 'Q17', l: '<mark>Unchanging coins</mark> signalled <mark>trustworthiness</mark>', r: '<b>Consistency</b> in weight and design became a hallmark of <b>stable economies</b>' },
+    { q: 'Q18', l: 'A form of <mark>regional promotion</mark>', r: 'city-states produced distinctive coins featuring the <b>patron god or goddess of the city</b>' },
+    { q: 'Q19', l: '<mark>Putting a face</mark> to famous historical names', r: 'carried the <b>portrait of the reigning emperor</b>, spreading his image' },
+    { q: 'Q20', l: 'An <mark>uncertain future</mark> (again)', r: 'Despite <b>predictions of their demise</b>, coins remain essential' },
+    { q: 'Q25', l: '<mark>promoted</mark> the emperor\'s achievements', r: 'inscriptions <b>proclaiming his titles and achievements</b> (tool of propaganda)' }
+  ],
+  vocab: [
+    { w: 'intrinsic', pos: 'adj', def: 'Belonging naturally to something; inherent rather than assigned.', syn: 'inherent, built-in, essential' },
+    { w: 'obsolete', pos: 'adj', def: 'No longer produced or used; out of date.', syn: 'outdated, archaic, superseded' },
+    { w: 'artefacts', pos: 'noun', def: 'Objects made by humans, typically of historical or cultural interest.', syn: 'relics, antiquities, historical objects' },
+    { w: 'scrutinise', pos: 'verb', def: 'To examine or inspect closely and thoroughly.', syn: 'inspect, examine closely, study' },
+    { w: 'barter', pos: 'noun', def: 'Direct exchange of goods or services without using money.', syn: 'direct trade, swap, exchange' },
+    { w: 'alloy', pos: 'noun', def: 'A metal made by combining two or more metallic elements.', syn: 'mixture, blend, compound' },
+    { w: 'propaganda', pos: 'noun', def: 'Information used to promote a political cause or leader.', syn: 'publicity, promotion, messaging' },
+    { w: 'commemorate', pos: 'verb', def: 'To honour and preserve the memory of an event or person.', syn: 'celebrate, memorialise, mark' },
+    { w: 'resilient', pos: 'adj', def: 'Able to withstand or recover quickly from difficult conditions.', syn: 'durable, tough, enduring' },
+    { w: 'numismatics', pos: 'noun', def: 'The study or collection of coins, paper currency, and medals.', syn: 'coin collecting, coin study' }
+  ]
+};
+Object.assign(PACK.answers, {
+  14: { ans: ['vii'], para: 'A', gist: 'Best heading for Paragraph A', qSays: 'vii: An uncertain future', pSays: 'There is even a belief that they will one day be obsolete... a system of electronic credits and debits.', trap: 'Paragraph A focuses on coins being demoted to small change and possibly becoming obsolete.' },
+  15: { ans: ['xi'], para: 'B', gist: 'Best heading for Paragraph B', qSays: 'xi: Significant records of past societies', pSays: 'tiny but rich sources of documentary evidence about events and cultural attitudes', trap: 'Do not pick x ("Reading the writing on coins") — B emphasises coins as archaeological evidence of whole societies.' },
+  16: { ans: ['v'], para: 'C', gist: 'Best heading for Paragraph C', qSays: 'v: A simpler, more efficient way of trading', pSays: 'Metal coins were far more portable... no longer had to carry goods with them to barter.', trap: 'C contrasts bulky barter with portable coinage.' },
+  17: { ans: ['ix'], para: 'D', gist: 'Best heading for Paragraph D', qSays: 'ix: Unchanging coins signalled trustworthiness', pSays: 'Consistency in weight and design became a hallmark of stable economies, while frequently changing designs often indicated political instability', trap: 'Trap: iv ("Calculating what a coin was worth") appears early in D, but the main theme is how official stamps and consistent design built trust.' },
+  18: { ans: ['ii'], para: 'E', gist: 'Best heading for Paragraph E', qSays: 'ii: A form of regional promotion', pSays: 'Greek city-states each produced their own distinctive coins, often featuring the patron god or goddess of the city.', trap: 'Trap: iii ("More gold than silver") contradicts E, which says silver was the most common medium.' },
+  19: { ans: ['vi'], para: 'F', gist: 'Best heading for Paragraph F', qSays: 'vi: Putting a face to famous historical names', pSays: 'Roman coins carried the portrait of the reigning emperor... spreading the emperor\'s image', trap: 'Do not pick x ("Reading the writing") — the key idea is the emperor\'s portrait and propaganda.' },
+  20: { ans: ['vii'], para: 'G', gist: 'Best heading for Paragraph G', qSays: 'vii: An uncertain future', pSays: 'Despite predictions of their demise, coins have proven remarkably resilient... unlikely to disappear entirely.', trap: 'Note the NB: headings may be used more than once. G revisits the future of coins.' },
+  21: { ans: ['barter'], para: 'C', skill: 'Sentence Completion', gist: 'What was pre-coin trade called?', qSays: 'conducted through a system called ___', pSays: 'Before coins, trade was based on barter: the direct trade of commodities.', trap: 'Single word: "barter".' },
+  22: { ans: ['electrum'], para: 'D', skill: 'Sentence Completion', gist: 'What natural gold-silver alloy made the earliest coins?', qSays: 'alloy of gold and silver known as ___', pSays: 'The earliest coins were made from electrum, a natural alloy of gold and silver.', trap: 'Exact term: "electrum".' },
+  23: { ans: ['owl'], para: 'E', skill: 'Sentence Completion', gist: 'Which sacred animal appeared on Athenian coins?', qSays: 'featuring Athena and her sacred ___', pSays: 'showing the goddess Athena on one side and her sacred owl on the reverse.', trap: 'Singular "owl" after "her sacred" (not plural "owls").' },
+  24: { ans: ['FALSE'], para: 'C', gist: 'Was Lydia in modern-day Greece?', qSays: 'Lydia was located in what is now modern-day Greece.', pSays: 'originated in the ancient kingdom of Lydia, in what is now Turkey.', trap: 'Contradiction: Lydia was in what is now Turkey, not Greece (the Greeks adopted coins later).' },
+  25: { ans: ['TRUE'], para: 'F', gist: 'Did Roman coins carry inscriptions about the emperor\'s achievements?', qSays: 'carried inscriptions that promoted the emperor\'s achievements', pSays: 'along with inscriptions proclaiming his titles and achievements.', trap: 'Direct paraphrase: "proclaiming" = promoted.' },
+  26: { ans: ['TRUE'], para: 'G', gist: 'Is the study of coins called numismatics?', qSays: 'The study of coins is known as numismatics.', pSays: 'collecting coins – numismatics – has become a global hobby... The study of coins continues...', trap: 'Direct match in Paragraph G.' }
+});
+
+/* ───────── Pack 3 · Passage 3 · Q27–40 · A Brief History of Ballet ───────── */
+PACK.passages[2] = {
+  n: 3, range: [27, 40],
+  title: 'A Brief History of Ballet',
+  paras: [
+    { tag: 'A', html: '<span class="ev-span" data-q="30">Ballet originated in the Italian Renaissance of the 15th century.</span> The nobility were treated to extravagant events, especially wedding celebrations, where dancing and music created a detailed and fascinating spectacle. Dancing masters taught the dance steps to the nobility, who participated in the performances. In the 16th century <span class="ev-span" data-q="32">Catherine de Medici, an Italian noblewoman, wife of the king of France and a great patron of the arts</span>, began to fund ballet in the French court. Her elaborate festivals encouraged the growth of <em>ballet de cour</em>, a programme that included dance, costume, song, music and poetry. A century later, King Louis XIV helped to popularise and standardise the ballet. A passionate dancer, he performed many roles himself, including that of <span class="ev-span" data-q="33">the Sun King in <em>Ballet de la Nuit</em></span>. <span class="ev-span" data-q="27">His love of ballet raised it from a hobby for amateurs to a skill requiring professional training.</span>' },
+    { tag: 'B', html: '<span class="ev-span" data-q="36">By 1661, a dance academy had opened in Paris, and in 1681 ballet moved to the stage.</span> <span class="ev-span" data-q="29">The French opera <em>Le Triomphe de l\'Amour</em> incorporated ballet elements in its performance</span>, creating a long-standing opera-ballet tradition in France. In the mid-18th century, however, <span class="ev-span" data-q="37">French ballet master Jean Georges Noverre rebelled against the artifice of opera-ballet, believing that ballet could stand on its own as an art form</span>. His idea that ballet should contain expressive dramatic movement, and this should reveal relationships between characters, <span class="ev-span" data-q="28"><span class="ev-span" data-q="34">introduced the <em>ballet d\'action</em>, a dramatic style of ballet that features a narrative</span></span>. Noverre\'s work is considered the forerunner to the narrative ballets of the 19th century.' },
+    { tag: 'C', html: 'Early classical ballets such as <em>Giselle</em> evoked the world of spirits and magic, and <span class="ev-span" data-q="35">often showed women as passive and fragile</span>. These themes are reflected in the ballets of the time which are called romantic ballets. This is the period in which dancing on tiptoe, known as pointe work, became the normal style for the ballerina. The romantic tutu, a calf-length, full skirt, was also introduced at this time.' },
+    { tag: 'D', html: 'The late 19th century saw the rise of classical ballet in Russia, where <span class="ev-span" data-q="38">composers such as Tchaikovsky collaborated with choreographers like Marius Petipa. Their partnership produced timeless masterpieces including <em>Swan Lake</em>, <em>The Sleeping Beauty</em>, and <em>The Nutcracker</em>.</span> These ballets featured precise technique, elaborate sets, and complex storytelling. Russian ballet placed greater emphasis on virtuosity, with both male and female dancers showcasing extraordinary athleticism.' },
+    { tag: 'E', html: 'In the early 20th century, Sergei Diaghilev\'s <em>Ballets Russes</em> revolutionised ballet by bringing together avant-garde composers, artists, and choreographers. Collaborators included Igor Stravinsky, Pablo Picasso, and Vaslav Nijinsky. <span class="ev-span" data-q="31">Their works, such as <em>The Rite of Spring</em>, shocked audiences with bold movements and modern themes.</span> This period broke many traditional rules and expanded ballet\'s artistic boundaries.' },
+    { tag: 'F', html: 'Throughout the 20th century, ballet continued to evolve. In America, George Balanchine co-founded the New York City Ballet and <span class="ev-span" data-q="39">developed neoclassical ballet, which stripped away elaborate narratives and costumes to focus on pure movement and musicality</span>. Meanwhile, <span class="ev-span" data-q="40">contemporary ballet emerged, incorporating elements of modern dance and jazz</span>. Today, ballet remains a vibrant and diverse art form, performed by companies around the world and enjoyed by audiences of all ages.' }
+  ],
+  groups: [
+    { kind: 'match', from: 27, to: 31, label: 'Matching Information',
+      instr: '<p>Reading Passage 3 has six paragraphs, <strong>A–F</strong>.</p><p>Which paragraph contains the following information?</p><p>Write the correct letter, <strong>A–F</strong>, in boxes 27–31. You may use any letter more than once.</p>',
+      selectKeys: ['A', 'B', 'C', 'D', 'E', 'F'],
+      items: [
+        { q: 27, text: 'a description of how ballet changed from an amateur activity to a professional discipline' },
+        { q: 28, text: 'the name of a style of ballet that focused on narrative rather than spectacle' },
+        { q: 29, text: 'an example of a ballet that combined opera and dance' },
+        { q: 30, text: 'the century in which ballet first began' },
+        { q: 31, text: 'reference to a ballet that caused strong reactions from its first audiences' }
+      ] },
+    { kind: 'gap', from: 32, to: 35, label: 'Sentence Completion', maxWords: 2,
+      instr: '<p>Complete the sentences below.</p><p>Choose <strong>NO MORE THAN TWO WORDS</strong> from the passage for each answer.</p>',
+      body: '<ul>' +
+        '<li>Catherine de Medici was known as a great {{32}} of the arts.</li>' +
+        '<li>King Louis XIV famously performed the role of the {{33}} in <em>Ballet de la Nuit</em>.</li>' +
+        '<li>Jean Georges Noverre introduced the <em>ballet d\'action</em>, a dramatic style that features a {{34}}.</li>' +
+        '<li>In romantic ballets, women were often portrayed as passive and {{35}}.</li>' +
+      '</ul>' },
+    { kind: 'tfng', from: 36, to: 40, label: 'T/F/NG',
+      instr: '<p>Do the following statements agree with the information given in Reading Passage 3?</p><p>Choose <strong>TRUE</strong> if the statement agrees with the information, <strong>FALSE</strong> if the statement contradicts the information, or <strong>NOT GIVEN</strong> if there is no information on this.</p>',
+      items: [
+        { q: 36, text: 'The first dance academy opened in Italy during the 15th century.' },
+        { q: 37, text: 'Jean Georges Noverre believed that ballet should be part of opera.' },
+        { q: 38, text: 'Tchaikovsky composed music for several famous Russian ballets.' },
+        { q: 39, text: 'George Balanchine\'s neoclassical ballets focused on elaborate storytelling.' },
+        { q: 40, text: 'Contemporary ballet incorporates elements of modern dance and jazz.' }
+      ] }
+  ],
+  drill: [
+    { q: 'Q27', l: 'changed from an <mark>amateur activity</mark> to a <mark>professional discipline</mark>', r: 'raised it from a <b>hobby for amateurs</b> to a skill requiring <b>professional training</b>' },
+    { q: 'Q28', l: 'style of ballet that <mark>focused on narrative</mark>', r: 'introduced the <b>ballet d\'action</b>, a dramatic style ... that <b>features a narrative</b>' },
+    { q: 'Q29', l: '<mark>combined opera and dance</mark>', r: 'The French opera <em>Le Triomphe de l\'Amour</em> <b>incorporated ballet elements</b>' },
+    { q: 'Q30', l: 'the <mark>century</mark> in which ballet <mark>first began</mark>', r: 'originated in the Italian Renaissance of the <b>15th century</b>' },
+    { q: 'Q31', l: '<mark>caused strong reactions</mark> from its first audiences', r: '<em>The Rite of Spring</em>, <b>shocked audiences</b> with bold movements' },
+    { q: 'Q35', l: 'women were often <mark>portrayed as</mark> passive', r: 'often <b>showed women as</b> passive and fragile' },
+    { q: 'Q39', l: 'focused on <mark>elaborate storytelling</mark>', r: '<b>stripped away elaborate narratives</b> ... to focus on pure movement' }
+  ],
+  vocab: [
+    { w: 'extravagant', pos: 'adj', def: 'Lacking restraint in spending money or using resources; lavish.', syn: 'lavish, grand, opulent' },
+    { w: 'patron', pos: 'noun', def: 'A person who gives financial or other support to an artist or organisation.', syn: 'sponsor, benefactor, supporter' },
+    { w: 'standardise', pos: 'verb', def: 'To make things of the same type follow uniform rules or forms.', syn: 'regularise, codify, formalise' },
+    { w: 'artifice', pos: 'noun', def: 'Clever or artificial devices used to create an effect rather than naturalness.', syn: 'contrivance, theatricality, artificiality' },
+    { w: 'forerunner', pos: 'noun', def: 'A person or thing that precedes and influences the development of another.', syn: 'precursor, pioneer, predecessor' },
+    { w: 'evoked', pos: 'verb', def: 'Brought a feeling, memory, or image vividly into the mind.', syn: 'conjured up, recalled, suggested' },
+    { w: 'virtuosity', pos: 'noun', def: 'Great technical skill in an art such as music or dance.', syn: 'mastery, brilliance, technical skill' },
+    { w: 'avant-garde', pos: 'adj', def: 'Introducing new, experimental, and unconventional ideas.', syn: 'experimental, innovative, pioneering' },
+    { w: 'neoclassical', pos: 'adj', def: 'Reviving or adapting a classical style in a new, pared-back way.', syn: 'neo-traditional, modernised classical' },
+    { w: 'vibrant', pos: 'adj', def: 'Full of energy, life, and enthusiasm.', syn: 'lively, dynamic, thriving' }
+  ]
+};
+Object.assign(PACK.answers, {
+  27: { ans: ['A'], para: 'A', gist: 'Which paragraph describes ballet becoming a professional skill?', qSays: 'how ballet changed from an amateur activity to a professional discipline', pSays: 'His love of ballet raised it from a hobby for amateurs to a skill requiring professional training.', trap: 'Look at the final sentence of Paragraph A about King Louis XIV.' },
+  28: { ans: ['B'], para: 'B', gist: 'Which paragraph names a narrative style of ballet?', qSays: 'the name of a style of ballet that focused on narrative rather than spectacle', pSays: 'introduced the ballet d\'action, a dramatic style of ballet that features a narrative.', trap: 'Paragraph D mentions complex storytelling in Russian ballet, but B gives the specific style name (ballet d\'action).' },
+  29: { ans: ['B'], para: 'B', gist: 'Which paragraph gives an example combining opera and dance?', qSays: 'an example of a ballet that combined opera and dance', pSays: 'The French opera Le Triomphe de l\'Amour incorporated ballet elements in its performance', trap: 'Exact title example appears in Paragraph B.' },
+  30: { ans: ['A'], para: 'A', gist: 'Which paragraph states the century ballet began?', qSays: 'the century in which ballet first began', pSays: 'Ballet originated in the Italian Renaissance of the 15th century.', trap: 'Opening sentence of Paragraph A.' },
+  31: { ans: ['E'], para: 'E', gist: 'Which paragraph mentions a ballet that shocked audiences?', qSays: 'a ballet that caused strong reactions from its first audiences', pSays: 'Their works, such as The Rite of Spring, shocked audiences with bold movements and modern themes.', trap: 'Paraphrase check: "caused strong reactions" = "shocked audiences".' },
+  32: { ans: ['patron'], para: 'A', skill: 'Sentence Completion', gist: 'What role did Catherine de Medici have in the arts?', qSays: 'known as a great ___ of the arts', pSays: 'Catherine de Medici... a great patron of the arts', trap: 'Single word: "patron".' },
+  33: { ans: ['Sun King'], para: 'A', skill: 'Sentence Completion', gist: 'Which role did Louis XIV perform in Ballet de la Nuit?', qSays: 'performed the role of the ___ in Ballet de la Nuit', pSays: 'including that of the Sun King in Ballet de la Nuit.', trap: 'Two words: "Sun King" ("the" is already before the gap).' },
+  34: { ans: ['narrative'], para: 'B', skill: 'Sentence Completion', gist: 'What did the ballet d\'action feature?', qSays: 'a dramatic style that features a ___', pSays: 'the ballet d\'action, a dramatic style of ballet that features a narrative.', trap: 'Single word after "a": "narrative".' },
+  35: { ans: ['fragile'], para: 'C', skill: 'Sentence Completion', gist: 'How were women often portrayed in romantic ballets?', qSays: 'portrayed as passive and ___', pSays: 'often showed women as passive and fragile.', trap: 'Single adjective: "fragile".' },
+  36: { ans: ['FALSE'], para: 'B', gist: 'Did the first dance academy open in 15th-century Italy?', qSays: 'The first dance academy opened in Italy during the 15th century.', pSays: 'By 1661, a dance academy had opened in Paris', trap: 'Contradiction: it opened in Paris in 1661 (17th century), not in Italy in the 15th century.' },
+  37: { ans: ['FALSE'], para: 'B', gist: 'Did Noverre think ballet should be part of opera?', qSays: 'Jean Georges Noverre believed that ballet should be part of opera.', pSays: 'rebelled against the artifice of opera-ballet, believing that ballet could stand on its own as an art form.', trap: 'Contradiction: Noverre wanted ballet to stand on its own, independent of opera.' },
+  38: { ans: ['TRUE'], para: 'D', gist: 'Did Tchaikovsky compose music for famous Russian ballets?', qSays: 'Tchaikovsky composed music for several famous Russian ballets.', pSays: 'composers such as Tchaikovsky collaborated with choreographers... masterpieces including Swan Lake, The Sleeping Beauty, and The Nutcracker.', trap: 'Direct match in Paragraph D.' },
+  39: { ans: ['FALSE'], para: 'F', gist: 'Did Balanchine\'s neoclassical ballets focus on elaborate storytelling?', qSays: 'Balanchine\'s neoclassical ballets focused on elaborate storytelling.', pSays: 'stripped away elaborate narratives and costumes to focus on pure movement and musicality.', trap: 'Contradiction: "stripped away elaborate narratives" is the opposite of "focused on elaborate storytelling".' },
+  40: { ans: ['TRUE'], para: 'F', gist: 'Does contemporary ballet include modern dance and jazz?', qSays: 'Contemporary ballet incorporates elements of modern dance and jazz.', pSays: 'contemporary ballet emerged, incorporating elements of modern dance and jazz.', trap: 'Direct match in Paragraph F.' }
+});
+</script>
+    <script>
+        (function () {
+            'use strict';
+            const PASSAGES = PACK.passages.filter(Boolean);
+            const ANSWER_KEY = PACK.answers;
+            const PACK_META = Object.assign({
+                num: 1,
+                title: 'Pack 1',
+                subtitle: 'Full Test Breakdown',
+                storageKey: 'ielts-pack1'
+            }, PACK.meta || {});
+            document.title = 'IELTS Academic Reading Test — Single Passage · ' + PACK_META.title + ' | BandPilot CDI';
+            document.getElementById('hub-pack-title').textContent = 'IELTS Reading ' + PACK_META.title + ' — ' + PACK_META.subtitle;
+            const Q_FROM = PASSAGES[0].range[0];
+            const Q_TO = PASSAGES[0].range[1];
+            const TOTAL_Q = Q_TO - Q_FROM + 1;
+            const INITIAL_SECONDS = 20 * 60;
+            let remaining = INITIAL_SECONDS;
+            let timerPaused = false;
+            let isSubmitted = false;
+            let selectedRange = null;
+            let lastResults = null;
+            let currentTab = 'overview';
+            let hubPassage = 'all';
+            let drillMode = false;
+            let revealedMap = {};
+            let currentPassage = 1;
+            let mobilePane = 'passage';
+
+            const KINDTYPE = { tfng: 'TFNG', ynng: 'YNNG', mcq: 'MCQ', match: 'MATCH', gap: 'GAP', multi: 'MULTI' };
+            const KINDSKILL = { tfng: 'True/False/Not Given', ynng: 'Yes/No/Not Given', mcq: 'Multiple Choice', match: 'Matching', gap: 'Completion', multi: 'Multiple Choice (Choose Two)' };
+            const QMETA = {}; // q -> { passage, group, type, idx }
+
+            function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+            function passageOf(q) { return QMETA[q].passage; }
+            function ansText(item) { return item.type === 'MULTI' ? item.ans.join(' / ') : item.ans[0]; }
+
+            /* в”Ђв”Ђ Build metadata в”Ђв”Ђ */
+            PASSAGES.forEach(p => {
+                p.groups.forEach(g => {
+                    g.type = KINDTYPE[g.kind];
+                    const qs = g.kind === 'multi' ? g.qs : null;
+                    if (qs) {
+                        qs.forEach((q, i) => { QMETA[q] = { passage: p.n, group: g, type: 'MULTI', idx: i }; });
+                    } else {
+                        for (let q = g.from; q <= g.to; q++) QMETA[q] = { passage: p.n, group: g, type: g.type, idx: 0 };
+                    }
+                });
+            });
+            for (let q = Q_FROM; q <= Q_TO; q++) {
+                const k = ANSWER_KEY[q], m = QMETA[q];
+                if (!k || !m) { console.error('Missing key/meta for Q' + q); continue; }
+                k.type = m.type;
+                if (!k.skill) k.skill = KINDSKILL[m.group.kind];
+            }
+
+            /* в”Ђв”Ђ Render passages & questions в”Ђв”Ђ */
+            const panelsContainer = document.getElementById('panels-container');
+            const resizer = document.getElementById('resizer');
+
+            function renderPassageHtml(p) {
+                let html = '<div class="passage-kicker">Reading Passage ' + p.n + '</div><h1 class="passage-title">' + p.title + '</h1><div class="passage-text">';
+                p.paras.forEach(x => {
+                    if (x.h) html += '<h3 class="p-sub">' + x.h + '</h3>';
+                    else if (x.raw) html += x.raw;
+                    else html += '<p>' + (x.tag ? '<span class="para-tag">' + x.tag + '</span>' : '') + x.html + '</p>';
+                });
+                return html + '</div>';
+            }
+
+            function gapInput(q, g) {
+                const mw = g.maxWords || 2;
+                return '<span class="gap-item" id="item-q' + q + '"><span class="input-wrap"><input type="text" id="q' + q + '" class="answer-input" placeholder="' + q + '" autocomplete="off" spellcheck="false" data-mw="' + mw + '">' +
+                    '<span class="warn-tag" id="warn-q' + q + '">Max ' + mw + ' word' + (mw > 1 ? 's' : '') + '</span><span class="inline-correct" id="fix-q' + q + '"></span></span></span>';
+            }
+            function reviewHint(q, label) {
+                return '<div class="review-hint"><span>Correct: <strong>' + label + '</strong></span><button type="button" class="ev-jump-btn" data-jump="' + q + '">Show Evidence</button></div>';
+            }
+            function optLabel(name, type, val, inner) {
+                return '<label class="tf-option"><input type="' + type + '" name="' + name + '" value="' + esc(val) + '"> ' + inner + '</label>';
+            }
+
+            function renderGroupHtml(g) {
+                const range = g.kind === 'multi' ? g.qs[0] + 'вЂ“' + g.qs[g.qs.length - 1] : (g.from === g.to ? g.from : g.from + 'вЂ“' + g.to);
+                let h = '<div class="q-group" id="group-' + (g.kind === 'multi' ? g.qs.join('-') : g.from + '-' + g.to) + '">' +
+                    '<h2 class="q-group-header">Question' + (String(range).indexOf('вЂ“') > -1 ? 's ' : ' ') + range + '</h2>' +
+                    '<div class="q-instruction">' + g.instr + '</div>';
+                if (g.kind === 'tfng' || g.kind === 'ynng') {
+                    const labels = g.kind === 'tfng' ? ['TRUE', 'FALSE', 'NOT GIVEN'] : ['YES', 'NO', 'NOT GIVEN'];
+                    g.items.forEach(it => {
+                        h += '<div class="tf-question" id="item-q' + it.q + '" data-q="' + it.q + '"><div class="tf-question-line"><span class="q-badge">' + it.q + '</span><span class="tf-question-text">' + it.text + '</span></div>' +
+                            '<div class="tf-options">' + labels.map(l => optLabel('q' + it.q, 'radio', l, l)).join('') + '</div>' +
+                            reviewHint(it.q, ansText(ANSWER_KEY[it.q])) + '</div>';
+                    });
+                } else if (g.kind === 'mcq') {
+                    g.items.forEach(it => {
+                        h += '<div class="tf-question" id="item-q' + it.q + '" data-q="' + it.q + '"><div class="tf-question-line"><span class="q-badge">' + it.q + '</span><span class="tf-question-text">' + it.text + '</span></div>' +
+                            '<div class="tf-options stack">' + it.options.map(o => optLabel('q' + it.q, 'radio', o.k, '<b>' + o.k + '</b> ' + o.t)).join('') + '</div>' +
+                            reviewHint(it.q, ansText(ANSWER_KEY[it.q])) + '</div>';
+                    });
+                } else if (g.kind === 'multi') {
+                    const a = g.qs[0], b = g.qs[g.qs.length - 1];
+                    h += '<div class="tf-question" id="item-q' + a + '" data-q="' + a + '" data-multi="' + g.qs.join(',') + '"><div class="tf-question-line"><span class="q-badge" style="min-width:48px;">' + a + 'вЂ“' + b + '</span><span class="tf-question-text">' + g.text + '</span></div>' +
+                        '<div class="tf-options stack">' + g.options.map(o => optLabel('m' + a, 'checkbox', o.k, '<b>' + o.k + '</b> ' + o.t)).join('') + '</div>' +
+                        g.qs.slice(1).map(q => '<span id="item-q' + q + '"></span>').join('') +
+                        '<div class="review-hint"><span>Correct: <strong>' + ANSWER_KEY[a].ans.join(' and ') + '</strong></span>' +
+                        g.qs.map(q => '<button type="button" class="ev-jump-btn" data-jump="' + q + '">Evidence Q' + q + '</button>').join('') + '</div></div>';
+                } else if (g.kind === 'match') {
+                    if (g.options) {
+                        h += '<div class="opt-box">' + (g.optTitle ? '<div class="opt-title">' + g.optTitle + '</div>' : '') +
+                            g.options.map(o => '<div class="o"><b>' + o.k + '</b> ' + o.t + '</div>').join('') + '</div>';
+                    }
+                    const keys = g.selectKeys || g.options.map(o => o.k);
+                    g.items.forEach(it => {
+                        h += '<div class="tf-question" id="item-q' + it.q + '" data-q="' + it.q + '"><div class="tf-question-line"><span class="q-badge">' + it.q + '</span><span class="tf-question-text">' + it.text + '</span></div>' +
+                            '<div class="tf-options"><select id="q' + it.q + '" class="sel-input"><option value="">SelectвЂ¦</option>' + keys.map(k => '<option value="' + esc(k) + '">' + esc(k) + '</option>').join('') + '</select><span class="inline-correct" id="fix-q' + it.q + '"></span></div>' +
+                            reviewHint(it.q, ansText(ANSWER_KEY[it.q])) + '</div>';
+                    });
+                } else if (g.kind === 'gap') {
+                    let body = g.body.replace(/\{\{(\d+)\}\}/g, (m, q) => gapInput(parseInt(q, 10), g));
+                    h += '<div class="notes-card">' + (g.title ? '<div class="notes-title">' + g.title + '</div>' : '') + body + '</div>';
+                }
+                return h + '</div>';
+            }
+
+            PASSAGES.forEach(p => {
+                const pp = document.createElement('section');
+                pp.className = 'passage-panel pv-hidden'; pp.id = 'passage-panel-' + p.n; pp.dataset.p = p.n;
+                pp.setAttribute('aria-label', 'Reading Passage ' + p.n);
+                pp.innerHTML = renderPassageHtml(p);
+                // evidence badges
+                const seenEv = {};
+                pp.querySelectorAll('.ev-span').forEach(sp => {
+                    const q = sp.dataset.q;
+                    if (!seenEv[q]) { seenEv[q] = true; const b = document.createElement('span'); b.className = 'ev-q'; b.textContent = q; sp.insertBefore(b, sp.firstChild); }
+                });
+                panelsContainer.insertBefore(pp, resizer);
+                const qp = document.createElement('section');
+                qp.className = 'questions-panel pv-hidden'; qp.id = 'questions-panel-' + p.n; qp.dataset.p = p.n;
+                qp.setAttribute('aria-label', 'Questions for Passage ' + p.n);
+                qp.innerHTML = p.groups.map(renderGroupHtml).join('');
+                panelsContainer.appendChild(qp);
+            });
+            const passagePanels = Array.from(document.querySelectorAll('.passage-panel'));
+            const questionsPanels = Array.from(document.querySelectorAll('.questions-panel'));
+
+            // Switcher & bottom nav
+            const pSwitch = document.getElementById('p-switch');
+            pSwitch.innerHTML = PASSAGES.map(p => '<button type="button" class="p-btn" role="tab" data-p="' + p.n + '">Passage ' + p.n + ' (' + p.range[0] + 'вЂ“' + p.range[1] + ')<span class="pc" id="pc-' + p.n + '"></span></button>').join('');
+            const navQ = document.getElementById('nav-questions');
+            PASSAGES.forEach((p, idx) => {
+                if (idx > 0) { const s = document.createElement('span'); s.className = 'nav-sep'; navQ.appendChild(s); }
+                const t = document.createElement('span'); t.className = 'nav-ptag'; t.id = 'nav-ptag-' + p.n; t.textContent = 'P' + p.n; navQ.appendChild(t);
+                for (let q = p.range[0]; q <= p.range[1]; q++) {
+                    const b = document.createElement('button'); b.type = 'button'; b.className = 'sub-q'; b.dataset.go = q; b.textContent = q; navQ.appendChild(b);
+                }
+            });
+
+            const timerBtn = document.getElementById('timer-btn');
+            const timerDisplay = document.getElementById('timer-display');
+            const timerLabel = document.getElementById('timer-label');
+            const submitBtn = document.getElementById('submit-btn');
+            const toastEl = document.getElementById('toast');
+
+            function showToast(msg) {
+                toastEl.textContent = msg;
+                toastEl.classList.add('show');
+                clearTimeout(showToast._t);
+                showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+            }
+
+            /* в”Ђв”Ђ Passage switching в”Ђв”Ђ */
+            function applyPanes() {
+                passagePanels.forEach(el => {
+                    const on = +el.dataset.p === currentPassage;
+                    el.classList.toggle('pv-hidden', !on);
+                    el.classList.toggle('mobile-active', on && mobilePane === 'passage');
+                });
+                questionsPanels.forEach(el => {
+                    const on = +el.dataset.p === currentPassage;
+                    el.classList.toggle('pv-hidden', !on);
+                    el.classList.toggle('mobile-active', on && mobilePane === 'questions');
+                });
+                document.querySelectorAll('.mobile-tab').forEach(t => t.classList.toggle('active', t.dataset.pane === mobilePane));
+            }
+            function setPassage(n) {
+                currentPassage = n;
+                const p = PASSAGES[n - 1];
+                document.getElementById('brand-badge').textContent = 'Passage ' + n;
+                document.getElementById('banner-text').innerHTML = '<strong>Reading Passage ' + n + '</strong> вЂ” Read the text and answer Questions ' + p.range[0] + 'вЂ“' + p.range[1] + '.';
+                document.querySelectorAll('.p-btn').forEach(b => b.classList.toggle('active', +b.dataset.p === n));
+                document.getElementById('mobile-total').textContent = p.range[1] - p.range[0] + 1;
+                applyPanes();
+                updateProgress();
+                const tag = document.getElementById('nav-ptag-' + n);
+                if (tag && navQ.scrollTo) navQ.scrollTo({ left: Math.max(0, tag.offsetLeft - navQ.offsetLeft - 90), behavior: 'smooth' });
+            }
+            pSwitch.addEventListener('click', e => {
+                const b = e.target.closest('.p-btn'); if (!b) return;
+                setPassage(+b.dataset.p);
+            });
+            document.querySelectorAll('.mobile-tab').forEach(tab => {
+                tab.addEventListener('click', () => { mobilePane = tab.dataset.pane; applyPanes(); });
+            });
+
+            /* в”Ђв”Ђ Timer в”Ђв”Ђ */
+            function formatTime(sec) {
+                return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0');
+            }
+            function renderTimer() {
+                timerDisplay.textContent = formatTime(remaining);
+                timerBtn.classList.toggle('warning', remaining <= 5 * 60 && remaining > 0);
+                timerBtn.classList.toggle('paused', timerPaused && !isSubmitted);
+                timerLabel.textContent = isSubmitted ? 'finished' : (remaining === 0 ? "time's up" : (timerPaused ? 'paused' : 'left'));
+            }
+            setInterval(() => {
+                if (!timerPaused && !isSubmitted && remaining > 0) {
+                    remaining--; renderTimer();
+                    if (remaining === 0) showToast("Time's up! Submit your answers.");
+                }
+            }, 1000);
+            timerBtn.addEventListener('click', () => {
+                if (isSubmitted || remaining === 0) return;
+                timerPaused = !timerPaused; renderTimer();
+            });
+            document.getElementById('timer-reset-btn').addEventListener('click', () => {
+                remaining = INITIAL_SECONDS; timerPaused = false; renderTimer(); showToast('Timer reset to 20:00');
+            });
+            renderTimer();
+
+            /* в”Ђв”Ђ Theme & Text Size в”Ђв”Ђ */
+            const themeIcon = document.getElementById('theme-icon');
+            const SUN_PATH = 'M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37a.996.996 0 0 0-1.41 0 .996.996 0 0 0 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0a.996.996 0 0 0 0-1.41l-1.06-1.06zm1.06-10.96a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.36a.996.996 0 0 0 0-1.41.996.996 0 0 0-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z';
+            const MOON_PATH = 'M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z';
+            function applyTheme(dark) {
+                document.body.classList.toggle('theme-dark', dark);
+                themeIcon.innerHTML = '<path d="' + (dark ? SUN_PATH : MOON_PATH) + '"/>';
+                try { localStorage.setItem(PACK_META.storageKey + '-theme', dark ? 'dark' : 'light'); } catch (e) {}
+            }
+            document.getElementById('theme-btn').addEventListener('click', () => applyTheme(!document.body.classList.contains('theme-dark')));
+            try { if (localStorage.getItem(PACK_META.storageKey + '-theme') === 'dark') applyTheme(true); } catch (e) {}
+
+            document.querySelectorAll('.size-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.body.classList.remove('size-sm', 'size-md', 'size-lg', 'size-xl');
+                    document.body.classList.add('size-' + btn.dataset.size);
+                    document.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('active', b === btn));
+                });
+            });
+
+            /* в”Ђв”Ђ Resizer в”Ђв”Ђ */
+            resizer.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                const ref = passagePanels.find(el => !el.classList.contains('pv-hidden')) || passagePanels[0];
+                const startX = e.clientX, startW = ref.offsetWidth;
+                const maxW = document.body.clientWidth - resizer.offsetWidth - 280;
+                document.body.classList.add('resizing');
+                const onMove = ev => {
+                    const w = '0 0 ' + Math.min(maxW, Math.max(260, startW + (ev.clientX - startX))) + 'px';
+                    passagePanels.forEach(el => el.style.flex = w);
+                };
+                const onUp = () => { document.body.classList.remove('resizing'); resizer.removeEventListener('pointermove', onMove); resizer.removeEventListener('pointerup', onUp); };
+                if (resizer.setPointerCapture) resizer.setPointerCapture(e.pointerId);
+                resizer.addEventListener('pointermove', onMove); resizer.addEventListener('pointerup', onUp);
+            });
+            resizer.addEventListener('dblclick', () => { passagePanels.forEach(el => el.style.flex = '0 0 50%'); });
+
+            /* в”Ђв”Ђ Answers & Progress в”Ђв”Ђ */
+            function norm(s) {
+                return String(s || '').toLowerCase().trim().replace(/^(the|a|an)\s+/, '').replace(/[\u2018\u2019`]/g, "'").replace(/\s+/g, ' ').replace(/[.,;:!?"]+$/, '');
+            }
+            function checkedMulti(q) {
+                const m = QMETA[q];
+                const first = m.group.qs[0];
+                return Array.from(document.querySelectorAll('input[name="m' + first + '"]:checked')).map(i => i.value);
+            }
+            function getAnswer(q) {
+                const t = QMETA[q].type;
+                if (t === 'TFNG' || t === 'YNNG' || t === 'MCQ') {
+                    const c = document.querySelector('input[name="q' + q + '"]:checked');
+                    return c ? c.value : '';
+                }
+                if (t === 'MULTI') { return checkedMulti(q)[QMETA[q].idx] || ''; }
+                const el = document.getElementById('q' + q);
+                return el ? el.value.trim() : '';
+            }
+            function updateProgress() {
+                if (isSubmitted) return;
+                let count = 0; const per = {};
+                PASSAGES.forEach(p => per[p.n] = 0);
+                for (let i = Q_FROM; i <= Q_TO; i++) {
+                    const val = getAnswer(i), hasVal = val !== '';
+                    if (hasVal) { count++; per[passageOf(i)]++; }
+                    const nb = document.querySelector('.sub-q[data-go="' + i + '"]');
+                    nb.classList.toggle('answered', hasVal);
+                    const t = QMETA[i].type;
+                    const box = document.getElementById('item-q' + i);
+                    if (box && box.classList.contains('tf-question')) box.classList.toggle('answered', hasVal);
+                    if (t === 'GAP') {
+                        const mw = QMETA[i].group.maxWords || 2;
+                        const words = val ? val.split(/\s+/).filter(Boolean).length : 0;
+                        document.getElementById('q' + i).classList.toggle('word-warn', words > mw);
+                        document.getElementById('warn-q' + i).classList.toggle('visible', words > mw);
+                    }
+                }
+                // multi-answer: limit checks
+                document.querySelectorAll('[data-multi]').forEach(box => {
+                    const qs = box.dataset.multi.split(',');
+                    const boxes = box.querySelectorAll('input[type="checkbox"]');
+                    const n = box.querySelectorAll('input:checked').length;
+                    boxes.forEach(b => { b.disabled = !b.checked && n >= qs.length; });
+                });
+                document.getElementById('answered-count').textContent = count;
+                PASSAGES.forEach(p => { document.getElementById('pc-' + p.n).textContent = per[p.n] + '/' + (p.range[1] - p.range[0] + 1); });
+                document.getElementById('mobile-count').textContent = per[currentPassage];
+            }
+            function bindInputs() {
+                document.querySelectorAll('input[type="radio"], input[type="checkbox"], .answer-input, .sel-input').forEach(el => {
+                    el.addEventListener('change', updateProgress);
+                    el.addEventListener('input', updateProgress);
+                });
+            }
+            bindInputs();
+
+            /* в”Ђв”Ђ Jump to Question & Evidence в”Ђв”Ђ */
+            function jumpToEvidence(q) {
+                q = parseInt(q, 10);
+                document.getElementById('hub-modal').classList.remove('open');
+                setPassage(passageOf(q));
+                if (window.innerWidth <= 900) { mobilePane = 'passage'; applyPanes(); }
+                document.querySelectorAll('.ev-span.active').forEach(el => el.classList.remove('active'));
+                const spans = document.querySelectorAll('.ev-span[data-q="' + q + '"]');
+                if (spans.length) {
+                    spans.forEach(s => s.classList.add('active'));
+                    setTimeout(() => spans[0].scrollIntoView({ behavior: 'smooth', block: 'center' }), 30);
+                }
+            }
+            document.getElementById('panels-container').addEventListener('click', e => {
+                const b = e.target.closest('.ev-jump-btn'); if (b && b.dataset.jump) jumpToEvidence(b.dataset.jump);
+            });
+
+            document.querySelectorAll('.sub-q').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const q = parseInt(btn.dataset.go, 10);
+                    document.querySelectorAll('.sub-q').forEach(b => b.classList.toggle('active', b === btn));
+                    setPassage(passageOf(q));
+                    if (window.innerWidth <= 900) { mobilePane = 'questions'; applyPanes(); }
+                    const target = document.getElementById('item-q' + q);
+                    if (target) {
+                        setTimeout(() => {
+                            target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            target.classList.remove('flash'); void target.offsetWidth; target.classList.add('flash');
+                        }, 30);
+                    }
+                    if (isSubmitted) jumpToEvidence(q);
+                });
+            });
+
+            /* в”Ђв”Ђ Grading & Analysis Hub в”Ђв”Ђ */
+            const confirmModal = document.getElementById('confirm-modal');
+            const hubModal = document.getElementById('hub-modal');
+
+            function bandFor(s) {
+                if (s >= 39) return '9.0'; if (s >= 37) return '8.5'; if (s >= 35) return '8.0';
+                if (s >= 33) return '7.5'; if (s >= 30) return '7.0'; if (s >= 27) return '6.5';
+                if (s >= 23) return '6.0'; if (s >= 19) return '5.5'; if (s >= 15) return '5.0';
+                if (s >= 13) return '4.5'; if (s >= 10) return '4.0'; if (s >= 8) return '3.5';
+                if (s >= 6) return '3.0'; if (s >= 4) return '2.5'; if (s >= 2) return '2.0'; if (s >= 1) return '1.0';
+                return '0.0';
+            }
+
+            function gradeTest() {
+                isSubmitted = true;
+                document.body.classList.add('results-mode');
+                document.querySelectorAll('input[type="radio"], input[type="checkbox"], .answer-input, .sel-input').forEach(el => el.disabled = true);
+
+                let score = 0;
+                const rows = [], byPassage = {}, byGroup = {};
+                PASSAGES.forEach(p => byPassage[p.n] = 0);
+
+                for (let i = Q_FROM; i <= Q_TO; i++) {
+                    const item = ANSWER_KEY[i], m = QMETA[i], g = m.group;
+                    const userRaw = getAnswer(i);
+                    let ok;
+                    if (item.type === 'GAP') ok = userRaw !== '' && item.ans.some(a => norm(a) === norm(userRaw));
+                    else if (item.type === 'MULTI') ok = userRaw !== '' && item.ans.indexOf(userRaw) > -1;
+                    else ok = userRaw !== '' && userRaw === item.ans[0];
+                    if (ok) { score++; byPassage[m.passage]++; }
+                    const gk = g.label + '|' + m.passage;
+                    byGroup[gk] = byGroup[gk] || { label: g.label, passage: m.passage, from: Infinity, to: 0, score: 0, total: 0 };
+                    const bg = byGroup[gk]; bg.from = Math.min(bg.from, i); bg.to = Math.max(bg.to, i); bg.total++; if (ok) bg.score++;
+
+                    const navBtn = document.querySelector('.sub-q[data-go="' + i + '"]');
+                    navBtn.classList.remove('answered', 'active');
+                    navBtn.classList.add(ok ? 'correct' : 'wrong');
+
+                    const box = document.getElementById('item-q' + i);
+                    if (item.type === 'GAP') {
+                        const inp = document.getElementById('q' + i);
+                        inp.classList.add(ok ? 'correct-inp' : 'wrong-inp');
+                        if (!ok) document.getElementById('fix-q' + i).textContent = 'в†’ ' + item.ans[0];
+                    } else if (item.type === 'MATCH') {
+                        const sel = document.getElementById('q' + i);
+                        sel.classList.add(ok ? 'correct-inp' : 'wrong-inp');
+                        if (!ok) document.getElementById('fix-q' + i).textContent = 'в†’ ' + item.ans[0];
+                        box.classList.remove('answered'); box.classList.add(ok ? 'is-correct' : 'is-wrong');
+                    } else if (item.type === 'MULTI') {
+                        box.classList.remove('answered');
+                        const first = g.qs[0];
+                        document.querySelectorAll('input[name="m' + first + '"]').forEach(inp => {
+                            const lbl = inp.closest('.tf-option');
+                            if (item.ans.indexOf(inp.value) > -1) lbl.classList.add('opt-correct');
+                            else if (inp.checked) lbl.classList.add('opt-wrong');
+                        });
+                        if (i === g.qs[g.qs.length - 1]) {
+                            const allOk = g.qs.every(q => item.ans.indexOf(getAnswer(q)) > -1);
+                            box.classList.add(allOk ? 'is-correct' : 'is-wrong');
+                        }
+                    } else {
+                        box.classList.remove('answered');
+                        box.classList.add(ok ? 'is-correct' : 'is-wrong');
+                        box.querySelectorAll('.tf-option').forEach(lbl => {
+                            const val = lbl.querySelector('input').value;
+                            if (val === item.ans[0]) lbl.classList.add('opt-correct');
+                            else if (val === userRaw && !ok) lbl.classList.add('opt-wrong');
+                        });
+                    }
+                    rows.push(Object.assign({ q: i, passage: m.passage, user: userRaw || 'No Answer', ok }, item));
+                }
+                // fix multi box state: set on first-question box after all graded
+                document.querySelectorAll('[data-multi]').forEach(box => {
+                    const qs = box.dataset.multi.split(',').map(Number);
+                    const allOk = qs.every(q => rows[q - 1].ok);
+                    box.classList.remove('is-correct', 'is-wrong'); box.classList.add(allOk ? 'is-correct' : 'is-wrong');
+                });
+
+                lastResults = { score, byPassage, groups: Object.values(byGroup).sort((a, b) => a.from - b.from), band: bandFor(Math.round((score / TOTAL_Q) * 40)), used: formatTime(INITIAL_SECONDS - remaining), rows };
+                submitBtn.textContent = 'View Results';
+                renderTimer();
+                renderHub();
+                hubModal.classList.add('open');
+            }
+
+            const TABS = [
+                ['overview', 'Answer Announcement'],
+                ['qa', 'Question Breakdowns'],
+                ['drill', 'Paraphrase Drilling Map'],
+                ['vocab', 'Vocabulary & Synonyms']
+            ];
+
+            let drillKnown = {};
+            try { drillKnown = JSON.parse(localStorage.getItem(PACK_META.storageKey + '-drill-known')) || {}; } catch (e) {}
+
+            function passageFilterBar() {
+                const opts = [['all', 'All Passages']].concat(PASSAGES.map(p => [String(p.n), 'Passage ' + p.n + ' (Q' + p.range[0] + 'вЂ“' + p.range[1] + ')']));
+                return '<div class="pf-bar">' + opts.map(o => '<button type="button" class="hub-tab ' + (String(hubPassage) === o[0] ? 'active' : '') + '" data-pf="' + o[0] + '">' + o[1] + '</button>').join('') + '</div>';
+            }
+            function inFilter(n) { return hubPassage === 'all' || String(n) === String(hubPassage); }
+            function pPct(p) { const tot = p.range[1] - p.range[0] + 1; return Math.round((lastResults.byPassage[p.n] / tot) * 100); }
+
+            function drillList() {
+                const out = [];
+                PASSAGES.forEach(p => (p.drill || []).forEach((d, i) => out.push(Object.assign({ id: 'p' + p.n + '-d' + (i + 1), passage: p.n }, d))));
+                return out;
+            }
+
+            function renderHub() {
+                document.getElementById('hub-tabs').innerHTML = TABS.map(t =>
+                    '<button type="button" class="hub-tab ' + (t[0] === currentTab ? 'active' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>'
+                ).join('');
+                document.querySelectorAll('#hub-tabs .hub-tab').forEach(b => b.addEventListener('click', () => {
+                    currentTab = b.dataset.tab; renderHub();
+                }));
+
+                const body = document.getElementById('hub-body');
+                if (currentTab === 'overview') {
+                    const r = lastResults, pct = Math.round((r.score / TOTAL_Q) * 100);
+                    const rowsF = r.rows.filter(x => inFilter(x.passage));
+                    body.innerHTML =
+                        '<div class="ov-hero">' +
+                            '<div class="score-ring" style="--pct:' + pct + '"><div class="score-ring-inner"><b>' + r.score + '/40</b><span>Band ' + r.band + '</span></div></div>' +
+                            '<div style="flex:1; min-width:220px;">' +
+                                '<h3 style="font-size:22px; font-weight:800; margin-bottom:4px;">Official Answer Announcement</h3>' +
+                                '<p style="font-size:14px; color:var(--text-secondary);">Time used: <strong>' + r.used + '</strong> В· Click any question chip to jump to its detailed explanation or evidence in the passage.</p>' +
+                                '<div class="stat-grid" style="margin-top:12px;">' +
+                                    PASSAGES.map(p => '<div class="stat-tile"><div class="lbl">Passage ' + p.n + ' (Q' + p.range[0] + 'вЂ“' + p.range[1] + ')</div><div class="val">' + r.byPassage[p.n] + ' / ' + (p.range[1] - p.range[0] + 1) + '</div></div>').join('') +
+                                    '<div class="stat-tile"><div class="lbl">Projected Band</div><div class="val">' + r.band + '</div></div>' +
+                                    '<div class="stat-tile"><div class="lbl">Accuracy</div><div class="val">' + pct + '%</div></div>' +
+                                '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="p-card-title">Score by question type</div>' +
+                        '<div class="stat-grid">' + r.groups.map(g => '<div class="stat-tile"><div class="lbl">P' + g.passage + ' В· ' + esc(g.label) + ' (Q' + g.from + (g.to > g.from ? 'вЂ“' + g.to : '') + ')</div><div class="val">' + g.score + ' / ' + g.total + '</div></div>').join('') + '</div>' +
+                        passageFilterBar() +
+                        '<div class="q-chip-row">' + rowsF.map(x =>
+                            '<button type="button" class="q-chip ' + (x.ok ? 'ok' : 'bad') + '" data-goqa="' + x.q + '">Q' + x.q + ' ' + (x.ok ? 'вњ“' : 'вњ—') + '</button>'
+                        ).join('') + '</div>' +
+                        '<table class="hub-table"><thead><tr><th>Q#</th><th>Type</th><th>Your Answer</th><th>Correct Answer</th><th>Locator</th><th>Result</th><th>Evidence</th></tr></thead><tbody>' +
+                        rowsF.map(x =>
+                            '<tr><td><strong>Q' + x.q + '</strong></td><td>' + x.type + '</td><td>' + esc(x.user) + '</td><td><strong>' + esc(ansText(x)) + '</strong></td><td>P' + x.passage + ' В· ' + esc(x.para) + '</td><td class="' + (x.ok ? 'res-ok' : 'res-bad') + '">' + (x.ok ? 'вњ“ Correct' : 'вњ— Incorrect') + '</td><td><button type="button" class="ev-jump-btn" data-ev="' + x.q + '">Show</button></td></tr>'
+                        ).join('') + '</tbody></table>';
+                } else if (currentTab === 'qa') {
+                    body.innerHTML = '<h3 style="margin-bottom:14px;">Question-by-Question Breakdown &amp; Trap Guide</h3>' + passageFilterBar() +
+                        lastResults.rows.filter(x => inFilter(x.passage)).map(x =>
+                            '<div class="ana-card ' + (x.ok ? '' : 'bad') + '" id="hub-qa-' + x.q + '">' +
+                                '<div class="ana-top">' +
+                                    '<div><span class="tag">Q' + x.q + '</span><span class="tag">' + esc(x.skill) + '</span><span class="tag">P' + x.passage + ' В· ' + esc(x.para) + '</span> <button type="button" class="ev-jump-btn" data-ev="' + x.q + '">Show in Passage</button></div>' +
+                                    '<span class="' + (x.ok ? 'pill-ok' : 'pill-bad') + '">' + (x.ok ? 'вњ“ Correct' : 'вњ— Incorrect') + '</span>' +
+                                '</div>' +
+                                '<div style="font-weight:700; margin-bottom:4px;">' + esc(x.gist) + '</div>' +
+                                '<div style="font-size:14px;">Correct Answer: <strong>' + esc(ansText(x)) + '</strong> В· Your Answer: <strong>' + esc(x.user) + '</strong></div>' +
+                                '<div class="x2-grid"><div><small>Question Says</small>' + esc(x.qSays) + '</div><div><small>Passage Says</small>вЂњ' + esc(x.pSays) + 'вЂќ</div></div>' +
+                                '<div class="trap-note"><strong>Why / Trap:</strong> ' + esc(x.trap) + '</div>' +
+                            '</div>'
+                        ).join('');
+                } else if (currentTab === 'drill') {
+                    const list = drillList().filter(d => inFilter(d.passage));
+                    const all = drillList();
+                    const knownCount = list.filter(d => drillKnown[d.id] === 1).length;
+                    body.innerHTML = passageFilterBar() +
+                        '<div class="dm-bar">' +
+                            '<label style="font-weight:700; cursor:pointer;"><input type="checkbox" id="dm-toggle" ' + (drillMode ? 'checked' : '') + '> Drill mode: hide right column</label>' +
+                            '<button type="button" class="mini-btn" id="dm-rev-all">Reveal all</button>' +
+                            '<span style="font-size:13.5px; color:var(--text-muted); font-weight:700;">Known ' + knownCount + ' / ' + list.length + ' В· All passages ' + all.filter(d => drillKnown[d.id] === 1).length + ' / ' + all.length + '</span>' +
+                        '</div>' +
+                        '<table class="dm-table"><thead><tr><th>Question Wording</th><th>Passage Paraphrase</th></tr></thead><tbody>' +
+                        list.map(d =>
+                            '<tr><td>' + d.l + '<div><span class="tag">P' + d.passage + ' В· ' + d.q + '</span>' +
+                            '<button type="button" class="mini-btn ' + (drillKnown[d.id] === 1 ? 'known' : '') + '" data-mark="' + d.id + '" data-v="1">вњ“ I know it</button>' +
+                            '<button type="button" class="mini-btn ' + (drillKnown[d.id] === 0 ? 'rev' : '') + '" data-mark="' + d.id + '" data-v="0">в†» Review</button></div></td>' +
+                            '<td class="r ' + (drillMode && !revealedMap[d.id] ? 'hid' : '') + '" data-rev="' + d.id + '"><span class="rv">' + d.r + '</span><span class="ph">рџ‘Ѓ Tap to reveal</span></td></tr>'
+                        ).join('') + '</tbody></table>';
+                    document.getElementById('dm-toggle').addEventListener('change', e => { drillMode = e.target.checked; revealedMap = {}; renderHub(); });
+                    document.getElementById('dm-rev-all').addEventListener('click', () => { list.forEach(d => revealedMap[d.id] = 1); renderHub(); });
+                } else if (currentTab === 'vocab') {
+                    const cards = [];
+                    PASSAGES.forEach(p => { if (inFilter(p.n)) (p.vocab || []).forEach(v => cards.push(Object.assign({ passage: p.n }, v))); });
+                    body.innerHTML = '<h3 style="margin-bottom:6px;">Key Vocabulary &amp; Synonyms</h3><p style="font-size:14px; color:var(--text-muted); margin-bottom:14px;">Tap any card to reveal its definition and synonyms.</p>' + passageFilterBar() +
+                        '<div class="vocab-grid">' + cards.map(v =>
+                            '<div class="v-card"><strong>' + esc(v.w) + '</strong> <span class="tag">' + esc(v.pos) + '</span> <span class="tag">P' + v.passage + '</span>' +
+                            '<div class="v-back"><div>' + esc(v.def) + '</div><div style="margin-top:6px; color:var(--accent); font-weight:600;">Synonyms: ' + esc(v.syn) + '</div></div></div>'
+                        ).join('') + '</div>';
+                }
+            }
+
+            document.getElementById('hub-body').addEventListener('click', e => {
+                const t = e.target;
+                let el;
+                if ((el = t.closest('[data-pf]'))) { hubPassage = el.dataset.pf; renderHub(); return; }
+                if ((el = t.closest('[data-ev]'))) { jumpToEvidence(el.dataset.ev); return; }
+                if ((el = t.closest('[data-goqa]'))) {
+                    const q = el.dataset.goqa; currentTab = 'qa'; hubPassage = String(passageOf(+q)); renderHub();
+                    setTimeout(() => { const c = document.getElementById('hub-qa-' + q); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 60);
+                    return;
+                }
+                if ((el = t.closest('[data-mark]'))) {
+                    const id = el.dataset.mark, v = parseInt(el.dataset.v, 10);
+                    drillKnown[id] = drillKnown[id] === v ? undefined : v;
+                    try { localStorage.setItem(PACK_META.storageKey + '-drill-known', JSON.stringify(drillKnown)); } catch (er) {}
+                    const top = document.getElementById('hub-body').scrollTop;
+                    renderHub(); document.getElementById('hub-body').scrollTop = top; return;
+                }
+                if ((el = t.closest('td.r[data-rev]'))) { el.classList.remove('hid'); revealedMap[el.dataset.rev] = 1; return; }
+                if ((el = t.closest('.v-card'))) { el.classList.toggle('open'); return; }
+            });
+
+            function buildReport() {
+                if (!lastResults) return '';
+                const L = lastResults;
+                const lines = [
+                    'IELTS Academic Reading — Full Test (' + PACK_META.title + ')',
+                    'Score: ' + L.score + ' / 40 (Projected Band ' + L.band + ')',
+                    PASSAGES.map(p => 'Passage ' + p.n + ': ' + L.byPassage[p.n] + ' / ' + (p.range[1] - p.range[0] + 1)).join(' | '),
+                    'Time used: ' + L.used,
+                    '--------------------------------------------------'
+                ];
+                L.rows.forEach(x => {
+                    lines.push('Q' + x.q + ' [P' + x.passage + ' ' + x.type + ']: ' + x.user + ' | Correct: ' + ansText(x) + ' [' + (x.ok ? 'CORRECT' : 'INCORRECT') + ']');
+                });
+                return lines.join('\n');
+            }
+
+            submitBtn.addEventListener('click', () => {
+                if (isSubmitted) { renderHub(); hubModal.classList.add('open'); return; }
+                let answered = 0; for (let i = Q_FROM; i <= Q_TO; i++) if (getAnswer(i)) answered++;
+                const left = TOTAL_Q - answered;
+                document.getElementById('confirm-text').textContent = left > 0
+                    ? 'You answered ' + answered + ' of ' + TOTAL_Q + ' questions (' + left + ' blank). Submit to see your score and Analysis Hub?'
+                    : 'All 40 questions answered! Ready to submit and open the Analysis Hub?';
+                confirmModal.classList.add('open');
+            });
+            document.getElementById('hub-open-btn').addEventListener('click', () => { renderHub(); hubModal.classList.add('open'); });
+            document.getElementById('confirm-close').addEventListener('click', () => confirmModal.classList.remove('open'));
+            document.getElementById('confirm-cancel').addEventListener('click', () => confirmModal.classList.remove('open'));
+            document.getElementById('confirm-ok').addEventListener('click', () => { confirmModal.classList.remove('open'); gradeTest(); });
+            document.getElementById('hub-close').addEventListener('click', () => hubModal.classList.remove('open'));
+            document.getElementById('hub-copy-btn').addEventListener('click', () => {
+                navigator.clipboard && navigator.clipboard.writeText(buildReport());
+                showToast('Report copied to clipboard');
+            });
+            document.getElementById('hub-dl-btn').addEventListener('click', () => {
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(new Blob([buildReport()], { type: 'text/plain;charset=utf-8' }));
+                a.download = 'ielts_reading_pack' + PACK_META.num + '_report.txt';
+                a.click();
+                showToast('Report downloaded');
+            });
+
+            /* в”Ђв”Ђ Highlighting & Notes в”Ђв”Ђ */
+            const toolbar = document.getElementById('selectionToolbar');
+            const notesDrawer = document.getElementById('notesDrawer');
+            const notesList = document.getElementById('notesList');
+            function hideToolbar() { toolbar.style.display = 'none'; }
+
+            document.addEventListener('mouseup', (e) => {
+                if (e.target.closest('.selection-toolbar')) return;
+                setTimeout(() => {
+                    const sel = window.getSelection();
+                    if (!sel || sel.isCollapsed || !sel.toString().trim()) { hideToolbar(); return; }
+                    const anchor = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+                    if (!anchor || !anchor.closest('.passage-panel')) { hideToolbar(); return; }
+                    selectedRange = sel.getRangeAt(0).cloneRange();
+                    const rect = selectedRange.getBoundingClientRect();
+                    toolbar.style.display = 'flex';
+                    toolbar.style.top = Math.max(70, rect.top - toolbar.offsetHeight - 8) + 'px';
+                    toolbar.style.left = Math.max(10, Math.min(window.innerWidth - toolbar.offsetWidth - 10, rect.left + rect.width / 2 - toolbar.offsetWidth / 2)) + 'px';
+                }, 0);
+            });
+
+            function wrapRange(range, makeSpan) {
+                const root = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentNode;
+                const nodes = [];
+                const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+                    acceptNode(n) { return (!n.textContent.trim() || !range.intersectsNode(n)) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; }
+                });
+                while (walker.nextNode()) nodes.push(walker.currentNode);
+                if (root.nodeType === 3 && root.textContent.trim()) nodes.push(root);
+                const created = [];
+                nodes.forEach(n => {
+                    let start = n === range.startContainer ? range.startOffset : 0;
+                    let end = n === range.endContainer ? range.endOffset : n.textContent.length;
+                    if (start >= end) return;
+                    let target = n;
+                    if (end < target.textContent.length) target.splitText(end);
+                    if (start > 0) target = target.splitText(start);
+                    const span = makeSpan();
+                    target.parentNode.insertBefore(span, target);
+                    span.appendChild(target);
+                    created.push(span);
+                });
+                return created;
+            }
+
+            document.getElementById('hl-btn').addEventListener('click', () => {
+                if (!selectedRange) return;
+                wrapRange(selectedRange, () => { const s = document.createElement('span'); s.className = 'highlight'; s.title = 'Click to remove'; return s; });
+                window.getSelection().removeAllRanges(); hideToolbar();
+            });
+            document.getElementById('note-btn').addEventListener('click', () => {
+                if (!selectedRange) return;
+                const nid = 'note-' + Date.now();
+                const parts = wrapRange(selectedRange, () => {
+                    const s = document.createElement('span'); s.className = 'comment-highlight';
+                    s.dataset.noteId = nid; s.dataset.noteText = ''; return s;
+                });
+                window.getSelection().removeAllRanges(); hideToolbar();
+                if (parts.length) { renderNotes(); notesDrawer.classList.add('open'); }
+            });
+            function unwrapSpan(sp) {
+                const p = sp.parentNode; if (!p) return;
+                while (sp.firstChild) p.insertBefore(sp.firstChild, sp);
+                p.removeChild(sp); p.normalize();
+            }
+            passagePanels.forEach(pp => pp.addEventListener('click', (e) => {
+                if (window.getSelection().toString()) return;
+                const hl = e.target.closest('.highlight');
+                if (hl) { unwrapSpan(hl); return; }
+                const noteSp = e.target.closest('.comment-highlight');
+                if (noteSp) { renderNotes(); notesDrawer.classList.add('open'); }
+                const ev = e.target.closest('.ev-span');
+                if (ev && document.body.classList.contains('results-mode')) {
+                    document.querySelectorAll('.ev-span.active').forEach(el => el.classList.remove('active'));
+                    document.querySelectorAll('.ev-span[data-q="' + ev.dataset.q + '"]').forEach(s => s.classList.add('active'));
+                }
+            }));
+
+            function renderNotes() {
+                const seen = {}, groups = [];
+                document.querySelectorAll('.comment-highlight[data-note-id]').forEach(sp => {
+                    if (!seen[sp.dataset.noteId]) { seen[sp.dataset.noteId] = true; groups.push(sp.dataset.noteId); }
+                });
+                notesList.innerHTML = groups.length ? '' : '<p class="notes-empty">No notes yet.<br>Select any text in the passage and click <strong>Note</strong>.</p>';
+                groups.forEach(id => {
+                    const spans = Array.from(document.querySelectorAll('.comment-highlight[data-note-id="' + id + '"]'));
+                    const pn = spans[0].closest('.passage-panel').dataset.p;
+                    let quote = spans.map(s => s.textContent).join(' ').replace(/\s+/g, ' ').trim();
+                    if (quote.length > 130) quote = quote.slice(0, 130) + 'вЂ¦';
+                    const card = document.createElement('div'); card.className = 'note-card';
+                    const qEl = document.createElement('div'); qEl.className = 'note-card-quote'; qEl.textContent = 'P' + pn + ' В· вЂњ' + quote + 'вЂќ';
+                    qEl.onclick = () => { setPassage(+pn); setTimeout(() => spans[0].scrollIntoView({ behavior: 'smooth', block: 'center' }), 30); };
+                    const ta = document.createElement('textarea'); ta.placeholder = 'Write your note...'; ta.value = spans[0].dataset.noteText || '';
+                    ta.oninput = () => spans.forEach(s => s.dataset.noteText = ta.value);
+                    const foot = document.createElement('div'); foot.className = 'note-card-foot';
+                    const del = document.createElement('button'); del.type = 'button'; del.className = 'note-delete'; del.textContent = 'Delete';
+                    del.onclick = () => { spans.forEach(unwrapSpan); renderNotes(); };
+                    foot.appendChild(del); card.appendChild(qEl); card.appendChild(ta); card.appendChild(foot);
+                    notesList.appendChild(card);
+                });
+            }
+            document.getElementById('notes-open-btn').addEventListener('click', () => { renderNotes(); notesDrawer.classList.add('open'); });
+            document.getElementById('notes-close-btn').addEventListener('click', () => notesDrawer.classList.remove('open'));
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') { notesDrawer.classList.remove('open'); confirmModal.classList.remove('open'); hubModal.classList.remove('open'); }
+            });
+
+            setPassage(1);
+            document.querySelector('.sub-q[data-go="1"]').classList.add('active');
+        })();
+    </script>
+</body>
+</html>
+
